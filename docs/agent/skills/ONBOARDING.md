@@ -1,4 +1,4 @@
-> _**guided onboarding skill (agent-directed)** · ~9,066 tokens · hoody-sdk v1.0.10_
+> _**guided onboarding skill (agent-directed)** · ~9,255 tokens · hoody-sdk v1.0.11_
 
 # Hoody: connect the person, then do their work here (a brief for the agent)
 
@@ -73,7 +73,7 @@ Keep the user's token in memory for this session only; never repeat it in chat o
 
 ## Step 1 — Sign them in through their own browser
 
-**First, tell them what they get (short, before any signup):** Hoody gives them a **free server** with no expiry (not a trial). It runs in a data center near them (exact city after sign-in), with shared CPU and memory and its own disk; on the free plan: **up to 3 computers**, **2 snapshots** per computer, up to **10 Mbit/s** each way by default (a ceiling, not a guaranteed speed; the rentals response shows the server's own value as `network_limit_mbps`; null means no cap is applied) and **3 proxy aliases**, plus **Hoody AI**'s free model built in. Bigger or dedicated servers are optional paid upgrades. Never say "unlimited".
+**First, tell them what they get (short, before any signup):** an eligible account gets a **free server** with no expiry (not a trial); whether theirs does depends on the account and can depend on the country (`GET https://api.hoody.com/api/v1/public/free-plan-countries`, no sign-in: `data.countries` lists them, `null` means only that no list is published). It runs in a data center near them (exact city after sign-in), with shared CPU and memory and its own disk; on the free plan: **up to 3 computers**, **2 snapshots** per computer, up to **10 Mbit/s** each way by default (a ceiling, not a guaranteed speed; the rentals response shows the server's own value as `network_limit_mbps`; null means no cap is applied) and **3 proxy aliases**, plus **Hoody AI**'s free model built in. Bigger or dedicated servers are optional paid upgrades. Never say "unlimited".
 
 **How an existing account signs in:** always the **browser sign-in first** (below), on Hoody's own page. If it fails, stalls or is refused: "create a token at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys) and put it into this private file or secret field" (`hdy_…`; ideally one realm, with an expiry), one that you can read. Never into the chat: where a web chat has no such place, stay with the browser sign-in. **Never ask for a password**; only if they offer it: `POST /api/v1/users/auth/login` (2FA answers `requires_2fa` + `temp_token`; verify at `/api/v1/users/auth/2fa/verify`).
 
@@ -83,7 +83,7 @@ Any secret: this session only; never repeat it back or store it yourself.
 
 **New to Hoody?** Ask them to open `https://api.hoody.com/auth/signup`, create the account there and click the verification link in their email, then tell you when they're done (mention the spam folder if a minute passes; still nothing: `POST https://api.hoody.com/api/v1/auth/resend-verification` with `{"email":"…"}`, which reports success even for a wrong address; if they may have mistyped it, have them sign up again with the right one). Only if they ask you to create it: `POST /api/v1/auth/signup` with their email and a password from a private file. **Either way this is a hard pause: an account can't sign in until the link is clicked.** If the page says registration is closed, tell them plainly; people who already have an account can still sign in. **Google or GitHub?** `GET https://api.hoody.com/api/v1/auth/config`: if `data.signupEnabled` and `data.googleEnabled` (or `data.githubEnabled`) are true, start the browser sign-in below and have them choose Google (or GitHub) there; that first sign-in creates the account.
 
-**Then sign them in** (the full reference is § Login in `https://hoody.com/SKILLS/SKILL-HTTP.md`; if the `hoody` CLI is installed (a Hoody computer or your own computer, never a web chat or throwaway sandbox), `hoody login --web --no-browser --no-save --print-token` does all of this, prints the link and code for you, and saves nothing; without `--no-save` it keeps the session on that machine):
+**Then sign them in** (the full reference is § Login in `https://hoody.com/SKILLS/SKILL-HTTP.md`; if the `hoody` CLI is installed (a Hoody computer or your own computer, never a web chat or throwaway sandbox), `hoody login --web --no-browser --no-save --print-token` does all of this, prints the link and code for you, and saves nothing; without `--no-save` it keeps the session on that machine. It prints the link and code to stderr and then waits for the approval, so where your shell tool shows output only when a command ends, use the two commands below; its stdout is the access token: keep it out of logs):
 
 Run these as two separate commands, so the user gets the link before you start polling. Each command stands alone: carry the values over by hand.
 
@@ -132,7 +132,7 @@ Branches to know:
 - **Too many requests (`429`)** — the poll already waits and carries on; never run two polls or sign-ins at once.
 - **`404` from the start call, or `stopped: HTTP 404`** — browser sign-in is off on this deployment. Ask for a token they create (above).
 
-**Tell them what just happened:** their account exists, and their free server and first computer are being set up (invite-only deployments wait for a code: Step 2).
+**Tell them what just happened:** their account exists. Whether their free server and first computer are being set up, Step 2 shows (invite-only deployments wait for a code): do not promise them before.
 
 ---
 
@@ -160,7 +160,7 @@ curl -sX POST "https://api.hoody.com/api/v1/users/me/retry-setup" \
 
 `retry-setup` and `redeem-invite` (below) need the browser sign-in session: with a pasted `hdy_…` token both answer `403`. Signed in with a token, don't retry them: keep polling, and if setup stays stuck, ask them to sign in through the browser so you can make these calls.
 
-Unsure why nothing appears? `GET https://api.hoody.com/api/v1/users/me/free-tier-status` (refused with `403` for a token limited to realms) says whether an invite is needed (`gate_enabled`, `unlocked`), whether they already own a free server, and why a claim is blocked (`claim_blocked_reason`).
+Unsure why nothing appears? `GET https://api.hoody.com/api/v1/users/me/free-tier-status` (refused with `403` for a token limited to realms) says whether an invite is needed (`gate_enabled`, `unlocked`), whether they already own a free server, and why a claim is blocked (`claim_blocked_reason`). Add `?eligibility=full`: without it, `not_available` (no free server for this account now) and `replacement_pending` (their server is being replaced) both read `pool_empty`. With these two stop polling and tell them.
 
 **If `claim_blocked_reason` starts with `check_`, or `retry-setup` answers `403` with `FREE_TIER_CHECK_REQUIRED`**, don't repeat `retry-setup`. Tell them what comes next:
 
@@ -315,10 +315,10 @@ A graphical app runs on their cloud computer and shows in their browser. It need
 ```bash
 curl -sX POST "https://{P}-{C}-terminal-100.{N}.computers.hoody.com/api/v1/terminal/create" \
   -H 'Content-Type: application/json' \
-  -d '{"terminal_id":"100","display":":100","shell":"bash","user":"user"}'
+  -d '{"terminal_id":"100","exclusive":true,"display":":100","shell":"bash","user":"user"}'
 ```
 
-This can take **20 to 30 seconds** while the screen starts: wait, and do not send it again (a second create keeps the first session as it is and ignores the `display` you send). Go on only when `status` is `"ok"` and `display_ready` is `true`; a timeout comes as HTTP 200 with `"status":"error"`. If 100 is taken, use another free number from 1 to 1600 in all places; do not delete a session to get its number.
+This can take **20 to 30 seconds** while the screen starts: wait, and do not send it again: a second create answers 409 `SESSION_EXISTS`, also when the first one was yours. Go on only when `status` is `"ok"` and `display_ready` is `true`; a timeout comes as HTTP 200 with `"status":"error"`. If your first create already answers 409, 100 is taken: use another free number from 1 to 1600 in all places; do not delete a session to get its number.
 
 2. **Launch Firefox inside that session**, on the `terminal-100` host (the number in the host IS the session). If `which firefox` is empty, install it first (`sudo apt-get update && sudo apt-get install -y firefox-esr`):
 

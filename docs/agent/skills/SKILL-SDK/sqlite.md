@@ -1,4 +1,4 @@
-> _**SDK skill · `sqlite` namespace** · ~14,134 tokens · hoody-sdk v1.0.10_
+> _**SDK skill · `sqlite` namespace** · ~14,157 tokens · hoody-sdk v1.0.11_
 
 # `sqlite` — SQLite HTTP API
 
@@ -28,7 +28,7 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ## Common workflows
 
-`client` is the computer client: `const client = await hoody.withComputer(computerId)`. In all blocks `const db = '/hoody/databases/shop.db'`.
+`client` is the computer client: `const client = await hoody.withComputer(computerId)`. In all blocks `const db = '/hoody/databases/app.db'`.
 
 The blocks below overwrite and delete keys and rows: try them in a new database of your own, never in one already in use.
 
@@ -36,7 +36,7 @@ The blocks below overwrite and delete keys and rows: try them in a new database 
 
 **The database is for an app that runs as `user`?** Let the app create the file itself, then use its full path here: a database created here belongs to root, and that app cannot open it.
 
-A bare name (`shop`) means `/hoody/databases/shop.db`. The items of one call are one transaction: one fails, none is kept. Use `query` for reads and `statement` for everything else, and give values apart from the SQL (`?`), never pasted into it.
+A bare name (`app`) means `/hoody/databases/app.db`. The items of one call are one transaction: one fails, none is kept. Use `query` for reads and `statement` for everything else, and give values apart from the SQL (`?`), never pasted into it.
 
 ```typescript
 await client.sqlite.sql.runTransaction({ transaction: [
@@ -137,16 +137,16 @@ In the answer of the read, `results` holds `null` for a missing key, `{content_t
 ### 8. Back up, check, restore or delete a database
 
 ```typescript
-await client.sqlite.databases.runMaintenance({ op: 'vacuum_into', dest_path: '/hoody/databases/shop-backup.db' }, { db });      // a copy; 409: that file exists already, take another name
+await client.sqlite.databases.runMaintenance({ op: 'vacuum_into', dest_path: '/hoody/databases/app-backup.db' }, { db });      // a copy; 409: that file exists already, take another name
 const check = await client.sqlite.databases.runMaintenance({ op: 'quick_check' }, { db });      // check.data.result 'ok': not damaged
 // Back up first, say what came since the copy, and wait for the yes. Replaces ALL that is in the database with the copy:
-// await client.sqlite.databases.runMaintenance({ op: 'restore', src_path: '/hoody/databases/shop-backup.db' }, { db });
+// await client.sqlite.databases.runMaintenance({ op: 'restore', src_path: '/hoody/databases/app-backup.db' }, { db });
 // No undo:
 // await client.sqlite.databases.delete({ db });
 ```
 
 - **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: show its name, size and age and wait for the yes, also for a database you made.
-- **A restore loses everything written since the copy was made.** "Go back to my last backup": name what came since then and would disappear, wait for the yes, and keep the present database as a copy under another name. Several backups: let the person choose. "Check my backup": restore it into a new database beside the live one and compare the two. Do not copy a file over a database in use instead: it is not read consistently.
+- **A restore loses everything written since the copy was made.** "Go back to my last backup": name what came since then and would disappear, wait for the yes, and keep the present database as a copy under another name. Several backups: let the person choose. "Check my backup": create a new, empty database beside the live one (`client.sqlite.databases.create`; a restore into a missing one is a 404), restore the copy into that and compare the two. Do not copy a file over a database in use instead: it is not read consistently.
 - Check with `quick_check` as above, not with a `PRAGMA` sent as SQL: on a database with a full-text index that one can report damage where there is none.
 
 ## Quirks & gotchas

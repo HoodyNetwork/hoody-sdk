@@ -1,4 +1,4 @@
-> _**CLI skill · `display` namespace** · ~8,111 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `display` namespace** · ~8,589 tokens · hoody-sdk v1.0.11_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 
@@ -47,8 +47,26 @@ hoody --computer "$C" display open 10 --url   # prints the link for the person a
 - **Whoever has the link sees the screen, clicks, types and reads the clipboard:** give it only to people the person named.
 - The `region` is there because a display that no viewer has opened yet is 8192x4096: scaled down as a whole, the window is very small in it. When the window is not in that part, `hoody display windows geometry get` says where it is (workflow 3 finds its id), or look at the whole screen once with `--max-width 1600` in place of the `region`.
 - One program, one number: each display then has its own link and its own pictures and input. Put programs on one display only when they shall be seen together.
-- A whole desktop instead of one program: open the `desktop-N` URL (`SKILL-CLI.md § Desktop alias`).
+- A whole desktop instead of one program: see "Open a program on "desktop 1"" below.
 - To end what you started: find the pid of the program you started (check its `user` and `ppid`: the person may have one open too) with `hoody --computer "$C" terminal processes list --filter gimp -o json`, send `hoody --computer "$C" terminal processes signal --pid <pid> --signal SIGTERM`, then `hoody --computer "$C" terminal sessions delete 10 -y` and `hoody --computer "$C" terminal system displays stop 10 -y`. Unsaved work in the program is lost. The last step ends every program on that display: only when nothing else uses it. Signal the pid, never the name: a name reaches every such program on the computer.
+
+### Open a program on "desktop 1"
+
+Desktop N is display and terminal `1600 + N`: desktop 1 is **1601**, never display 1. The first call starts the desktop, or leaves a running one as it is.
+
+```bash
+hoody --computer "$C" terminal sessions create --terminal-id 1601 --display-id 1601 --desktop --desktop-env xfce &&
+hoody --computer "$C" display windows wait --display-id 1601 --condition window-present --match class --pattern 'xfce4-panel|mate-panel' --timeout-ms 25000 -o json | jq -e .success &&   # the desktop is up
+hoody --computer "$C" terminal commands run --terminal-id 1601 --command 'soffice --calc /home/user/table.ods &' --wait &&
+hoody --computer "$C" display windows wait --display-id 1601 --condition window-present --match name --pattern 'table\.ods' --timeout-ms 25000 -o json | jq -e .success &&   # its window is there
+hoody --computer "$C" open desktop 1 --url   # only prints the link for the person
+```
+
+- Never start a screen of your own for it (`Xvfb`, `startxfce4`).
+- Never delete terminal 1601 or stop display 1601 to tidy up: that closes programs the person may be using, and unsaved work is lost. End only the program you started, by its pid.
+- The desktop doesn't come up, and the first call said `already_active`? Its screen was stopped, or terminal 1601 was started without a desktop. With `display_ready: false`, delete terminal 1601 and run the first call again. Otherwise ask the person first: programs may be running there.
+- Say that it is open on desktop 1 only when the last wait answered `true`. Otherwise say that it is not, and what you did try.
+- No window? Take a screenshot of display 1601: the program may be asking something first. Or it was already open on another screen and opened the file there (LibreOffice does).
 
 ### 2. See, act, see again
 
@@ -136,7 +154,7 @@ hoody --computer "$C" display keyboard press --display-id 10 --keys ctrl+v   # i
 
 - `400 NO_DISPLAY_CONTEXT` — supply `?displayId=N` or `*-display-N.*`.
 - `503 DISPLAY_NOT_AVAILABLE` — the X server for that `displayId` is unreachable.
-- `500 SCREENSHOT_FAILED` — the picture could not be taken or converted; `details.message` says which. If only the smaller or converted image failed, ask for the PNG without a size, quality or format option. `503 COMMAND_DEADLINE_EXCEEDED` on a screenshot: others of a large screen were still being converted, ask again.
+- `500 SCREENSHOT_FAILED` — the picture could not be taken or converted; `details.message` says which. If only the smaller or converted image failed, ask for the PNG without a size, quality or format option. If it timed out (`details.help` says so), try again in a few seconds; if it happens again, open the display once in a browser, which makes its screen smaller. `503 COMMAND_DEADLINE_EXCEEDED` on a screenshot: others of a large screen were still being converted, ask again.
 - `404 SCREENSHOT_NOT_FOUND` on `hoody display screenshots get` or `hoody display screenshots latest get` — no stored capture has that timestamp, or none is stored yet on that display. Take a new one with `hoody display screenshots capture`: `hoody display screenshots latest get` returns the latest stored image and takes none.
 - `409 WINDOW_NOT_VIEWABLE` — nothing was clicked or typed: no viewable window at the point, or none with keyboard focus (Quirks).
 - `404 WINDOW_NOT_FOUND` — the window is gone (on restore: or not managed by the window manager); search for it again.

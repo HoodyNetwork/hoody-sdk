@@ -1,4 +1,4 @@
-> _**SDK skill · `run` namespace** · ~12,942 tokens · hoody-sdk v1.0.10_
+> _**SDK skill · `run` namespace** · ~12,994 tokens · hoody-sdk v1.0.11_
 
 # `run` — open an app by its name, or get the command that starts it
 
@@ -62,7 +62,7 @@ console.log(n.opens_in === 'window'
 const first = await client.run.resolve({ app: 'ripgrep', pick: 'first' });
 console.log(first.data.shell_command);                                             // the command of the best match
 const all = await client.run.search({ selector: { app: 'ripgrep' } });
-console.log(all.data.items.map((c) => [c.candidate_id, c.title, c.version, c.provider, c.kind]));   // all matches, best first
+console.log(all.data.items.map((c) => [c.candidate_id, c.title, c.version, c.provider, c.kind]));   // the best 25 matches, best first; every one: client.run.searchAll
 const id = all.data.items[1]?.candidate_id;
 if (id) console.log((await client.run.resolve({ app: 'ripgrep', pick: 'id', candidate_id: id })).data.shell_command);   // one of them
 ```
@@ -102,6 +102,7 @@ Every error body is `{ "error": "<text>", "code": "<code>", "status": <HTTP stat
 - `409 SET_EXPIRED`: an index pick (`pick_index`) names a `set_id` that is unknown or older than 300 s and is not the freshly resolved set; search again and pick against the new `set_id`. An id pick (`candidate_id`) does not get this error: it falls back to the fresh set, since `candidate_id` is content-addressed.
 - `403 POLICY_DENIED: …`: the effective policy does not permit the selected candidate.
 - `409 CURSOR_SET_EXPIRED` (`cursor set expired`): `search/paged` only; start again without a cursor.
+- `client.run.sources.syncAll` goes on after a failure: its job ends in `error` and names the sources that failed, the others are synced. Repeat only the failed ones.
 - A single source such as `nix` or `pkgx` that fails or is missing does not fail the request: the search continues with the other sources and can return an empty list (a pick against it then gives `400 NO_CANDIDATES`). An error the source reports is recorded in its diagnostics (`GET /api/v1/run/sources/{source_id}/diagnostics`), and can also appear in the response `warnings`, for example as `SOURCE_FAILED` for a source error or `SOURCE_TIMEOUT` for a source timeout. A missing pkgx tool is treated as an empty successful result, so it produces no warning and the diagnostics can show no error. `502 SOURCE_RESOLUTION_FAILED` is reserved for a resolution that fails as a whole.
 - `404 JOB_NOT_FOUND` (`job not found`): the job id is unknown or its TTL ran out (see example 7).
 
@@ -364,9 +365,9 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.run.recipes`: create, delete, get, list, resolve, search, update
 - `client.run.jobs`: cancel, get, list, startSearch
 - `client.run.catalog`: list
+- `client.run.sources`: create, delete, getDiagnostics, list, sync, syncAll, update
 - `client.run.kit`: getCapabilities, getConfig, getHealth
 - `client.run.profiles`: create, delete, list, update, use
-- `client.run.sources`: create, delete, getDiagnostics, list, sync, syncAll, update
 
 ### `client.run` (12) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
 
@@ -698,6 +699,106 @@ client.run.catalog.list(options?: { q?: string })
 
 ---
 
+### `client.run.sources` (7) — APIs for managing package sources including CRUD operations, enable/disable, priority control, and sync triggers
+
+#### `create` — Create a new package source
+
+```typescript
+client.run.sources.create(data: RunSourcesCreateRequest)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `SourceConfig` under Body schemas. |
+
+**HTTP:** `POST /api/v1/run/sources`
+**CLI:** `hoody run sources create --source-id <source-id> --enabled --priority <priority> --provider <provider> --source-type <source-type>`
+
+---
+
+#### `delete` — Delete a package source
+
+```typescript
+client.run.sources.delete(source_id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `source_id` | path | Source identifier |
+
+**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/run/sources/{source_id}`
+**CLI:** `hoody run sources delete <source-id>`
+
+---
+
+#### `getDiagnostics` — Get runtime diagnostics for a source
+
+```typescript
+client.run.sources.getDiagnostics(source_id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `source_id` | path | Source identifier |
+
+**HTTP:** `GET /api/v1/run/sources/{source_id}/diagnostics`
+**CLI:** `hoody run sources diagnostics get <source-id>`
+
+---
+
+#### `list` — List all package sources
+
+```typescript
+client.run.sources.list()
+```
+
+**HTTP:** `GET /api/v1/run/sources`
+**CLI:** `hoody run sources list`
+
+---
+
+#### `sync` — Sync a single source
+
+```typescript
+client.run.sources.sync(source_id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `source_id` | path | Source identifier |
+
+**HTTP:** `POST /api/v1/run/sources/{source_id}/sync`
+**CLI:** `hoody run sources sync <source-id>`
+
+---
+
+#### `syncAll` — Sync all sources
+
+```typescript
+client.run.sources.syncAll()
+```
+
+**HTTP:** `POST /api/v1/run/sources/sync`
+**CLI:** `hoody run sources sync`
+
+---
+
+#### `update` — Update a package source
+
+```typescript
+client.run.sources.update(source_id: string, data: RunSourcesUpdateRequest)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `source_id` | path | Source identifier |
+| `data` | body | Shape: `SourceUpdate` under Body schemas. |
+
+**HTTP:** `PATCH /api/v1/run/sources/{source_id}`
+**CLI:** `hoody run sources update <source-id>`
+
+---
+
 ### `client.run.kit` (3) — APIs for searching and running applications across multiple package sources with automatic candidate ranking and selection
 
 #### `getCapabilities` — Resolve features of this service
@@ -803,106 +904,6 @@ client.run.profiles.use(profile: string)
 
 **HTTP:** `POST /api/v1/run/profiles/{profile}/select`
 **CLI:** `hoody run profiles use <profile>`
-
----
-
-### `client.run.sources` (7) — APIs for managing package sources including CRUD operations, enable/disable, priority control, and sync triggers
-
-#### `create` — Create a new package source
-
-```typescript
-client.run.sources.create(data: RunSourcesCreateRequest)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `SourceConfig` under Body schemas. |
-
-**HTTP:** `POST /api/v1/run/sources`
-**CLI:** `hoody run sources create --source-id <source-id> --enabled --priority <priority> --provider <provider> --source-type <source-type>`
-
----
-
-#### `delete` — Delete a package source
-
-```typescript
-client.run.sources.delete(source_id: string)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `source_id` | path | Source identifier |
-
-**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/run/sources/{source_id}`
-**CLI:** `hoody run sources delete <source-id>`
-
----
-
-#### `getDiagnostics` — Get runtime diagnostics for a source
-
-```typescript
-client.run.sources.getDiagnostics(source_id: string)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `source_id` | path | Source identifier |
-
-**HTTP:** `GET /api/v1/run/sources/{source_id}/diagnostics`
-**CLI:** `hoody run sources diagnostics get <source-id>`
-
----
-
-#### `list` — List all package sources
-
-```typescript
-client.run.sources.list()
-```
-
-**HTTP:** `GET /api/v1/run/sources`
-**CLI:** `hoody run sources list`
-
----
-
-#### `sync` — Sync a single source
-
-```typescript
-client.run.sources.sync(source_id: string)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `source_id` | path | Source identifier |
-
-**HTTP:** `POST /api/v1/run/sources/{source_id}/sync`
-**CLI:** `hoody run sources sync <source-id>`
-
----
-
-#### `syncAll` — Sync all sources
-
-```typescript
-client.run.sources.syncAll()
-```
-
-**HTTP:** `POST /api/v1/run/sources/sync`
-**CLI:** `hoody run sources sync`
-
----
-
-#### `update` — Update a package source
-
-```typescript
-client.run.sources.update(source_id: string, data: RunSourcesUpdateRequest)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `source_id` | path | Source identifier |
-| `data` | body | Shape: `SourceUpdate` under Body schemas. |
-
-**HTTP:** `PATCH /api/v1/run/sources/{source_id}`
-**CLI:** `hoody run sources update <source-id>`
 
 
 ### Body schemas

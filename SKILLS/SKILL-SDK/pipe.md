@@ -1,4 +1,4 @@
-> _**SDK skill · `pipe` namespace** · ~13,635 tokens · hoody-sdk v1.0.10_
+> _**SDK skill · `pipe` namespace** · ~13,720 tokens · hoody-sdk v1.0.11_
 
 # `pipe` — Zero-storage streaming HTTP transfers
 
@@ -35,6 +35,8 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 **Whoever can reach the pipe URL and knows the name can take the data, send in your place or watch.** Use a new random name for every transfer, never a word like `backup`. For private data put a password on the pipe URL first (`SKILL-SDK.md § Proxy URLs`, "How to gate").
 
+**With a password on the pipe URL,** make the client on each side with `await hoody.withComputer(computer, { kitAuth: { services: { pipe: { type: 'password', username, password } } } })`. `PipeStream.fromClient(client, computer)` then sends it with HTTP and WebSocket requests.
+
 ```typescript
 import { PipeStream } from 'hoody-sdk';      // Node; in a browser PipeBrowser (workflow 3)
 import { createReadStream, createWriteStream, existsSync } from 'node:fs';
@@ -48,7 +50,7 @@ const path = `transfer-${crypto.randomUUID()}`;      // the other side needs thi
 // Receiving side: resolves once the sender arrives
 if (existsSync('/data/big.img')) throw new Error('/data/big.img is there already');      // rename would replace it
 const r = await ps.receive(path, { wait: 600, sha256: true });
-await pipeline(Readable.fromWeb(r.body as any), createWriteStream('/data/big.img.part'));
+await pipeline(Readable.fromWeb(r.body as any), createWriteStream('/data/big.img.part', { flags: 'wx' }));      // 'wx' fails when that file is there
 await r.verified;      // throws when the bytes are not the ones sent
 await rename('/data/big.img.part', '/data/big.img');
 

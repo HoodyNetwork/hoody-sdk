@@ -1,4 +1,4 @@
-> _**HTTP skill · `pipe` namespace** · ~11,860 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `pipe` namespace** · ~11,927 tokens · hoody-sdk v1.0.11_
 
 # `pipe` — Zero-storage streaming HTTP transfers
 
@@ -35,11 +35,13 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 **Whoever can reach the pipe URL and knows the name can take the data, send in your place or watch.** Use a new random name for every transfer, never a word like `backup`. For private data put a password on the pipe URL first (`SKILL-HTTP.md § Proxy URLs`, "How to gate").
 
+**With a password on the pipe URL,** add `-u "$PIPE_USER:$PIPE_PASSWORD"` to every `curl` of this page, on both sides, with the values read from a private file. A WebSocket client sends the same HTTP Basic credentials with its upgrade request.
+
 ```bash
 # P, C, N: project id, computer id and server name of the computer whose pipe you use (GET /api/v1/computers/{id})
 KIT="https://$P-$C-pipe-1.$N.computers.hoody.com"; NAME="transfer-$(openssl rand -hex 8)"; echo "$KIT $NAME"
 # On the receiving computer, with the same KIT and NAME. It waits for the sender.
-OUT=/data/big.img; [ ! -e "$OUT" ] && curl -fsS "$KIT/api/v1/pipe/$NAME?wait=600" -o "$OUT.part" && sha256sum "$OUT.part"
+OUT=/data/big.img; [ ! -e "$OUT" ] && [ ! -e "$OUT.part" ] && curl -fsS "$KIT/api/v1/pipe/$NAME?wait=600" -o "$OUT.part" && sha256sum "$OUT.part"
 # On the sending computer, within those 10 minutes
 FILE=/data/big.img; curl -sS -T "$FILE" "$KIT/api/v1/pipe/$NAME?wait=600&sha256=1" | tee /dev/stderr | grep -q 'Transfer complete.' || echo FAILED
 ```

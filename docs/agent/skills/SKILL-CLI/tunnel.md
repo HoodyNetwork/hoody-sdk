@@ -1,4 +1,4 @@
-> _**CLI skill · `tunnel` namespace** · ~2,693 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `tunnel` namespace** · ~2,775 tokens · hoody-sdk v1.0.11_
 
 # `tunnel` — reverse tunnels for HTTP/WS/TCP via computer relay
 
@@ -37,7 +37,7 @@ hoody -c <computerId> tunnel expose 3000 --port 3000      # prints the public UR
 The printed URL holds the computer's id, and whoever knows that address can open the computer's terminal and files unless access rules forbid it. For anyone but the owner make a short address, in a second shell while the tunnel runs, and give only that:
 
 ```bash
-hoody proxy aliases create --computer-id <computerId> --program http --port 3000 --expires-at "<end, in UTC, like 2026-12-25T18:00:00Z>" -o json | jq -r .url
+hoody proxy aliases create --computer-id <computerId> --program http --port 3000 --expires-at "<end, in UTC, like 2026-12-25T18:00:00Z>" -o json   # the address is `url` in the answer
 ```
 The short address outlives the tunnel: until its end time it opens whatever listens on that computer port. Off before that: `hoody proxy aliases disable <aliasId>`, normally within seconds; check from outside that it no longer opens.
 
@@ -64,7 +64,7 @@ hoody -c <computerId> tunnel sessions list -o json | jq -c '.sessions[] | {sessi
 # hoody -c <computerId> tunnel sessions close "$SID" -y
 ```
 
-The answer to a close is `202`: it has begun. List again before you use the port. A session whose machine dropped off stands only in the bindings list, for up to 60 seconds, and can be closed the same way. `peerAddr` is the machine's public address, which several sessions can share: choose by session id and port.
+The answer to a close is `202`: it has begun. List again before you use the port. A session whose machine dropped off stands only in the bindings list, for up to 60 seconds, and can be closed the same way. `peerAddr` does not tell you the machine: it can be a proxy's address, and several sessions can share it. Choose by session id and port.
 
 ### 4. Health and numbers
 
@@ -100,6 +100,8 @@ The answer to a close is `202`: it has begun. List again before you use the port
 
 ## Reference
 
+Commands that ask before they act stand here without `-y`. Run like that by a script or an AI, they exit 1 and do nothing: that is wanted. Add `-y` once the person has said yes to exactly this step. Other `destructive` commands run at once from a script: get the yes first.
+
 ### `hoody tunnel` (8) — Reverse tunnels — expose HTTP/WS/TCP services online via computer relay
 
 | Command | Category | Summary | SDK Link | Example |
@@ -110,6 +112,6 @@ The answer to a close is `202`: it has begun. List again before you use the port
 | `hoody tunnel list` | read | List all active tunnels (combined sessions + bindings) | `tunnel.list` | `hoody tunnel list` |
 | `hoody tunnel metrics` | read | Prometheus metrics for the tunnel kit | `tunnel.kit.getMetrics` | `hoody tunnel metrics` |
 | `hoody tunnel pull` | action | Pull a TCP service from local machine into the computer loopback (long-running, Ctrl+C to stop) | `tunnel.pull` | `hoody tunnel pull 5432 --port 5432` |
-| `hoody tunnel sessions close` | destructive | Terminate an active tunnel session | `tunnel.sessions.close` | `hoody tunnel sessions close S-3f7a91c2-e8b4-4d6f-9a1b-2c3d4e5f6a7b --grace-ms 100 -y` |
+| `hoody tunnel sessions close` | destructive | Terminate an active tunnel session | `tunnel.sessions.close` | `hoody tunnel sessions close S-3f7a91c2-e8b4-4d6f-9a1b-2c3d4e5f6a7b --grace-ms 100` |
 | `hoody tunnel sessions list` | read | List active tunnel sessions | `tunnel.sessions.list` | `hoody tunnel sessions list` |
 

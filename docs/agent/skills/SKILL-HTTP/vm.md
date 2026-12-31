@@ -1,4 +1,4 @@
-> _**HTTP skill · `vm` namespace** · ~6,787 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `vm` namespace** · ~6,891 tokens · hoody-sdk v1.0.11_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
@@ -52,7 +52,7 @@ If the screen says "Press any key to boot from CD", send `POST /api/v1/vm/vms/{n
 - `GET /api/v1/vm/osinfo` names installer images and their addresses. An image already on the computer: `path` (absolute) in place of `sha256`; the file must still be there at every start. A `url` in `source` is always refused.
 - `display: "auto"` picks a free display and the first start opens it. Without `display` the VM has no screen.
 - Other `source` types: `template` with `id` (a ready system, no installer; ids from `GET /api/v1/vm/templates`), `blank` with `gib`, `vm-disk` with `name` (a copy of another, stopped VM), `offline-file` with `path` (a disk image you put into the folder of an existing, stopped VM, `/hoody/storage/vms/<name>/`; with a path anywhere else the create ends in `failed`), `snapshot-artifact` (workflow 4).
-- After the computer restarts, a VM stays off unless `autostart` is `true`, and even then it waits for the first request to the VM service: call `GET /api/v1/vm/vms` once. A VM that exists already: with the person's yes stop it, wait for `Stopped` (workflow 3 shows how), then `PATCH /api/v1/vm/vms/{name}` with `{"autostart":true}`, and start it; while it runs, the change is refused (409 `BadState`).
+- After the computer restarts, a VM stays off unless `autostart` is `true`. With it the VM starts together with the computer, also when you had stopped it on purpose. On a computer with older program settings it waits for the first request to the VM service: if it is not up, call `GET /api/v1/vm/vms` once. A VM that exists already: with the person's yes stop it, wait for `Stopped` (workflow 3 shows how), then `PATCH /api/v1/vm/vms/{name}` with `{"autostart":true}`, and start it; while it runs, the change is refused (409 `BadState`).
 - Without a forward in `ports` nothing can connect to the VM, not even this computer (see Quirks).
 
 An answer of `GET /api/v1/vm/vms/{name}` without `progress` (the service restarted since the create) means the VM already exists: read its `state`.
@@ -63,6 +63,8 @@ An answer of `GET /api/v1/vm/vms/{name}` without `progress` (the service restart
 - `POST /api/v1/vm/vms/{name}/stop` asks the guest to power down and forces it off after the VM's `stop_grace_seconds`, 30 seconds when not set (`grace_seconds`, 5 to 900, sets it for this stop); `state` then goes from `Stopping` to `Stopped`. `POST /api/v1/vm/vms/{name}/force-stop` does not wait. What a guest that is forced off or reset has not saved is lost.
 
 ### 3. Restore point, and back to it
+
+The VM is shut down for it and started again: a build that runs in it ends, and after the grace period unsaved work is lost. If you did not make the VM yourself, wait for the person's yes.
 
 ```bash
 # API as in workflow 1; VM: the VM's name
@@ -116,7 +118,7 @@ curl -fsS -X POST "$API/vms/$VM/start" | jq -e '.error == null'
 - Errors share one envelope, `{ error: { code, message, retryable, ... } }`; a deferred start failure is the same envelope nested in the VM's `error`.
 - `OperationInProgress` (409): another operation on this VM has not finished, or the VM was just created and is not ready yet; read the VM with `GET /api/v1/vm/vms/{name}` and retry.
 - `DisplayInUse` (409, or in the `error` of a start): something else already uses that display number; use `auto`.
-- `Orphaned` (409): the service cannot manage the VM and the guest may still be running. If the message says the run cannot be verified, check the process yourself, then take the run over with `POST /api/v1/vm/vms/{name}/force-adopt`, or, once you have confirmed the guest is gone, record it as dead with `POST /api/v1/vm/vms/{name}/force-mark-dead` (accepted only when the VM's disk is no longer locked). If the message says the service has blocked the VM, both calls are refused: resolve the condition the message names, then restart hoody-vm.
+- `Orphaned` (409): the service cannot manage the VM and the guest may still be running. If the message says the run cannot be verified, check the process yourself, then take the run over with `POST /api/v1/vm/vms/{name}/force-adopt` (this cancels a stop or delete that was under way: ask for it again if it is still wanted), or, once you have confirmed the guest is gone, record it as dead with `POST /api/v1/vm/vms/{name}/force-mark-dead` (accepted only when the VM's disk is no longer locked). If the message says the service has blocked the VM, both calls are refused: resolve the condition the message names, then restart hoody-vm.
 - `InsufficientSpace` (507) on start: the VM's shared folder holds more than its `share_quota_bytes`; `need` and `have` give the sizes.
 - `PortForwardConflict` (409): a host port is already declared by another VM, running or not.
 

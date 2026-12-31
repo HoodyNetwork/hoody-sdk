@@ -1,4 +1,4 @@
-> _**HTTP skill · `files` namespace** · ~37,708 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `files` namespace** · ~37,895 tokens · hoody-sdk v1.0.11_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -72,7 +72,7 @@ curl -sf -X POST "$KIT/api/v1/files/copy/home/user/app.toml?copy_to=/etc/myapp/a
 curl -sf -X PATCH "$KIT/api/v1/files/chmod/etc/myapp/app.toml?chmod=600" &&
 curl -sf -X POST "$KIT/api/v1/files/move/home/user/app.toml?move_to=/home/user/archive/app.toml"
 # Only after the yes, because the old destination is gone then: add &overwrite=true to the copy, or, before a move:
-# curl -sf -X DELETE "$KIT/api/v1/files/home/user/archive/app.toml"      # 204
+# curl -sf -X DELETE "$KIT/api/v1/files/home/user/archive/app.toml?expect_type=file"      # 204; refused when a folder is there by now
 ```
 
 If the destination of a move is the source itself, a folder holding it or a path inside it, stop and ask. A folder delete that fails partway leaves the rest in place: check with `GET /api/v1/files/stat/{path}` afterwards (404: not found through this API; any other error is a failed check).
@@ -121,10 +121,10 @@ echo "$KIT/api/v1/files/home/user/project?zip"   # for the computer's owner only
 For a way that limits one request body: the first part creates, the others append.
 
 ```bash
-split -b 8M -d -a 4 ./big.bin part. &&
-curl -sf -X PUT "$KIT/api/v1/files/home/user/big.bin" -H 'If-None-Match: *' --data-binary @part.0000 || exit 1      # 412: the name is taken, stop, or you append to somebody else's file
-for p in part.*; do [ "$p" = part.0000 ] || curl -sf -X PUT "$KIT/api/v1/files/append/home/user/big.bin" --data-binary "@$p" || exit 1; done
-curl -sf "$KIT/api/v1/files/stat/home/user/big.bin" | jq .size      # must be the size of ./big.bin
+D=$(mktemp -d ./parts.XXXXXX) && split -b 8M -d -a 4 ./big.bin "$D/part." &&      # a new folder: only parts of this file are in it
+curl -sf -X PUT "$KIT/api/v1/files/home/user/big.bin" -H 'If-None-Match: *' --data-binary "@$D/part.0000" || exit 1      # 412: the name is taken, stop, or you append to somebody else's file
+for p in "$D"/part.*; do [ "$p" = "$D/part.0000" ] || curl -sf -X PUT "$KIT/api/v1/files/append/home/user/big.bin" --data-binary "@$p" || exit 1; done
+curl -sf "$KIT/api/v1/files/stat/home/user/big.bin" | jq .size      # must be the size of ./big.bin; if it is, remove the parts: rm -r "$D"
 ```
 
 **After a broken append, do not send the part again:** read the size with `GET /api/v1/files/stat/{path}` and append only the bytes after it. The same size does not prove the same content: compare the SHA-256 of both files, here `GET $KIT/api/v1/files/home/user/big.bin?hash` (`.hash`).
@@ -134,8 +134,8 @@ curl -sf "$KIT/api/v1/files/stat/home/user/big.bin" | jq .size      # must be th
 ```bash
 BID=$(curl -sf -X POST "$KIT/api/v1/backends/sftp" -H 'Content-Type: application/json' \
   -d "$(jq -nc --arg pass "$SFTP_PASS" '{host:"sftp.example.com", user:"deploy", pass:$pass, description:"my-sftp"}')" | jq -er '.data.id') &&
-curl -sf "$KIT/api/v1/backends/$BID/test" | jq '.status' &&      # "connected"
-curl -sf "$KIT/api/v1/files/reports?backend=$BID"      # read it directly
+curl -sf "$KIT/api/v1/backends/$BID/test" | jq -e '.status == "connected"' &&      # a 200 can also say "disconnected"
+curl -sf "$KIT/api/v1/files/reports?backend=$BID" &&      # read it directly
 MID=$(curl -sf -X POST "$KIT/api/v1/mounts" -H 'Content-Type: application/json' \
   -d "$(jq -nc --arg b "$BID" '{backend_id:$b, label:"my-sftp", mount_path:"/hoody/mounts/permanent/my-sftp"}')" | jq -er '.data.id')      # or as a folder
 # To end it: curl -sf -X DELETE "$KIT/api/v1/mounts/$MID" && curl -sf -X DELETE "$KIT/api/v1/backends/$BID"
@@ -149,7 +149,7 @@ Each of the 49 types has its own create call with its own settings (s3, drive, d
 
 ## Quirks & gotchas
 
-- **What history leaves out.** Binary files and versions over 2 MiB keep only hash and size. URL downloads and archive extraction are not recorded; chmod, chown, touch, append, copy and move are. Never recorded: `.git`, everything under `/ramdisk`, dev folders (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) unless the deployment changed that, and what it excludes itself. Recording never blocks a write: when the journal is full or unhealthy the write succeeds and a `gap` entry can show up, so look at the file's history before you promise a restore.
+- **What history leaves out.** Binary files and versions over 2 MiB keep only hash and size. URL downloads and archive extraction are not recorded; chmod, chown, touch, append, copy and move are. Never recorded: `.git`, everything under `/ramdisk` and `/dev/shm`, dev folders (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) unless the deployment changed that, and what it excludes itself. Recording never blocks a write: when the journal is full or unhealthy the write succeeds and a `gap` entry can show up, so look at the file's history before you promise a restore.
 - **Is history behind the disk?** `head_matches_disk` in the history answer (the header `X-Journal-Head-Matches-Disk` on reads of an old version and on diffs) is `false` when the file on disk is not the newest recorded version, for example after a program changed it. No flag means unknown. A diff compares with the file as it is on disk now; add `to_seq` or `to_ts` to compare two recorded versions.
 - **Revision numbers (`seq`) count per path**, and history follows renames. `revisions` in `GET /api/v1/files/stat/{path}` is the latest number, not how many are still kept.
 - **grep finds nothing after a NUL byte:** it stops there and skips the whole read block (about 64 KiB) that holds it, so a small file with a NUL gives no match.
@@ -289,7 +289,7 @@ curl -sf "$KIT/api/v1/journal/stats" | jq '{writer_healthy, parse_failures, skip
 
 **Param notes:**
 
-- `uploads` — What becomes of what was written on the backend's mounts and is not uploaded yet: keep uploading it (`keep`) or delete it (`discard`; refused with 409 `UPLOADS_DISCARD_SHARED` while a mount is served by the backend's shared connection: remove those mounts first)
+- `uploads` — What becomes of what is not uploaded yet, both what was written on the backend's mounts and files uploaded or changed through its file API (`?backend=`): keep uploading it (`keep`) or delete it for good (`discard`; what is not uploaded yet can be the only copy; refused with 409 `UPLOADS_DISCARD_SHARED` while a mount is served by the backend's shared connection: remove those mounts first)
 
 **Body shapes:**
 
@@ -690,7 +690,7 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 - `extractions` — Selects this operation: send extractions with no value. It is part of the route, not an option.
 - `extraction_history` — Selects this operation: send extraction_history with no value. It is part of the route, not an option.
 
-### `files` (25) — File operations - upload, download, delete, list files
+### `files` (27) — File operations - upload, download, delete, list files
 
 | Method | Summary | Params |
 |--------|---------|--------|
@@ -719,6 +719,8 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 | `MKCOL /{path}` | Create directory |  |
 | `GET /{directory}?zip` | Download directory as ZIP | `?zip*` |
 | `GET /` | List the root directory | `?json` `?simple` `?sort` `?order` `?hash` `?sha256` `?base64` `?edit` `?view` `?download` `?content-type` `?history` `?at` `?revision` `?diff` `?from_seq` `?from_ts` `?to_seq` `?to_ts` `?after_id` `?limit` `?colorScheme` `?font` `?fontSize` `?embedderOrigin` `?chromeless` `?borderless` `?hideHeader` `?hideSidebar` `?hidePreview` `?hideFooter` `?embedBg` |
+| `GET /api/v1/file-link` | Read the one file a link shows | `?file*` `?file_id*` |
+| `GET /api/v1/file-link/id` | Get the id a link to one file needs | `?file*` |
 
 **Param notes:**
 
@@ -861,6 +863,8 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 - `view` — Open file in a read-only Web UI page: the text is shown with no Save, rename, move or delete.
 - `download` — For file paths only: force browser download (Content-Disposition: attachment). Accepted values: empty (?download), 1, or true. For directory paths, ?download is the URL download-manager operation.
 - `content-type` — Override Content-Type header for file downloads
+- `file` — The full path of the file, plain: it begins with `/` and holds no `.`, `..` or empty part. Given once.
+- `file_id` — The id GET /api/v1/file-link/id gave for this path. Given once.
 
 **Body shapes:**
 

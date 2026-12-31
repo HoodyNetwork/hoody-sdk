@@ -1,4 +1,4 @@
-> _**HTTP skill (basic)** · ~28,313 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill (basic)** · ~28,621 tokens · hoody-sdk v1.0.11_
 
 # HTTP mode — drive Hoody with curl
 
@@ -56,6 +56,7 @@ ssh "root@$P-$C-ssh.$N.$K"
 | You click and type in a desktop program | `display` | `2. See, act` |
 | Another Bot, with a name and a task; a Bot in Telegram, Discord or Slack | `agent` | `1. Make a Bot`, `2. A Bot you have` |
 | A Feed: small questions, drafts for one goal | `agent` | `6. Skills, memory` |
+| Their to-do list: add a task, have the agent work on it | `agent` | `6. Skills, memory` |
 | A public link to talk to a Bot | `api` | `10. Give an agent Bot` |
 | An alert on the person's phone | `notifications` | `1. Send a message`, `2. Set up a phone` |
 | Let a second person work here, and take it back | `api` | `3. Let a second person` |
@@ -70,7 +71,7 @@ ssh "root@$P-$C-ssh.$N.$K"
 | Mail: send it, wait for a code | `api` | `9. Send mail` |
 | Outgoing traffic, firewall, folders shared between computers | `api` | `11. Outgoing network` |
 | A database, or values under a key | `sqlite` | `1. SQL`, `2. Keep a value` |
-| Notes: a page with text; a table; share it; a new notebook | `notes` | `1. Add text`, `3. A table`, `5. Share`, `1. Start a new` |
+| Notes pages, edits, trash, tables and sharing | `notes` | `1. Find a page`, `2. Write a page`, `3. Move a page`, `4. A table`, `5. Share` |
 | Who opened my site; only the failed requests | `proxyLogs` | `1. List recent`, `2. Failed requests` |
 | See a folder change live; do something for every new file | `watch` | `1. Follow a folder`, `2. Run something` |
 | One GET link that sends a POST; a request on a schedule | `curl` | `5. Any request`, `4. A request` |
@@ -88,7 +89,7 @@ ssh "root@$P-$C-ssh.$N.$K"
 
 **There is no page `ssh`, `subservers`, `computers`, `proxy` or `db`.** Computers, projects, servers, proxy, domains, mail, vault, wallet and sign-in are on `api`; the database is `sqlite`.
 
-**This file goes on after what a tool may show of it.** Read the rest the same way, `file` `SKILL-HTTP.md`, by section: `Login`, `SSH access`, `How to gate` (access rules), `Keys of other services`, `Give a checked link`, `An app that people use` (read it before you build a page, a shop or a booking page), `Desktop alias` (the desktop in a browser tab), `Friendly aliases`, `Status codes`, `Error envelope`, `19. Vault`, `24. Account inbox` (look there once per session), `25. When a call fails` (what may be sent again; the same in Python), `26. Big files` (send and fetch, go on after a break), `27. Start a computer` (and wait until it runs).
+**This file goes on after what a tool may show of it.** Read the rest the same way, `file` `SKILL-HTTP.md`, by section: `Login`, `SSH access`, `How to gate` (access rules), `Keys of other services`, `Give a checked link`, `An app that people use` (read it before you build a page or an app), `Desktop alias` (the desktop in a browser tab), `Friendly aliases`, `Status codes`, `Error envelope`, `19. Vault`, `24. Account inbox` (look there once per session), `25. When a call fails` (what may be sent again; the same in Python), `26. Big files` (send and fetch, go on after a break), `27. Start a computer` (and wait until it runs).
 
 **The person's own laptop** (a folder, database, `localhost` app, browser or screen of theirs, a page of the computer there, 5 GB between the two): you cannot reach it, but one `hoody` line they type there opens it. Every line, what is not possible today and how to end it: `file` `SKILL-HTTP.md`, section `The person's own laptop`.
 
@@ -98,7 +99,7 @@ Hoody runs work in the user's own cloud computers: full Linux machines with syst
 
 - **Which way to run it?** What the person will open (site, page, app, API) is a registered `daemon` program. Scripts, webhooks, automations and workers, or an API the person asked to have on Hoody Exec, are `exec`: a `.ts` / `.js` file in its scripts folder is an HTTP endpoint at once. It is no sandbox for untrusted code.
 - **The person wants a screen?** The **Hub** is the Hoody Agent's interface: `https://hub.hoody.com` in a browser, or, with nothing installed, `ssh hoody.com` and sign in from its welcome menu.
-- **A caller that can only open a link, but the target needs a POST?** `GET /api/v1/curl/request?url=…&method=POST` on the curl kit URL turns any request into one GET link, body and headers included (`data`, `json`, `data_base64`, repeatable `header`). Everything in the link, a token too, works for whoever gets it: put no account token in a link you hand out. Send an order that costs money straight to the Hoody API, not this way.
+- **A caller that can only open a link, but the target needs a POST?** `GET /api/v1/curl/request?url=…&method=POST` on the curl kit URL turns any request into one GET link, body and headers included (`data`, `json`, `data_base64`, repeatable `header`). Everything in the link, a token too, works for whoever gets it: put no account token in a link you hand out. Send an order that costs money straight to the Hoody API instead: in the Hoody Agent's chat an order through such a link is sent back.
 - **Stuck?** Hoody's public docs assistant answers "how do I…" with links to the docs: MCP endpoint `https://chatbot.hoody.com/mcp` (tool `search_hoody_docs`), or `POST https://chatbot.hoody.com/api/chat` without MCP; no sign-in.
 
 ## The two kinds of address
@@ -153,7 +154,7 @@ Bare `body*` rows are spelled out under the same service in a **Body shapes** bl
 - [`egress`](https://hoody.com/SKILLS/SKILL-HTTP/egress.md) — the computer's outbound HTTP proxy
 - [`exec`](https://hoody.com/SKILLS/SKILL-HTTP/exec.md) — micro-services: any script or API as an instant HTTP endpoint
 - [`files`](https://hoody.com/SKILLS/SKILL-HTTP/files.md) — computer filesystem over HTTP, with automatic Git-like change history
-- [`notes`](https://hoody.com/SKILLS/SKILL-HTTP/notes.md) — Collaborative notebooks, hierarchical nodes, documents, databases
+- [`notes`](https://hoody.com/SKILLS/SKILL-HTTP/notes.md) — Find, write and share pages in Hoody Notes
 - [`notifications`](https://hoody.com/SKILLS/SKILL-HTTP/notifications.md) — Trigger and consume desktop notifications inside a computer
 - [`pipe`](https://hoody.com/SKILLS/SKILL-HTTP/pipe.md) — Zero-storage streaming HTTP transfers
 - [`proxyLogs`](https://hoody.com/SKILLS/SKILL-HTTP/proxyLogs.md) — Per-computer request/response/event log query, stats, and SSE tail
@@ -230,7 +231,7 @@ If-Match: file:v<N+1>
 
 - **Password group: steps 1 and 2 are enough.** Everybody else gets `401` for that program, even under `default: 'allow'`; other programs stay as they are. For `http` and `https` that covers every port: the ports you list open with the password, all others stay shut, a public site on another port too.
 - **To protect the whole computer, take step 3 too.** `terminal`, `files`, `code`, `exec`, `daemon`, `cron`, `agent` and `display` each open all of it, and `sqlite` every database, so a password on one of them leaves the others open.
-- **Close the tools, open nothing wider:** a password group `owner` (step 1, a new name) with the program `*` and access `true`, then step 3. Every port now asks for this login too; a site with a password keeps its own. Only a port that the person agreed to make public ("Put it online" is that yes for this app) goes into an IP group with the range `0.0.0.0/0`, for example `http` `[3000]`. Test without a login: `terminal`, `files`, `sqlite` and each private port do not open, a public one answers `200`. From then on your own calls, the owner's tool links and every script that calls a tool need this login: put it into a private file and say so.
+- **Close the tools, open nothing wider:** a password group `owner` (step 1, a new name) with the program `*` and access `true`, then step 3. `*` leaves out the request logs: for them add the program `logs` with access `true`. Every port now asks for this login too; a site with a password keeps its own. Only a port that the person agreed to make public ("Put it online" is that yes for this app) goes into an IP group with the range `0.0.0.0/0`, for example `http` `[3000]`. Test without a login: `terminal`, `files`, `sqlite` and each private port do not open, a public one answers `200`. From then on your own calls, the owner's tool links and every script that calls a tool need this login: put it into a private file and say so.
 - **Token, JWT, IP and Hoody identity groups restrict nothing without step 3:** under `allow`, a caller who matches no group gets in.
 - To open one site to some addresses only, leave the default alone: `api` namespace, workflow 2.
 - With nothing stored, a project is `allow` and a computer is `inherit` (its project's). A full `set` that leaves `default` out stores `deny`.
@@ -238,7 +239,7 @@ If-Match: file:v<N+1>
 | Gate | Step 1 | A caller needs |
 |---|---|---|
 | Password | `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/password` | HTTP Basic: a browser prompt, or `curl -u user:pass`. |
-| Token | `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token` | Exactly the value you set, in the one header, cookie or query parameter you chose. Name a cookie with the `__Host-` prefix. |
+| Token | `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token` | Exactly the value you set, in the one header, cookie or query parameter you chose. Name a cookie with the `__Host-` prefix. A page opened in a browser with the right query parameter also loads its own styles, scripts and requests, until the browser is closed or the key or rule changes; in a frame on another website it does not. |
 | JWT | `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/jwt` | A valid signature, and `exp` / `nbf` when present. Issuer, audience and other claims are checked only when listed in `claims`. |
 | IP | `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip` | An IPv4 address in the range. IPv6 callers never match. |
 | Hoody identity | the whole document: `PUT /api/v1/computers/{id}/proxy/permissions` | A Hoody identity claim for the group's `audience`; `allow_types`, `users` and `max_age_seconds` narrow it. |
@@ -264,7 +265,7 @@ Switched off on the project, it does not reach a computer whose own document has
 | `curl` | `curl-1` | `https://{P}-{C}-curl-1.{N}.computers.hoody.com` |
 | `daemon` | `daemon-1` | `https://{P}-{C}-daemon-1.{N}.computers.hoody.com` |
 | `display` | `display-<n>` | `https://{P}-{C}-display-1.{N}.computers.hoody.com` |
-| (desktop, no namespace) | `desktop-<n>` | `https://{P}-{C}-desktop-1.{N}.computers.hoody.com?desktop_env=xfce` (§ Desktop alias) |
+| (desktop, no namespace) | `desktop-<n>` | `https://{P}-{C}-desktop-1.{N}.computers.hoody.com` (§ Desktop alias) |
 | `egress` | `egress-<n>` | `https://{P}-{C}-egress-1.{N}.computers.hoody.com`, an outbound HTTP proxy; one process behind every index, permissions per index |
 | `exec` | `exec-<id>` | `https://{P}-{C}-exec-1.{N}.computers.hoody.com/{script}` |
 | `files` | `files-1` | `https://{P}-{C}-files-1.{N}.computers.hoody.com` |
@@ -316,7 +317,7 @@ Everyone who opens such a page works on the same state: the same files, the same
 
 Open `https://{P}-{C}-desktop-1.{N}.computers.hoody.com` for a complete Linux desktop, with nothing to install. `?desktop_env=` picks `xfce` (default) or `mate`.
 
-- It starts terminal session `1600 + N` and redirects to `display-<1600+N>`: `desktop-1` is terminal and display 1601. So do not use those ids for your own sessions.
+- It starts terminal session `1600 + N` and redirects to `display-<1600+N>`: `desktop-1` is terminal and display 1601. So do not use those ids for anything but the desktop. Printing the link starts nothing: to start the desktop yourself and open a program on it, see `SKILL-HTTP/display.md`, "Open a program on "desktop 1"".
 - `desktop_env` counts only when the desktop starts. To switch, use a free index. Stopping the display (`POST /api/v1/system/displays/{display}/stop`) closes the desktop and every program on it, unsaved work lost: only when the person asked for it.
 
 ## The person's own laptop
@@ -413,7 +414,7 @@ For every page, site or app that people look at or use, asked for or not:
 
 1. **It works first.** Look for a finished guide (`search_hoody_docs`): keep what it does, and give it the look they ask for. Build the whole thing. Before the first start it has a database that refuses what is taken already (5) and the login for the owner's page (6). Then try it once with a test entry that you delete afterwards, with mail, payments and messages to others switched off. Does it take entries? Then switch saving off on the server until point 7 is done: the page says "For trying out only: nothing is saved".
 2. **Then give the link at once,** say that the look is still being finished, and finish it in the same go, on the same link.
-3. **The look:** as if a good designer had made it for this one shop or person. A colour and a typeface of its own, a clear headline, a line that says what the visitor can do here, generous space, a drawing (SVG) or picture that fits. No bare browser fields or grey standard buttons, nothing wider than the screen. Look at pictures 1440 and 390 wide (`browser`, `1. Open a page`), repair what looks poor or empty, look again, and try an entry once more: the look never replaces the function.
+3. **The look:** as if a good designer had made it for this one project or person. A colour and a typeface of its own, a clear headline, a line that says what the visitor can do here, generous space, a drawing (SVG) or picture that fits. No bare browser fields or grey standard buttons, nothing wider than the screen. Look at pictures 1440 and 390 wide (`browser`, `1. Open a page`), repair what looks poor or empty, look again, and try an entry once more: the look never replaces the function.
 4. **Never invent** prices, names, addresses, phone numbers or opening hours. Where one is needed, show a clearly marked place ("Price: please tell me"), and name the missing facts in one line at the end.
 5. **Visitors who book, order or sign up** pick from the free times or items on the page, never type a date or time. Hours not given: take one hour per booking and ordinary opening hours, marked on the page as "Example hours: please tell me yours", and name both at the end. Times are in the person's time zone, not in UTC: if you don't know it, ask once or say which one you took. Nothing can be taken twice: let the database refuse it, tell whoever comes second kindly, and offer the next free one. The page always says whether a time is booked for sure (the usual) or still gets confirmed. With example hours, save a booking request and tell the visitor "We'll confirm your time." After sending, visitors see what they booked, but nothing about others. Limit how much and how often one can send.
 6. **The owner's page** (bookings, orders, received webhooks, a dashboard) shows all entries, the next one first, with every detail and photo. Protect it and its data with a login inside the app before the first start. A separate port alone does not close it. Check that a visitor can read neither. Give its link, the user name and the password once.
@@ -423,7 +424,7 @@ For every page, site or app that people look at or use, asked for or not:
 
 A **proxy alias** is a chosen hostname for one program of a computer, without the ids in the URL. Certificate and DNS come by themselves.
 
-**When to make one.** For something that stays online, take a `hoody.link` address instead (`api`, `15. Give an app a short public address`). An alias is for a preview (set `expires_at`), for one of Hoody's own programs, for the person's own domain, or when the free addresses are used up: say so then. One alias per page: reuse the one it has. The number per server is capped: when one is refused, say why; visitors never get the port link in its place. An alias to one of Hoody's own programs (`code`, `curl`, `exec`, …) always needs a yes of its own, with any restriction set first.
+**When to make one.** For something that stays online, take a `hoody.link` address instead (`api`, `15. Give an app a short public address`). An alias is for a preview (set `expires_at`), for one of Hoody's own programs, for the person's own domain, or when the free addresses are used up: say so then. Everybody with the link can open an alias, so make one only after the person asked to put this page online or said yes to it. "Build …" is not that; "Put it online" is, without a second question. YOLO mode, trust grants and a yes to building the site are not that yes. One alias per page: reuse the one it has. The number per server is capped: when one is refused, say why; visitors never get the port link in its place. An alias to one of Hoody's own programs (`code`, `curl`, `exec`, …) always needs a yes of its own, with any restriction set first.
 
 **An alias is not an access rule.** There is no gate on the alias alone: gate the computer (§ How to gate). It hides the `computerId`, but some programs show it to the visitor (a `desktop` alias redirects to the `display` URL with both ids), and disabling or expiring the alias leaves the computer's own URL open.
 
@@ -586,7 +587,7 @@ A **realm** is a 24-hex id inside your account that walls off projects, computer
 For unattended automation the user asked for, or a credential for another program. With the user present, keep the browser session and use the realm host.
 
 1. **Pick a realm id:** any 24 lowercase hex characters (`openssl rand -hex 12`), or an existing one from `GET /api/v1/realms/`. There is no `realms.create`: a realm exists once something uses it.
-2. `POST /api/v1/auth/tokens` with `realm_ids: [realm_id]` and a fitting `permission_template` (such as `external_customer`). It is shown once.
+2. `POST /api/v1/auth/tokens` with `realm_ids: [realm_id]` and a fitting `permission_template` (`read_only` when it only watches; `external_customer` also creates, changes, stops and deletes computers in that realm: only when the job needs that). It is shown once.
 3. `POST /api/v1/projects/` with `alias` and `realm_ids: [realm_id]`.
 4. `POST /api/v1/projects/{id}/computers` with `server_id`, `realm_ids: [realm_id]` and `hoody_kit: true`, sent to `POST /api/v1/projects/{id}/computers` (for kit URLs). A computer's realms are its own, not the project's: read `realm_ids` from `GET /api/v1/computers/{id}`. A realm-limited token can only create computers in the realm of the host it calls.
 5. From then on use `https://<realm_id>.api.hoody.com` with that token.
@@ -808,14 +809,14 @@ curl -X POST "$T0/execute?ephemeral=true" -H 'Content-Type: application/json' -d
 Use an id from 1 to 1600; higher ones belong to desktops, agents, short-lived sessions, Hoody Run and the Hub. The host sets the id, so leave `terminal_id` out of the body: a different one answers `400 TERMINAL_ID_MISMATCH`. The `terminal-0` host makes only ephemeral sessions: send `"ephemeral":true` and it picks an id in 5001-7999
 ```bash
 T100="https://${P}-${C}-terminal-100.${N}.computers.hoody.com/api/v1/terminal"
-curl -X POST "$T100/create" -H 'Content-Type: application/json' -d '{"shell":"/bin/bash"}'   # → session 100
+curl -X POST "$T100/create" -H 'Content-Type: application/json' -d '{"shell":"/bin/bash","exclusive":true}'   # → session 100; 409 SESSION_EXISTS: taken (or your own create went through before), use another number
 ```
 
 ### 11. File up/down/append — `FP`=absolute path in the computer
 ```bash
 FP=/home/user/n.md
 curl -f -o n.md "$F$FP"                        # GET=download (FP starts with /); -f: never saves an error answer as the file
-curl -f -X PUT --data-binary @n.md "$F$FP"     # PUT=upload, replaces the whole file; only after a download that worked
+curl -f -X PUT --data-binary @n.md "$F$FP"     # PUT=upload, replaces the whole file, also what others wrote since; only after a download that worked. Safe against that: If-Match (page `files`)
 curl -X PUT --data-binary 'x' "$F/append$FP"   # PUT=append (the append/ prefix dispatches inside the kit)
 ```
 
@@ -899,9 +900,9 @@ curl -X POST "$S/db?db=app&create_db_if_missing=true" -H 'Content-Type: applicat
 ```bash
 CR="https://${P}-${C}-cron-1.${N}.computers.hoody.com/api/v1/cron"
 curl "$CR/users/user/entries"                                       # → {user, entries:[{type:"managed",id,schedule,command,enabled,…} | {type:"raw",line}], total, page, limit}
-ID=$(curl -X POST "$CR/users/user/entries" -H 'Content-Type: application/json' -d '{"schedule":"*/5 * * * *","command":"/home/user/bin/sync.sh"}' | jq -r '.id')   # → 201 {id,…} (bare JSON, no {data:...} envelope)
+ID=$(curl -sS -w '{"code":%{http_code}}' -X POST "$CR/users/user/entries" -H 'Content-Type: application/json' -d '{"schedule":"*/5 * * * *","command":"/home/user/bin/sync.sh"}' | jq -ers 'select(.[1].code == 201) | .[0].id') || exit 1   # 201 {id,…} (bare JSON, no {data:...} envelope). Stops at 200: an equal entry was there already, look whose it is before you touch it
 curl -X PATCH "$CR/users/user/entries/$ID" -H 'Content-Type: application/json' -d '{"enabled":false}'
-# for good, so only after the person's yes to this entry (an equal one that was there already has the same id):
+# for good, so only after the person's yes to this entry:
 # curl -X DELETE "$CR/users/user/entries/$ID"
 curl "$CR/users/user/crontab"                                       # → {user, crontab} (the raw text)
 ```

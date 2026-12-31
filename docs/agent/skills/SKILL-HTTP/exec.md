@@ -1,4 +1,4 @@
-> _**HTTP skill · `exec` namespace** · ~30,004 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `exec` namespace** · ~30,021 tokens · hoody-sdk v1.0.11_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 
@@ -123,7 +123,7 @@ CODE=$(cat <<'JS'
 // @schedule-timeout 10m
 // @description Every night at 03:00 UTC: packs /home/user/projects into /home/user/backups
 const source = '/home/user/projects';   // full paths: ~ and $HOME are not /home/user here
-const file = '/home/user/backups/projects-' + new Date().toISOString().slice(0, 10) + '.tgz';
+const file = '/home/user/backups/projects-' + new Date().toISOString().slice(0, 19).replaceAll(':', '-') + '.tgz';   // with the time: a second run replaces nothing
 const part = file + '.part';
 try {
   await $`install -d -o user -g user /home/user/backups`;

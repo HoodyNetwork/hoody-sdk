@@ -1,4 +1,4 @@
-> _**SDK skill · `terminal` namespace** · ~19,908 tokens · hoody-sdk v1.0.10_
+> _**SDK skill · `terminal` namespace** · ~20,173 tokens · hoody-sdk v1.0.11_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -76,7 +76,8 @@ Without a `terminalId` the command stops when the connection is lost: a long one
 const at = { terminal_id: '101' }, slot = { serviceIndex: 101 };
 await client.terminal.sessions.create({ terminal_id: '101', exclusive: true }, slot); // 409 SESSION_EXISTS: taken, use another number everywhere
 await client.terminal.sessions.write({ input: 'cat' }, at, slot); // starts it; cat stands for your program; enter defaults to true
-await client.terminal.sessions.wait({ mode: 'stable', debounce_ms: 500, timeout_ms: 5000 }, at, slot);
+const settled = (await client.terminal.sessions.wait({ mode: 'stable', debounce_ms: 500, timeout_ms: 5000 }, at, slot)).data as any;
+if (settled.status !== 'stable') throw new Error(`the screen did not settle: ${settled.status}`);
 const screen = (await client.terminal.sessions.getSnapshot(at, slot)).data as any; // screen.lines: the screen as text
 await client.terminal.sessions.pressKeys({ keys: ['enter'] }, at, slot); // all names: client.terminal.keys.list()
 await client.terminal.sessions.paste({ text: 'some text' }, at, slot); // without Enter
@@ -229,7 +230,9 @@ console.log(r.status, r.completion, r.exit_code, r.stdout);
 
 An SSH session always answers `commands.run` asynchronously, even with `wait: true`: read `command_id` from the response and poll `commands.get`. 
 
-**The identity of the other host is not checked** unless you give its key as `ssh_host_key` (base64 of `ssh-ed25519 AAAA…` without the comment and the line end): do that before you send a password over a network you do not trust.
+**With the keys the person already has on the computer** (`/home/user/.ssh`), no password: leave the password out and add `user: 'user'` to the create. ssh then runs as that account, with its keys, its SSH config and its known hosts. Left out, it runs as `root`, which doesn't find them.
+
+**Without that user, the identity of the other host is not checked** unless you give its key as `ssh_host_key` (base64 of `ssh-ed25519 AAAA…` without the comment and the line end). With that user and no key, a host seen for the first time is accepted and remembered, and one that shows another key later is refused. With the key, only that key is accepted, with or without the user. Give the key before you send a password over a network you do not trust.
 
 To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_user` and add `socks5_host` / `socks5_port` (plus `socks5_user` / `socks5_pass` if the proxy needs credentials); SOCKS5 fields without `ssh_host` and `ssh_user` are rejected. Common 400 config-error triggers: `ssh_user` without `ssh_host`, `socks5_port` out of range; `ssh_password` and `ssh_key` may be sent together (no mutual-exclusion error).
 
@@ -329,7 +332,7 @@ client.terminal.sessions.connect(options?: { terminal_id?: string; readonly?: bo
 | `cwd` | query | Working directory for new sessions |
 | `cwd_auto_create` | query | Auto-create cwd when the requested working directory does not exist yet. Only applies when cwd is explicitly provided for a new local session. Enable with 'true', '1', or no value (default: false) |
 | `shell` | query | Shell to use (bash, zsh, fish, tmux, ssh, etc.) |
-| `user` | query | System user to spawn shell as (requires permissions) |
+| `user` | query | System user to spawn shell as (requires permissions). With ssh_host: the user ssh runs as, with the keys, config and known hosts of that user's home |
 | `cmd` | query | Base64-encoded command (ignored on a server without -W and by daemon-program terminals). It runs as soon as the terminal has received this connection's first settings; a connection that breaks before has run nothing and leaves nothing behind. With no shell running yet it is the first command of the shell this connection starts (of several connections waiting for the same start, only the one that starts the shell runs its own); on a shell that already runs it is typed into that shell on every connection that carries it, except from a readonly client, whose cmd is then ignored. It never runs in a shell that took the place of the one it was sent to (the terminal was reset, replaced or set up for another host or account before that): the client joins and its cmd is dropped |
 | `env` | query | Environment variable KEY=VALUE (repeatable) |
 | `display` | query | DISPLAY variable for X11 apps (auto-formats :N) |
@@ -370,6 +373,7 @@ client.terminal.sessions.create(data: TerminalSessionsCreateRequest)
 - `terminal_id` — Terminal session ID (numeric; a new session needs 1-9999, an existing one up to 65535). On the terminal-0 host only an ephemeral session can be created. Sent only here: the method has no `terminal_id` query option.
 - `exclusive` — Only create a new session: when the terminal id already has a session (running or not) or belongs to a daemon program, answer 409 SESSION_EXISTS and change nothing (default: false)
 - `ephemeral` — Enable ephemeral session mode. … Ephemeral sessions are cleaned up after an idle timeout and have DISPLAY removed. null keeps the default, any other value that is not a boolean is refused with 400 VALIDATION_ERROR (default: false)
+- `user` — System user to spawn the shell as. With ssh_host: the user ssh runs as, so with the keys, the SSH config and the known hosts of that user's home; a server whose key is another than the one kept there is refused. …
 - `wait_until_display` — Whether to wait for Hoody Display readiness (default: true when display is configured). null keeps the default, any other value that is not a boolean is refused with 400 VALIDATION_ERROR. No wait when no display server holds the display and none can be started on this box: the session is created, the answer comes at once with display_ready false, and its message says the display cannot be started here
 - `wait_timeout` — Timeout in seconds for waiting (default: 300, capped at 300). When it elapses the answer is status error, code timeout; the session itself keeps running
 - `ssh_host` — SSH hostname/IP. Required together with ssh_user for SSH sessions.
@@ -686,7 +690,7 @@ client.terminal.commands.run(data: TerminalCommandsRunRequest, options?: { termi
 | `cwd` | query | Working directory for local bash sessions (ignored for SSH). In raw mode: the command's working directory, when the body has no cwd |
 | `cwd_auto_create` | query | Auto-create cwd when the requested working directory does not exist yet. Applies when cwd is explicitly provided for a new or reset local session, and to a command run with mode raw. Enable with 'true', '1', or no value (default: false) |
 | `shell` | query | Shell to use for local sessions: bash (case-insensitive), zsh, fish, sh, etc. (default: server startup command, only applies to new sessions or after reset) |
-| `user` | query | System user to spawn shell as (requires su permissions, only applies to new sessions or after reset). In raw mode: the user the command runs as, when the body has no user |
+| `user` | query | System user to spawn shell as (requires su permissions, only applies to new sessions or after reset). With ssh_host: the user ssh runs as, with the keys, config and known hosts of that user's home. In raw mode: the user the command runs as, when the body has no user |
 | `cmd` | query | Base64-encoded command to execute automatically on spawn (executes once when the shell starts; ignored on an active session unless reset is true) |
 | `env` | query | Environment variable in KEY=VALUE format (can be repeated for multiple variables, e.g., ?env=DEBUG=1&env=API_KEY=abc) |
 | `skip_display_wait` | query | Skip waiting for Hoody Display readiness before executing command. By default, if a DISPLAY is configured, the request waits until the session's display server is ready, unless no X server holds the display and none can be started, or a wait for it already timed out on the same shell within the last 30 seconds. Commands of one terminal still run in arrival order, so a request with skip_display_wait=true runs after earlier ones still waiting (default: false) |

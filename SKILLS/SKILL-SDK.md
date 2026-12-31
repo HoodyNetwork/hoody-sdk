@@ -1,4 +1,4 @@
-> _**SDK skill (basic)** · ~33,178 tokens · hoody-sdk v1.0.10_
+> _**SDK skill (basic)** · ~33,548 tokens · hoody-sdk v1.0.11_
 
 # SDK mode — drive Hoody from TypeScript/JavaScript
 
@@ -55,6 +55,7 @@ const url = hoody.embeds.http.content(computer!, { port: 8080 });   // its link:
 | You click and type in a desktop program | `display` | `2. See, act` |
 | Another Bot, with a name and a task; a Bot in Telegram, Discord or Slack | `agent` | `1. Make a Bot`, `2. A Bot you have` |
 | A Feed: small questions, drafts for one goal | `agent` | `6. Skills, memory` |
+| Their to-do list: add a task, have the agent work on it | `agent` | `6. Skills, memory` |
 | A public link to talk to a Bot | `api` | `10. Give an agent Bot` |
 | An alert on the person's phone | `notifications` | `1. Send a message`, `2. Set up a phone` |
 | Let a second person work here, and take it back | `api` | `3. Let a second person` |
@@ -69,7 +70,7 @@ const url = hoody.embeds.http.content(computer!, { port: 8080 });   // its link:
 | Mail: send it, wait for a code | `api` | `9. Send mail` |
 | Outgoing traffic, firewall, folders shared between computers | `api` | `11. Outgoing network` |
 | SQL, or more about values under a key | `sqlite` | `1. SQL`, `2. Keep a value` |
-| Notes: a page with text; a table; share it; a new notebook | `notes` | `1. Add text`, `3. A table`, `5. Share`, `1. Start a new` |
+| Notes pages, edits, trash, tables and sharing | `notes` | `1. Find a page`, `2. Write a page`, `3. Move a page`, `4. A table`, `5. Share` |
 | Who opened my site; only the failed requests | `proxyLogs` | `1. List recent`, `2. Failed requests` |
 | See a folder change live; do something for every new file | `watch` | `1. Follow a folder`, `2. Run something` |
 | Call any API, now or on a schedule; a GET link that sends a POST | `curl` | `1. One request`, `4. A request`, `5. Any request` |
@@ -85,7 +86,7 @@ const url = hoody.embeds.http.content(computer!, { port: 8080 });   // its link:
 
 **There is no page `ssh`, `subservers`, `computers`, `proxy` or `db`.** Computers, projects, servers, proxy, domains, mail, vault, wallet and sign-in are on `api`; the database is `sqlite`.
 
-**This file goes on after what a tool may show of it.** Read the rest the same way, `file` `SKILL-SDK.md`, by section: `Login`, `SSH access`, `How to gate` (access rules), `Keys of other services`, `Give a checked link`, `An app that people use` (read it before you build a page, a shop or a booking page), `Desktop alias` (the desktop in a browser tab), `Friendly aliases`, `Results: what each call`, `15. Run a hoody-exec`, `21. Reverse tunnel` (a port of the person's own machine), `22. Vault`, `27. Account inbox` (look there once per session), `28. When a call fails` (which error means what, what may be sent again), `29. Big files` (send and fetch without memory, go on after a break), `30. Start a computer` (and wait until it runs).
+**This file goes on after what a tool may show of it.** Read the rest the same way, `file` `SKILL-SDK.md`, by section: `Login`, `SSH access`, `How to gate` (access rules), `Keys of other services`, `Give a checked link`, `An app that people use` (read it before you build a page or an app), `Desktop alias` (the desktop in a browser tab), `Friendly aliases`, `Results: what each call`, `15. Run a hoody-exec`, `21. Reverse tunnel` (a port of the person's own machine), `22. Vault`, `27. Account inbox` (look there once per session), `28. When a call fails` (which error means what, what may be sent again), `29. Big files` (send and fetch without memory, go on after a break), `30. Start a computer` (and wait until it runs).
 
 **The person's own laptop** (a folder, database, `localhost` app, browser or screen of theirs, a page of the computer there, 5 GB between the two): you cannot reach it, but one `hoody` line they type there opens it. Every line, what is not possible today and how to end it: `file` `SKILL-SDK.md`, section `The person's own laptop`.
 
@@ -153,7 +154,7 @@ Every 4xx/5xx throws **`ApiError`**, except where the status is the answer: `fil
 - [`egress`](https://hoody.com/SKILLS/SKILL-SDK/egress.md) — the computer's outbound HTTP proxy
 - [`exec`](https://hoody.com/SKILLS/SKILL-SDK/exec.md) — micro-services: any script or API as an instant HTTP endpoint
 - [`files`](https://hoody.com/SKILLS/SKILL-SDK/files.md) — computer filesystem over HTTP, with automatic Git-like change history
-- [`notes`](https://hoody.com/SKILLS/SKILL-SDK/notes.md) — Collaborative notebooks, hierarchical nodes, documents, databases
+- [`notes`](https://hoody.com/SKILLS/SKILL-SDK/notes.md) — Find, write and share pages in Hoody Notes
 - [`notifications`](https://hoody.com/SKILLS/SKILL-SDK/notifications.md) — Trigger and consume desktop notifications inside a computer
 - [`pipe`](https://hoody.com/SKILLS/SKILL-SDK/pipe.md) — Zero-storage streaming HTTP transfers
 - [`proxyLogs`](https://hoody.com/SKILLS/SKILL-SDK/proxyLogs.md) — Per-computer request/response/event log query, stats, and SSE tail
@@ -224,7 +225,7 @@ await proxy.setGroupPermission(computerId, 'site-3000', { program: 'http', acces
 
 - **Password group: steps 1 and 2 are enough.** Everybody else gets `401` for that program, even under `default: 'allow'`; other programs stay as they are. For `http` and `https` that covers every port: the ports you list open with the password, all others stay shut, a public site on another port too.
 - **To protect the whole computer, take step 3 too.** `terminal`, `files`, `code`, `exec`, `daemon`, `cron`, `agent` and `display` each open all of it, and `sqlite` every database, so a password on one of them leaves the others open.
-- **Close the tools, open nothing wider:** a password group `owner` (step 1, a new name) with the program `*` and access `true`, then step 3. Every port now asks for this login too; a site with a password keeps its own. Only a port that the person agreed to make public ("Put it online" is that yes for this app) goes into an IP group with the range `0.0.0.0/0`, for example `http` `[3000]`. Test without a login: `terminal`, `files`, `sqlite` and each private port do not open, a public one answers `200`. From then on your own calls, the owner's tool links and every script that calls a tool need this login: put it into a private file and say so.
+- **Close the tools, open nothing wider:** a password group `owner` (step 1, a new name) with the program `*` and access `true`, then step 3. `*` leaves out the request logs: for them add the program `logs` with access `true`. Every port now asks for this login too; a site with a password keeps its own. Only a port that the person agreed to make public ("Put it online" is that yes for this app) goes into an IP group with the range `0.0.0.0/0`, for example `http` `[3000]`. Test without a login: `terminal`, `files`, `sqlite` and each private port do not open, a public one answers `200`. From then on your own calls, the owner's tool links and every script that calls a tool need this login: put it into a private file and say so.
 - **Token, JWT, IP and Hoody identity groups restrict nothing without step 3:** under `allow`, a caller who matches no group gets in.
 - To open one site to some addresses only, leave the default alone: `api` namespace, workflow 2.
 - With nothing stored, a project is `allow` and a computer is `inherit` (its project's). A full `set` that leaves `default` out stores `deny`.
@@ -232,7 +233,7 @@ await proxy.setGroupPermission(computerId, 'site-3000', { program: 'http', acces
 | Gate | Step 1 | A caller needs |
 |---|---|---|
 | Password | `client.api.computers.proxy.setPasswordGroup` | HTTP Basic: a browser prompt, or `curl -u user:pass`. |
-| Token | `client.api.computers.proxy.setTokenGroup` | Exactly the value you set, in the one header, cookie or query parameter you chose. Name a cookie with the `__Host-` prefix. |
+| Token | `client.api.computers.proxy.setTokenGroup` | Exactly the value you set, in the one header, cookie or query parameter you chose. Name a cookie with the `__Host-` prefix. A page opened in a browser with the right query parameter also loads its own styles, scripts and requests, until the browser is closed or the key or rule changes; in a frame on another website it does not. |
 | JWT | `client.api.computers.proxy.setJwtGroup` | A valid signature, and `exp` / `nbf` when present. Issuer, audience and other claims are checked only when listed in `claims`. |
 | IP | `client.api.computers.proxy.setIpGroup` | An IPv4 address in the range. IPv6 callers never match. |
 | Hoody identity | the whole document: `client.api.computers.proxy.setPermissions` | A Hoody identity claim for the group's `audience`; `allow_types`, `users` and `max_age_seconds` narrow it. |
@@ -258,7 +259,7 @@ Switched off on the project, it does not reach a computer whose own document has
 | `curl` | `curl-1` | `https://{P}-{C}-curl-1.{N}.computers.hoody.com` |
 | `daemon` | `daemon-1` | `https://{P}-{C}-daemon-1.{N}.computers.hoody.com` |
 | `display` | `display-<n>` | `https://{P}-{C}-display-1.{N}.computers.hoody.com` |
-| (desktop, no namespace) | `desktop-<n>` | `https://{P}-{C}-desktop-1.{N}.computers.hoody.com?desktop_env=xfce` (§ Desktop alias) |
+| (desktop, no namespace) | `desktop-<n>` | `https://{P}-{C}-desktop-1.{N}.computers.hoody.com` (§ Desktop alias) |
 | `egress` | `egress-<n>` | `https://{P}-{C}-egress-1.{N}.computers.hoody.com`, an outbound HTTP proxy; one process behind every index, permissions per index |
 | `exec` | `exec-<id>` | `https://{P}-{C}-exec-1.{N}.computers.hoody.com/{script}` |
 | `files` | `files-1` | `https://{P}-{C}-files-1.{N}.computers.hoody.com` |
@@ -312,7 +313,7 @@ Everyone who opens such a page works on the same state: the same files, the same
 
 Open `https://{P}-{C}-desktop-1.{N}.computers.hoody.com` for a complete Linux desktop, with nothing to install. `?desktop_env=` picks `xfce` (default) or `mate`.
 
-- It starts terminal session `1600 + N` and redirects to `display-<1600+N>`: `desktop-1` is terminal and display 1601. So do not use those ids for your own sessions.
+- It starts terminal session `1600 + N` and redirects to `display-<1600+N>`: `desktop-1` is terminal and display 1601. So do not use those ids for anything but the desktop. Printing the link starts nothing: to start the desktop yourself and open a program on it, see `SKILL-SDK/display.md`, "Open a program on "desktop 1"".
 - `desktop_env` counts only when the desktop starts. To switch, use a free index. Stopping the display (`client.terminal.system.stopDisplay(display)`) closes the desktop and every program on it, unsaved work lost: only when the person asked for it.
 
 ## The person's own laptop
@@ -409,7 +410,7 @@ For every page, site or app that people look at or use, asked for or not:
 
 1. **It works first.** Look for a finished guide (`search_hoody_docs`): keep what it does, and give it the look they ask for. Build the whole thing. Before the first start it has a database that refuses what is taken already (5) and the login for the owner's page (6). Then try it once with a test entry that you delete afterwards, with mail, payments and messages to others switched off. Does it take entries? Then switch saving off on the server until point 7 is done: the page says "For trying out only: nothing is saved".
 2. **Then give the link at once,** say that the look is still being finished, and finish it in the same go, on the same link.
-3. **The look:** as if a good designer had made it for this one shop or person. A colour and a typeface of its own, a clear headline, a line that says what the visitor can do here, generous space, a drawing (SVG) or picture that fits. No bare browser fields or grey standard buttons, nothing wider than the screen. Look at pictures 1440 and 390 wide (`browser`, `1. Open a page`), repair what looks poor or empty, look again, and try an entry once more: the look never replaces the function.
+3. **The look:** as if a good designer had made it for this one project or person. A colour and a typeface of its own, a clear headline, a line that says what the visitor can do here, generous space, a drawing (SVG) or picture that fits. No bare browser fields or grey standard buttons, nothing wider than the screen. Look at pictures 1440 and 390 wide (`browser`, `1. Open a page`), repair what looks poor or empty, look again, and try an entry once more: the look never replaces the function.
 4. **Never invent** prices, names, addresses, phone numbers or opening hours. Where one is needed, show a clearly marked place ("Price: please tell me"), and name the missing facts in one line at the end.
 5. **Visitors who book, order or sign up** pick from the free times or items on the page, never type a date or time. Hours not given: take one hour per booking and ordinary opening hours, marked on the page as "Example hours: please tell me yours", and name both at the end. Times are in the person's time zone, not in UTC: if you don't know it, ask once or say which one you took. Nothing can be taken twice: let the database refuse it, tell whoever comes second kindly, and offer the next free one. The page always says whether a time is booked for sure (the usual) or still gets confirmed. With example hours, save a booking request and tell the visitor "We'll confirm your time." After sending, visitors see what they booked, but nothing about others. Limit how much and how often one can send.
 6. **The owner's page** (bookings, orders, received webhooks, a dashboard) shows all entries, the next one first, with every detail and photo. Protect it and its data with a login inside the app before the first start. A separate port alone does not close it. Check that a visitor can read neither. Give its link, the user name and the password once.
@@ -419,7 +420,7 @@ For every page, site or app that people look at or use, asked for or not:
 
 A **proxy alias** is a chosen hostname for one program of a computer, without the ids in the URL. Certificate and DNS come by themselves.
 
-**When to make one.** For something that stays online, take a `hoody.link` address instead (`api`, `15. Give an app a short public address`). An alias is for a preview (set `expires_at`), for one of Hoody's own programs, for the person's own domain, or when the free addresses are used up: say so then. One alias per page: reuse the one it has. The number per server is capped: when one is refused, say why; visitors never get the port link in its place. An alias to one of Hoody's own programs (`code`, `curl`, `exec`, …) always needs a yes of its own, with any restriction set first.
+**When to make one.** For something that stays online, take a `hoody.link` address instead (`api`, `15. Give an app a short public address`). An alias is for a preview (set `expires_at`), for one of Hoody's own programs, for the person's own domain, or when the free addresses are used up: say so then. Everybody with the link can open an alias, so make one only after the person asked to put this page online or said yes to it. "Build …" is not that; "Put it online" is, without a second question. YOLO mode, trust grants and a yes to building the site are not that yes. One alias per page: reuse the one it has. The number per server is capped: when one is refused, say why; visitors never get the port link in its place. An alias to one of Hoody's own programs (`code`, `curl`, `exec`, …) always needs a yes of its own, with any restriction set first.
 
 **An alias is not an access rule.** There is no gate on the alias alone: gate the computer (§ How to gate). It hides the `computerId`, but some programs show it to the visitor (a `desktop` alias redirects to the `display` URL with both ids), and disabling or expiring the alias leaves the computer's own URL open.
 
@@ -569,7 +570,7 @@ A **realm** is a 24-hex id inside your account that walls off projects, computer
 For unattended automation the user asked for, or a credential for another program. With the user present, keep the browser session and use the realm host.
 
 1. **Pick a realm id:** any 24 lowercase hex characters (`openssl rand -hex 12`), or an existing one from `client.api.realms.list`. There is no `realms.create`: a realm exists once something uses it.
-2. `auth.tokens.create` with `realm_ids: [realm_id]` and a fitting `permission_template` (such as `external_customer`). It is shown once.
+2. `auth.tokens.create` with `realm_ids: [realm_id]` and a fitting `permission_template` (`read_only` when it only watches; `external_customer` also creates, changes, stops and deletes computers in that realm: only when the job needs that). It is shown once.
 3. `projects.create` with `alias` and `realm_ids: [realm_id]`.
 4. `computers.create` with the project id first, then `server_id`, `realm_ids: [realm_id]` and `hoody_kit: true` (for kit URLs). A computer's realms are its own, not the project's: read `realm_ids` from `client.api.computers.get`. A realm-limited token can only create computers in the realm of the host it calls.
 5. From then on use `https://<realm_id>.api.hoody.com` with that token: `new HoodyClient({ baseURL: 'https://api.hoody.com', token, realmId })`.
@@ -859,7 +860,7 @@ if (r.data && 'temp_token' in r.data) {
 const created = await hoody.api.auth.tokens.create({
   alias: 'Customer Acme Corp',
   permission_template: 'external_customer',
-  realm_ids: ['507f1f77bcf86cd799439011'],
+  realm_ids: [realmId], // this customer's own realm: one of (await hoody.api.realms.list()).data.realm_ids, or 24 new random lowercase hex characters
   expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString(), // 90 days; left out, it never ends
 });
 const customerToken = created.data!.token; // shown ONCE
@@ -879,7 +880,6 @@ for await (const p of hoody.api.projects.listIterator()) { /* one project per st
 ```typescript
 const project = await hoody.api.projects.create({
   alias: 'acme-project',
-  realm_ids: ['507f1f77bcf86cd799439011'],
 });
 const projectId = project.data!.id;
 ```
@@ -898,7 +898,6 @@ const c = await hoody.api.computers.create(projectId, {
   server_id: process.env.HOODY_SERVER_ID!,
   name: 'box-1',
   hoody_kit: true,
-  realm_ids: ['507f1f77bcf86cd799439011'],
 });
 const computerId = c.data.id;
 ```
@@ -996,7 +995,7 @@ Without `mode: 'raw'` the command runs in a terminal session (`{ ephemeral: true
 // answers 400 TERMINAL_ID_MISMATCH.
 const N = 100;  // pick 1-1600 (new sessions take 1-9999 except the agent band, refused on a terminal-N host; with the default bands 1601-5000 back desktops and agents, 5001-7999 is ephemeral, 8001-9999 Hoody Run/Hub)
 await box.terminal.sessions.create(
-  { terminal_id: String(N), shell: '/bin/bash', user: 'user', cwd: '/home/user' },
+  { terminal_id: String(N), shell: '/bin/bash', user: 'user', cwd: '/home/user', exclusive: true },  // 409 SESSION_EXISTS: taken (or your own create went through before), use another N
   { serviceIndex: N },
 );
 
@@ -1064,9 +1063,10 @@ const png = shot.data as ArrayBuffer;   // envelope: the image bytes are .data
 Input reaches only a viewable window: take a fresh screenshot and pick a point on a window (screenshot pixels are screen coordinates). When the point is on the bare desktop, or the window there is hidden (for example minimized in a viewer), `click` and `type` answer `409 WINDOW_NOT_VIEWABLE` and send nothing (unless an open menu takes the click); restore the window with `windows.restore` if it is hidden, re-shoot and retry.
 
 ```typescript
-// data first (x, y, button as 1=left/2=middle/3=right), displayId in options. Display 1 may hold the person's own windows.
-await box.display.input.click({ x: 640, y: 360, button: 1 }, { displayId: 1 });
-await box.display.input.type({ x: 640, y: 360, text: 'hello world' }, { displayId: 1 });
+// displayId: the display where you opened your own window. Display 1 may hold the person's own windows: click and type
+// there only when they asked for it. x and y come from a fresh screenshot. Data first (button 1=left, 2=middle, 3=right).
+await box.display.input.click({ x, y, button: 1 }, { displayId });
+await box.display.input.type({ x, y, text: 'hello world' }, { displayId });
 ```
 
 ### 19. SQLite KV set / get
@@ -1265,10 +1265,13 @@ computer's login user), never an object.
 const entries = await box.cron.entries.listAll('user');  // every page as one array; list('user') answers one page (50 by default, `{ page, limit }`, limit at most 200)
 const commands = entries.map((e) => (e.type === 'managed' ? e.command : e.line));  // managed: { type, id, schedule, command, enabled, … }; raw: { type, line }
 
-const created = await box.cron.entries.create('user', { schedule: '*/5 * * * *', command: '/home/user/bin/sync.sh' });
+const job = { schedule: '*/5 * * * *', command: '/home/user/bin/sync.sh' };
+// create answers with the id of an equal entry that is there already, and the next lines would hit that job
+if (entries.some((e) => e.type === 'managed' && e.schedule === job.schedule && e.command === job.command)) throw new Error('that entry is there already');
+const created = await box.cron.entries.create('user', job);
 const id = created.data.id;
 await box.cron.entries.update('user', id, { enabled: false });
-// for good, so only after the person's yes to this entry (an equal one that was there already has the same id):
+// for good, so only after the person's yes to this entry:
 // await box.cron.entries.delete('user', id);
 ```
 
@@ -1395,7 +1398,7 @@ Its kits can need some seconds more: a call that reads waits for them by itself 
   - **Top-level `{code, message, details?}` (notes)** — the notes kit's routes carry their machine code at the top level, and it reaches `err.code`.
   - **Header only** — the sqlite kit's KV `HEAD` 404 names `KEY_NOT_FOUND` / `KEY_EXPIRED` in `X-Hoody-Error-Code`.
 - A lower-case `error` value is not a code: the logs kit's `429 {error: "rate_limited"}` leaves `err.code` `undefined`; read the body.
-- Some values of `code` come from the CLIENT, not from any body. With `status` `0`: **`ABORTED`** when the caller's `signal` aborted the request (message "Request aborted by the caller", never retried), **`ETIMEDOUT`** when the request timed out: no response headers within `timeoutMs` (never retried), a connection that could not be opened in time, or a body that stalled after the headers arrived, and **`PARSE_ERROR`** when the response body would not parse, or when a method that returns JSON got an HTML page with status 200 (a network's sign-in page, a proxy). An aborted `terminal.run()` is `ABORTED` too. Stream validation errors (`NOT_AN_EVENT_STREAM`, `STREAM_FRAME_TOO_LARGE`) keep the response status, and `REDIRECT_REFUSED` keeps the refused redirect's status. A timeout is the error a caller meets most often, so handle `ETIMEDOUT` explicitly.
+- Some values of `code` come from the CLIENT, not from any body. With `status` `0`: **`ABORTED`** when the caller's `signal` aborted the request (message "Request aborted by the caller", never retried), **`ETIMEDOUT`** when the request timed out: no response headers within `timeoutMs` (not retried, except once for a read (`GET`, `HEAD`) under the default timeout, which can then take twice as long; your own `timeoutMs` or `retries: 0` prevents it), a connection that could not be opened in time, or a body that stalled after the headers arrived, and **`PARSE_ERROR`** when the response body would not parse, or when a method that returns JSON got an HTML page with status 200 (a network's sign-in page, a proxy). An aborted `terminal.run()` is `ABORTED` too. Stream validation errors (`NOT_AN_EVENT_STREAM`, `STREAM_FRAME_TOO_LARGE`) keep the response status, and `REDIRECT_REFUSED` keeps the refused redirect's status. A timeout is the error a caller meets most often, so handle `ETIMEDOUT` explicitly.
 - **So: branch on `status` first, always. Treat `code` as an optional, service-specific refinement, and never assume a documented value will appear there.**
 - `retryAfterMs` is attached to the thrown error when an HTTP **error** response carried a **parseable** `Retry-After` header — any error status, not just 429. It is not attached on the client-side failures above: a `200` whose body will not parse throws `PARSE_ERROR` with `status` `0` and no `retryAfterMs`, even when the response carried the header. Delta-seconds and an HTTP-date both parse; anything else is ignored and the property stays absent, and a date already in the past gives `0` rather than a negative wait.
 

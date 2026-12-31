@@ -1,4 +1,4 @@
-> _**CLI skill · `files` namespace** · ~11,980 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `files` namespace** · ~12,109 tokens · hoody-sdk v1.0.11_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -70,7 +70,7 @@ hoody files chmod /etc/myapp/app.toml --chmod 600 &&
 hoody files move /home/user/app.toml --move-to /home/user/archive/app.toml
 # Only after the yes, because the old destination is gone then: add --overwrite to copy (a switch, it takes no value),
 # or, before a move:
-# hoody files delete /home/user/archive/app.toml -y
+# hoody files delete /home/user/archive/app.toml --expect-type file -y      # refused when a folder is there by now
 ```
 `-y` answers the question `delete` asks; without it and with no one at the terminal it exits 1 and deletes nothing.
 
@@ -149,10 +149,10 @@ The other person needs no Hoody account. Name the login file in the chat, not th
 `hoody files upload` and `hoody files append` refuse more than 128 MiB at once. For several GB take `rsync` or `hoody pipe` (`SKILL-CLI.md § The person's own laptop`), or parts: the first part creates, the others append.
 
 ```bash
-split -b 8M -d -a 4 ./big.bin part. &&
-hoody files upload /home/user/big.bin --if-none-match '*' --input part.0000 || exit 1      # 412: the name is taken, stop, or you append to somebody else's file
-for p in part.*; do [ "$p" = part.0000 ] || hoody files append /home/user/big.bin --input "$p" || exit 1; done
-hoody files stat /home/user/big.bin      # the size must be that of ./big.bin
+D=$(mktemp -d ./parts.XXXXXX) && split -b 8M -d -a 4 ./big.bin "$D/part." &&      # a new folder: only parts of this file are in it
+hoody files upload /home/user/big.bin --if-none-match '*' --input "$D/part.0000" || exit 1      # 412: the name is taken, stop, or you append to somebody else's file
+for p in "$D"/part.*; do [ "$p" = "$D/part.0000" ] || hoody files append /home/user/big.bin --input "$p" || exit 1; done
+hoody files stat /home/user/big.bin      # the size must be that of ./big.bin; if it is, remove the parts: rm -r "$D"
 ```
 
 **After a broken append, do not send the part again:** read the size with `hoody files stat` and append only the bytes after it. The same size does not prove the same content: compare the SHA-256 of both files, here `hoody files get /home/user/big.bin --hash`.
@@ -162,7 +162,7 @@ hoody files stat /home/user/big.bin      # the size must be that of ./big.bin
 ```bash
 BID=$(hoody files backends sftp create --host sftp.example.com --user deploy --pass "$SFTP_PASS" --description my-sftp -o json | jq -er '.data.id') &&
 hoody files backends test "$BID" &&
-hoody files get /reports --backend-id "$BID"      # read it directly
+hoody files get /reports --backend-id "$BID" &&      # read it directly
 MID=$(hoody files mounts create --backend-id "$BID" --label my-sftp --mount-path /hoody/mounts/permanent/my-sftp -o json | jq -er '.data.id')      # or as a folder
 # To end it: hoody files mounts delete "$MID" && hoody files backends delete "$BID"
 ```
@@ -177,7 +177,7 @@ Each of the 49 types has its own create call with its own settings (s3, drive, d
 
 ## Quirks & gotchas
 
-- **What history leaves out.** Binary files and versions over 2 MiB keep only hash and size. URL downloads and archive extraction are not recorded; chmod, chown, touch, append, copy and move are. Never recorded: `.git`, everything under `/ramdisk`, dev folders (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) unless the deployment changed that, and what it excludes itself. Recording never blocks a write: when the journal is full or unhealthy the write succeeds and a `gap` entry can show up, so look at the file's history before you promise a restore.
+- **What history leaves out.** Binary files and versions over 2 MiB keep only hash and size. URL downloads and archive extraction are not recorded; chmod, chown, touch, append, copy and move are. Never recorded: `.git`, everything under `/ramdisk` and `/dev/shm`, dev folders (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) unless the deployment changed that, and what it excludes itself. Recording never blocks a write: when the journal is full or unhealthy the write succeeds and a `gap` entry can show up, so look at the file's history before you promise a restore.
 - **Is history behind the disk?** `head_matches_disk` in the history answer (the header `X-Journal-Head-Matches-Disk` on reads of an old version and on diffs) is `false` when the file on disk is not the newest recorded version, for example after a program changed it. No flag means unknown. A diff compares with the file as it is on disk now; add `--to-seq` or `--to-ts` to compare two recorded versions.
 - **Revision numbers (`seq`) count per path**, and history follows renames. `revisions` in `hoody files stat` is the latest number, not how many are still kept.
 - **grep finds nothing after a NUL byte:** it stops there and skips the whole read block (about 64 KiB) that holds it, so a small file with a NUL gives no match.
@@ -190,7 +190,7 @@ Each of the 49 types has its own create call with its own settings (s3, drive, d
 - `hoody files get` prints text as it is, on a terminal and in a pipe; `-o json` prints it as one JSON string. For permissions, owner and symlink target use `files stat`; `hoody files exists <path>` prints only headers (size, type, time, ETag).
 - `hoody files chunks write <path> --input <file>` only appends, and only to a file that exists; prefer `hoody files append`, which creates a missing one and answers JSON.
 - **`hoody files move` has no overwrite option.** 409 `DESTINATION_EXISTS` moves nothing; an overwrite flag is rejected as unknown. Copy and move both create the destination's missing parent folders.
-- **Uploads a mount has not delivered yet:** `hoody files uploads list` lists them, but not files that are still on their way from a mounted folder: an empty list does not mean that everything was sent. `hoody files uploads files list`, `hoody files uploads download`, `hoody files uploads deliver`, `hoody files uploads stop` and `hoody files uploads delete` work on them (`403 REMOTE_DISABLED` where remote mounts are off). `deliver` replaces newer versions on the remote, and `delete` deletes the only copy: only when the person says so. For files left over from a folder shared with `hoody share`, use `download`: `deliver` can fail for a large one ("the upload process could not start"); the file then stays whole on the computer.
+- **Uploads a mount has not delivered yet:** `hoody files uploads list` lists them, but not files that are still on their way from a mounted folder: an empty list does not mean that everything was sent. `hoody files uploads files list`, `hoody files uploads download`, `hoody files uploads deliver`, `hoody files uploads stop` and `hoody files uploads delete` work on them (`403 REMOTE_DISABLED` where remote mounts are off). `deliver` replaces newer versions on the remote, and `delete` deletes the only copy: only when the person says so. For files left over from a folder shared with `hoody share`, use `download` when `deliver` fails ("the upload process could not start", for example with very many files): the files stay whole on the computer.
 
 ## Common errors
 
@@ -203,7 +203,7 @@ Each of the 49 types has its own create call with its own settings (s3, drive, d
 - 404 for a path in `/etc/supervisor/conf.d` does not mean that the program is missing: `files` never shows program configurations. Read and change programs with the `daemon` namespace; a configuration somebody put there by hand only in a terminal.
 - 409 `DESTINATION_EXISTS`: nothing was moved or copied. Workflow 3 says what to do; never retry a move with an overwrite option. A folder copied onto another with overwrite on keeps the other's extra files.
 - Other codes in `{success: false, error, code}`: `ACCESS_FORBIDDEN` 403 (a path rule, or the system refused the write), `RESOURCE_NOT_FOUND` 404, `INVALID_PATH` 400, `INVALID_PARAMETER` 400, `PATH_CONFLICT` 409, `OVERWRITE_REFUSED` 412 (WebDAV `Overwrite: F`), `DIRECTORY_EXISTS` 405, `PAYLOAD_TOO_LARGE` 413, `UPLOAD_INCOMPLETE` 400, `REMOTE_UPLOAD_FAILED` 502, `CONTAINS_SERVICE_STORAGE` 409, `FILE_MOVE_CROSSES_DEVICES` 409, and 409 `FILE_PATH_BUSY`, `FILE_PATH_CHANGED` and `MOUNT_PATH_RESERVED` for a path in use or held by a mount. Many refusals carry no `code`: then go by the status.
-- **An upload to a remote backend that answers `202` with `stored: false` is not on the storage yet;** it is still being sent (`201` = the storage has it). After a 202, or a 502 `REMOTE_UPLOAD_FAILED` (kept on the computer and tried again), delete the source only when `unsent_files` of `hoody files backends get <id>` is there and no longer names the file; a missing `unsent_files` means unknown. Reading the file back through the backend does not prove it. Removing such a backend answers 409 `UPLOADS_NOT_SENT` with the names in `unsent_files`, and nothing is removed: wait and try again. `--uploads discard` deletes these files, which can be the only copy: only when the person says so.
+- **An upload to a remote backend that answers `202` with `stored: false` is not on the storage yet;** it is still being sent (`201` = the storage has it). After a 202, or a 502 `REMOTE_UPLOAD_FAILED` (kept on the computer and tried again), delete the source only when `unsent_files` of `hoody files backends get <id> -o json` is there and no longer names the file; a missing `unsent_files` means unknown. Reading the file back through the backend does not prove it. Removing such a backend answers 409 `UPLOADS_NOT_SENT` with the names in `unsent_files`, and nothing is removed: wait and try again. `--uploads discard` deletes these files, which can be the only copy: only when the person says so.
 - 429 `JOB_COUNT_LIMIT`: too many downloads or extractions at once; try again after one ends.
 - 409 `PERMISSIONS_NOT_APPLIED` or `OWNER_NOT_APPLIED`: the storage keeps no permissions or owner, as on a mount of remote storage. A chmod, or an upload that asked for narrower permissions, changed nothing; an upload that asked for broader ones did write its body, so read the message before you send it again.
 - A file `.hoody-download-<id>.part` in a folder is a URL download that is running or was cut off; the real name appears only when it is complete. A cancelled or failed one is normally cleaned up, but look for leftovers.
@@ -234,6 +234,8 @@ hoody files journal stats
 `op` is one of `create`, `write`, `append`, `delete`, `touch`, `moved_from`, `moved_to`, `copied_from`, `copied_to`, `dir_moved_from`, `dir_moved_to`, `dir_copied_from`, `dir_copied_to`, `dir_deleted` (one entry for the folder, none per child), `mkdir`, `chmod`, `chown`, `gap`. In the stats, `writer_healthy: false`, `parse_failures` or `skipped_overflow` above 0 mean that entries are missing.
 
 ## Reference
+
+Commands that ask before they act stand here without `-y`. Run like that by a script or an AI, they exit 1 and do nothing: that is wanted. Add `-y` once the person has said yes to exactly this step. Other `destructive` commands run at once from a script: get the yes first.
 
 ### `hoody files` (113) — File operations and remote backends
 
@@ -303,7 +305,7 @@ hoody files journal stats
 | `hoody files chown` | write | Change file ownership | `files.chown` | `hoody files chown /home/user/file.txt --chown user:group` |
 | `hoody files chunks write` | write | Append bytes to an existing file (no creation, no offsets); `files upload --append` creates a missing file | `files.writeChunk` | `hoody files chunks write /home/user/file.txt --input ./local-file` |
 | `hoody files copy` | write | Copy file or directory | `files.copy` | `hoody files copy /home/user/file.txt --copy-to <copy_to>` |
-| `hoody files delete` | destructive | Delete file or directory | `files.delete` | `hoody files delete /home/user/file.txt -y` |
+| `hoody files delete` | destructive | Delete file or directory | `files.delete` | `hoody files delete /home/user/file.txt` |
 | `hoody files downloads cancel` | action | Cancel a running download | `files.downloads.cancel` | `hoody files downloads cancel 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
 | `hoody files downloads create` | write | Download a file from a URL into a directory | `files.downloads.create` | `hoody files downloads create /home/user/src --download <download_from> --timeout 10` |
 | `hoody files downloads create` | write | With `--owner`: Download a file from a URL with an owner for the new file or a client-chosen id (with an id it answers at once and the download runs on) | `files.downloads.create` | `hoody files downloads create /home/user/src --owner <owner> --download <download_from> --timeout 10` |
@@ -340,13 +342,13 @@ hoody files journal stats
 | `hoody files touch` | write | Touch file (create or update mtime) | `files.touch` | `hoody files touch /home/user/file.txt` |
 | `hoody files update` | write | Modify file properties or move/rename | `files.update` | `hoody files update /home/user/file.txt --move-to /new/dir/file.txt` |
 | `hoody files upload` | write | Upload or append file | `files.upload` | `hoody files upload /home/user/file.txt --append --input ./local-file` |
-| `hoody files uploads delete` | destructive | Delete every held file of a pending upload. They are the only copy of those changes; the backend is not touched | `files.uploads.delete` | `hoody files uploads delete 550e8400e29b41d4a716446655440000 -y` |
-| `hoody files uploads deliver` | write | Upload held files of a pending upload to a backend, overwriting newer versions there. Without --paths or --paths-b64, every complete file is delivered. Sending runs on in the background, and while the storage cannot be reached it keeps trying for up to 24 hours: `hoody files uploads list` shows how it stands, and `hoody files uploads stop` ends it and keeps the unsent files | `files.uploads.deliver` | `hoody files uploads deliver 550e8400e29b41d4a716446655440000 --paths photos/cat.jpg -y` |
+| `hoody files uploads delete` | destructive | Delete every held file of a pending upload. They are the only copy of those changes; the backend is not touched | `files.uploads.delete` | `hoody files uploads delete 550e8400e29b41d4a716446655440000` |
+| `hoody files uploads deliver` | write | Upload held files of a pending upload to a backend, overwriting newer versions there. Without --paths or --paths-b64, every complete file is delivered. Sending runs on in the background, and while the storage cannot be reached it keeps trying for up to 24 hours: `hoody files uploads list` shows how it stands, and `hoody files uploads stop` ends it and keeps the unsent files | `files.uploads.deliver` | `hoody files uploads deliver 550e8400e29b41d4a716446655440000 --paths photos/cat.jpg` |
 | `hoody files uploads download` | read | Write the held copy of one file of a pending upload, byte for byte; save it with --out-file <path>. Name it with exactly one of --path or --path-b64, as listed | `files.uploads.download` | `hoody files uploads download 550e8400e29b41d4a716446655440000 --path photos/cat.jpg` |
 | `hoody files uploads files list` | read | List the files of a pending upload, one page at a time. When more follow, -o json shows next_cursor; pass it to --cursor | `files.uploads.listFiles` | `hoody files uploads files list 550e8400e29b41d4a716446655440000 --limit 1000` |
 | `hoody files uploads list` | read | List pending uploads: unsent upload data held after a crash or stop, or still uploading | `files.uploads.list` | `hoody files uploads list` |
 | `hoody files uploads stop` | action | Stop the uploads or the delivery of a pending upload and keep its unsent files. Nothing is lost | `files.uploads.stop` | `hoody files uploads stop 550e8400e29b41d4a716446655440000` |
-| `hoody files uploads unreadable delete` | destructive | Delete an unreadable pending-upload record and every file it kept on the server. What it held cannot be known; the backend is not touched | `files.uploads.deleteUnreadable` | `hoody files uploads unreadable delete 550e8400e29b41d4a716446655440000 -y` |
+| `hoody files uploads unreadable delete` | destructive | Delete an unreadable pending-upload record and every file it kept on the server. What it held cannot be known; the backend is not touched | `files.uploads.deleteUnreadable` | `hoody files uploads unreadable delete 550e8400e29b41d4a716446655440000` |
 | `hoody files uploads unreadable list` | read | List the stored records of unsent files that cannot be read. While one exists, a mount or backend delete cannot confirm that nothing was left unsent | `files.uploads.listUnreadable` | `hoody files uploads unreadable list` |
 | `hoody files version` | read | Get API version | `files.kit.getVersion` | `hoody files version` |
 | `hoody files webdav get` | read | Access file via WebDAV | `files.webdav.get` | `hoody files webdav get /home/user/file.txt --server cloud.nextcloud.com --user alice --webdav-path /` |

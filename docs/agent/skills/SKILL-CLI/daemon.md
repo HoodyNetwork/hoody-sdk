@@ -1,4 +1,4 @@
-> _**CLI skill · `daemon` namespace** · ~8,065 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `daemon` namespace** · ~8,156 tokens · hoody-sdk v1.0.11_
 
 # `daemon` — supervised programs: start, restart, logs
 
@@ -200,7 +200,7 @@ Give it an unused `terminal_id` from 1 to 1600 (`--terminal-id 200` on create): 
 - If the computer cannot enforce the policy, the program does not start at all. The reason is in its stderr log as `sandbox: <reason>`, or in the answer to the request.
 - Files: it is confinement, not a private computer. The program still reads what its account may read. `filesystem.read_only_root` stops writes, not reads; `/tmp` and `/var/tmp` are shared unless `process.private_tmp` is on; `/run/user` is always empty; `filesystem.hidden` is no secrecy against someone who can rename the folder or its parents.
 - The program loses the group `docker` and the other groups that control containers, so it cannot use Docker.
-- `network.mode` `restricted` limits TCP **ports**, not destinations, and loopback counts too: it cannot allow one host and refuse another. It needs at least one port in `network.bind_ports` (default: the program's port range and ready port): for a program that listens on none, such as a bot, name any free port; without `network.connect_ports` no outgoing TCP is possible. `none` takes away all IP networking and accepts no ports. Unix sockets follow file permissions in every mode. A socket that listens without an explicit bind escapes the port limit and the incoming rules.
+- `network.mode` `restricted` limits TCP **ports**, not destinations, and loopback counts too: it cannot allow one host and refuse another. It needs at least one port in `network.bind_ports` (default: the program's port range and ready port): for a program that listens on none, such as a bot, name a free port from 10000 up, but not 23333 (that one and low ones can be reserved for Hoody and are refused); without `network.connect_ports` no outgoing TCP is possible. `none` takes away all IP networking and accepts no ports. Unix sockets follow file permissions in every mode. A socket that listens without an explicit bind escapes the port limit and the incoming rules.
 - `restricted` leaves UDP and ICMP open. `network.udp` `deny` closes them in every mode (`EACCES`), and also SCTP and io_uring (`ENOSYS`); a 32-bit program may then get no sockets at all. Names are then looked up over TCP: with `restricted`, add port 53 to `network.connect_ports`. musl programs need a TCP resolver setup of their own.
 - Incoming rules (`network.ingress_allow_from`, `network.ingress_rate_limit`) need `network.bind_ports`, a port range or a ready port (`requires a listening set`). They filter new IPv4 TCP connections from outside to those ports, whichever program listens there. An empty list restricts nothing. Connections from the computer itself and its gateway pass unless `network.ingress_allow_platform` is off; visitors through the public URL keep their own address and are filtered. Test from outside, through the public URL: a direct connection on the computer proves nothing.
 - Limits under `process`: `max_memory` `16M` to `64G`; `max_pids` 4 to 65536, threads and 2 helpers included; `max_open_files` 8 to 1048576; `max_cpu` `1%` to `102400%` (`100%` is one CPU); `max_file_size` `1K` to `1024G` per file; `tmp_size` `1M` to `64G`, only with `private_tmp`. Units are capital `K`, `M`, `G`. There is no limit for the disk space in total.
@@ -278,6 +278,8 @@ Stop one port: `hoody --computer "$C" daemon programs stop "$RID" --port 18800`.
 
 ## Reference
 
+Commands that ask before they act stand here without `-y`. Run like that by a script or an AI, they exit 1 and do nothing: that is wanted. Add `-y` once the person has said yes to exactly this step. Other `destructive` commands run at once from a script: get the yes first.
+
 ### `hoody daemon` (22) — Daemon and ephemeral programs
 
 | Command | Category | Summary | SDK Link | Example |
@@ -289,14 +291,14 @@ Stop one port: `hoody --computer "$C" daemon programs stop "$RID" --port 18800`.
 | `hoody daemon ephemeralprograms stop` | write | Stop ephemeral program | `daemon.ephemeralPrograms.stop` | `hoody daemon ephemeralprograms stop quick_1731605123456_0` |
 | `hoody daemon health` | read | Service health check | `daemon.kit.getHealth` | `hoody daemon health` |
 | `hoody daemon programs create` | write | Add a new CUSTOM program | `daemon.programs.create` | `hoody daemon programs create --id 100 --name my-app --description 'My Node.js application' --command 'node app.js' --user nodejs` |
-| `hoody daemon programs delete` | destructive | Remove a program | `daemon.programs.delete` | `hoody daemon programs delete 100 -y` |
+| `hoody daemon programs delete` | destructive | Remove a program | `daemon.programs.delete` | `hoody daemon programs delete 100` |
 | `hoody daemon programs disable` | write | Disable a program | `daemon.programs.disable` | `hoody daemon programs disable 100` |
 | `hoody daemon programs enable` | write | Enable a program | `daemon.programs.enable` | `hoody daemon programs enable 100` |
 | `hoody daemon programs get` | read | Get a specific program | `daemon.programs.get` | `hoody daemon programs get 100` |
 | `hoody daemon programs list` | read | List all programs | `daemon.programs.list` | `hoody daemon programs list --hoody-kit --lazy-load` |
 | `hoody daemon programs logs get` | read | Get program logs | `daemon.programs.getLogs` | `hoody daemon programs logs get 100 --type stdout --lines 100` |
 | `hoody daemon programs logs stream` | read | Follow a program's log live: replays the last --lines complete lines (found in the last 10 MiB of the file), then prints every new line. A reconnect resumes after the last line received (--offset); a log replaced by a longer file while disconnected is not detected | `daemon.programs.streamLogs` | `hoody daemon programs logs stream 100 --type stdout --port 8080` |
-| `hoody daemon programs reset` | destructive | Reset programs to default | `daemon.programs.reset` | `hoody daemon programs reset -y` |
+| `hoody daemon programs reset` | destructive | Reset programs to default | `daemon.programs.reset` | `hoody daemon programs reset` |
 | `hoody daemon programs restart` | write | Restart a program or port instance | `daemon.programs.restart` | `hoody daemon programs restart 100 --port 8080 --wait` |
 | `hoody daemon programs sandbox get` | read | Show a program's sandbox: the stored block, the policy revision, what it resolves to, and what the firewall is holding | `daemon.programs.getSandbox` | `hoody daemon programs sandbox get 100` |
 | `hoody daemon programs start` | write | Start a program or port instance | `daemon.programs.start` | `hoody daemon programs start 100 --port 8042 --wait` |

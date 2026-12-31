@@ -1,4 +1,4 @@
-> _**HTTP skill · `display` namespace** · ~11,712 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `display` namespace** · ~12,263 tokens · hoody-sdk v1.0.11_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 
@@ -50,8 +50,30 @@ echo "$D"   # the link for the person
 - **Whoever has the link sees the screen, clicks, types and reads the clipboard:** give it only to people the person named.
 - The `region` is there because a display that no viewer has opened yet is 8192x4096: scaled down as a whole, the window is very small in it. When the window is not in that part, `GET /api/v1/display/window/{windowId}/geometry` says where it is (workflow 3 finds its id), or look at the whole screen once with `maxWidth=1600` in place of the `region`.
 - One program, one number: each display then has its own link and its own pictures and input. Put programs on one display only when they shall be seen together.
-- A whole desktop instead of one program: open the `desktop-N` URL (`SKILL-HTTP.md § Desktop alias`).
+- A whole desktop instead of one program: see "Open a program on "desktop 1"" below.
 - To end what you started: find the pid of the program you started (check its `user` and `ppid`: the person may have one open too) with `GET /api/v1/system/processes?filter=gimp`, signal that pid with `POST /api/v1/system/process/signal` and `{"pid":<pid>,"signal":"SIGTERM"}`, then `DELETE /api/v1/terminal/10` and `POST /api/v1/system/displays/10/stop`, all on the terminal URL. Unsaved work in the program is lost. The last step ends every program on that display: only when nothing else uses it. Signal the pid, never the name: a name reaches every such program on the computer.
+
+### Open a program on "desktop 1"
+
+Desktop N is display and terminal `1600 + N`: desktop 1 is **1601**, never display 1. The first call starts the desktop, or leaves a running one as it is.
+
+```bash
+T="https://${P}-${C}-terminal-1601.${N}.computers.hoody.com/api/v1"; D="https://${P}-${C}-display-1601.${N}.computers.hoody.com/api/v1/display"
+curl -sS --fail-with-body -X POST "$T/terminal/create" -H 'Content-Type: application/json' \
+  -d '{"terminal_id":"1601","display":"1601","desktop":true,"desktop_env":"xfce"}' &&
+curl -sf -X POST "$D/input/wait-until" -H 'Content-Type: application/json' \
+  -d '{"condition":"window-present","match":"class","pattern":"xfce4-panel|mate-panel","timeoutMs":25000}' | jq -e .success &&   # the desktop is up
+curl -sf -X POST "$T/terminal/execute?terminal_id=1601" -H 'Content-Type: application/json' -d '{"command":"soffice --calc /home/user/table.ods &","wait":true}' &&
+curl -sf -X POST "$D/input/wait-until" -H 'Content-Type: application/json' \
+  -d '{"condition":"window-present","match":"name","pattern":"table\\.ods","timeoutMs":25000}' | jq -e .success &&   # its window is there
+echo "https://${P}-${C}-desktop-1.${N}.computers.hoody.com"   # the link for the person
+```
+
+- Never start a screen of your own for it (`Xvfb`, `startxfce4`).
+- Never delete terminal 1601 or stop display 1601 to tidy up: that closes programs the person may be using, and unsaved work is lost. End only the program you started, by its pid.
+- The desktop doesn't come up, and the first call said `already_active`? Its screen was stopped, or terminal 1601 was started without a desktop. With `display_ready: false`, delete terminal 1601 and run the first call again. Otherwise ask the person first: programs may be running there.
+- Say that it is open on desktop 1 only when the last wait answered `true`. Otherwise say that it is not, and what you did try.
+- No window? Take a screenshot of display 1601: the program may be asking something first. Or it was already open on another screen and opened the file there (LibreOffice does).
 
 ### 2. See, act, see again
 
@@ -138,7 +160,7 @@ curl -sf -X POST "$D/api/v1/display/keyboard/key" -H 'Content-Type: application/
 
 - `400 NO_DISPLAY_CONTEXT` — supply `?displayId=N` or `*-display-N.*`.
 - `503 DISPLAY_NOT_AVAILABLE` — the X server for that `displayId` is unreachable.
-- `500 SCREENSHOT_FAILED` — the picture could not be taken or converted; `details.message` says which. If only the smaller or converted image failed, ask for the PNG without a size, quality or format option. `503 COMMAND_DEADLINE_EXCEEDED` on a screenshot: others of a large screen were still being converted, ask again.
+- `500 SCREENSHOT_FAILED` — the picture could not be taken or converted; `details.message` says which. If only the smaller or converted image failed, ask for the PNG without a size, quality or format option. If it timed out (`details.help` says so), try again in a few seconds; if it happens again, open the display once in a browser, which makes its screen smaller. `503 COMMAND_DEADLINE_EXCEEDED` on a screenshot: others of a large screen were still being converted, ask again.
 - `404 SCREENSHOT_NOT_FOUND` on `GET /api/v1/display/screenshot/{timestamp}` or `GET /api/v1/display/screenshot/last` — no stored capture has that timestamp, or none is stored yet on that display. Take a new one with `GET /api/v1/display/screenshot`: `GET /api/v1/display/screenshot/last` returns the latest stored image and takes none.
 - `409 WINDOW_NOT_VIEWABLE` — nothing was clicked or typed: no viewable window at the point, or none with keyboard focus (Quirks).
 - `404 WINDOW_NOT_FOUND` — the window is gone (on restore: or not managed by the window manager); search for it again.

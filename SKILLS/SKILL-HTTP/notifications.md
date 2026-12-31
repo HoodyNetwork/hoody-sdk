@@ -1,14 +1,14 @@
-> _**HTTP skill · `notifications` namespace** · ~11,298 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `notifications` namespace** · ~11,253 tokens · hoody-sdk v1.0.11_
 
 # `notifications` — Trigger and consume desktop notifications inside a computer
 
 ## Purpose
 
-Two jobs in one namespace. First and most useful: **remotely inform the human operator** — an agent fires a notification from inside a computer and it pops on the user's phone, desktop, or smartwatch even when they're away from the session. Second: drive and read the computer's own desktop (`notify-send`) toasts on an X display. The user opens the kit's web page once on each device (see § Capability URL) and taps **Enable**; from then on new notifications arrive as real OS alerts on that device, even with the page closed. Delivery to devices is best-effort (bursts, connection gaps and browser limits can drop an alert), while recorded entries can also be read back over the HTTP API, subject to the configured retention (TTL), dismissals, and the history files still being there.
+Two jobs. First: **remotely inform the human operator** — an agent sends a notification from inside a computer and it pops up on the user's phone, desktop or smartwatch even when they're away. Second: drive and read the computer's own desktop (`notify-send`) toasts on an X display. The user opens the kit's web page once on each device (see § Capability URL) and taps **Enable**; from then on new notifications arrive as real OS alerts on that device, even with the page closed. Delivery to devices is best-effort (bursts, connection gaps and browser limits can drop an alert), while recorded entries can also be read back over the HTTP API, subject to the configured retention (TTL), dismissals, and the history files still being there.
 
 ## When to use
 
-- **Tell the human something happened while they're away** — "build finished", "a question waits in the chat", "deploy failed" — and have it reach their phone/desktop/smartwatch on any device where they enabled alerts on the kit page. This is the supported way for an agent to reach its operator out-of-band.
+- **Tell the human something happened while they're away** — "build finished", "a question waits in the chat", "deploy failed" — and have it reach their phone/desktop/smartwatch on any device where they enabled alerts on the kit page.
 - Surface progress or alerts from a long-running agent task as desktop toasts on a computer display (`:1`, `:2`, …).
 - Pull the notification log after a task; subscribe (WS/SSE) to react to new entries in real time.
 - Dismiss handled entries (or restore them); fetch a notification's icon.
@@ -16,10 +16,10 @@ Two jobs in one namespace. First and most useful: **remotely inform the human op
 ## When NOT to use
 
 - Status you'll read yourself in the same session → just read the command output (→ see `terminal` / `exec`); a notification is for reaching a human who isn't watching.
-- Account-level inbox, email, SMS, or verification mail → see `api` (the control-plane account inbox, unrelated to this kit).
+- Account-level inbox, email, SMS, or verification mail → see `api` (the account inbox, unrelated to this kit).
 - A question with buttons, or waiting for an answer: an alert has no buttons and returns no answer. Ask in the chat; an alert can only say that a question waits.
 - Cross-process or agent-to-agent message passing with no human and no display → see `pipe`.
-- Reacting to file changes rather than pushing a message to someone → see `watch`.
+- Reacting to file changes → see `watch`.
 - Managing the X display or windows themselves → see `display`.
 
 ## Prerequisites

@@ -1,4 +1,4 @@
-> _**HTTP skill · `cron` namespace** · ~6,005 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `cron` namespace** · ~6,169 tokens · hoody-sdk v1.0.11_
 
 # `cron` — managed crontab entries per system user
 
@@ -79,7 +79,7 @@ curl -sS --fail-with-body -X PATCH "$KIT/api/v1/cron/users/user/entries/$ID" \
 
 PATCH also takes `schedule`, `command`, `name`, `comment`, `expires_at`, and `clear_expiration: true` (keep it forever; it wins over `expires_at`).
 
-A field you do not send keeps its value. A pause has no end date: the entry stays off until somebody resumes it. Runs missed while an entry is paused are not made up. Delete only after the person's yes; a pause can be undone.
+A field you do not send keeps its value. A pause has no end date: the entry stays off until somebody resumes it. But an entry with `expires_at` is removed on that day, paused or not: clear it first (`"clear_expiration":true`) if the pause can last longer, and set it again later. Runs missed while an entry is paused are not made up. Delete only after the person's yes; a pause can be undone.
 
 ### 4. Edit a whole crontab as text
 
@@ -108,7 +108,7 @@ A paused entry cannot be started (`409 ENTRY_DISABLED`). After a lost answer loo
 
 ## Quirks & gotchas
 
-- No `timer` run in the list although one was due? Such runs are recorded only while the entry's `run_reports` is `true`: not when paused or under a `SHELL=` that is not a POSIX shell. An `@reboot` job can run without being recorded, because cron may start it before this service is up: let the job write to a file and look there.
+- No `timer` run in the list although one was due? Such runs are recorded only while the entry's `run_reports` is `true`: not when paused or under a `SHELL=` that is not a POSIX shell. A run of an `@reboot` job waits up to 10 s for this service, so that it is in the list. It is still missing when the service takes longer to start or is an older version: then let the job write to a file and look there.
 - A `CRON_TZ=` or `TZ=` line in the crontab does not move an entry when `cron_impl` is `vixie` (GET /info names it): every entry runs on the computer's clock, and the line is only handed to the command. Another cron may read the hours in the zone of `CRON_TZ=`. For such entries `tz_override` is `true` and `next_runs` null.
 - Creating the same entry again returns the existing one and writes nothing: an id from a create can be a job of the person. Look at it before you change it, and delete it only after their yes. The same schedule and command with another name, comment, expiry or paused state is `409 ENTRY_EXISTS`, with the id in `details`: look at it, and update it if it is the one you mean.
 - `command` is capped at 4096 bytes after trimming; `name` (120 bytes) and `comment` (500 bytes) are stored as sent. None may be empty or contain a line break.
@@ -126,7 +126,7 @@ Error bodies are `{ code, message, details }`; `details` says which field or lin
 - `400 INVALID_COMMAND`, `INVALID_NAME`, `INVALID_COMMENT`, `INVALID_PAGINATION`, `INVALID_JSON`, `INVALID_BODY` and `415 UNSUPPORTED_MEDIA_TYPE`: the message and `details` say what to correct.
 - `404 USER_NOT_FOUND`: no such system user on the computer. `404 ENTRY_NOT_FOUND`: no managed entry with that id for this user; it may have expired.
 - `500 BACKEND_ERROR` (`Internal server error`): the computer's `crontab(1)` failed or took over 30 seconds. Read the crontab before you repeat a write.
-- `403` with the plain text `Forbidden`: Hoody Kit programs are reached through their URLs only.
+- `403` with the plain text `Forbidden`: Hoody Kit programs are reached through their URLs only. A program on the computer itself, also when the access rules shut the computer out of its own URL, takes the socket: `curl --unix-socket /run/hoody-cron/entries.sock http://localhost/api/v1/cron/users/user/entries`, as that same system user, with the same paths for managed entries. The runs stand there under `/api/v1/cron/users/user/runs?entry_id=<id>` (without a `user` in the query), and Run now is not offered.
 
 ## Related namespaces
 

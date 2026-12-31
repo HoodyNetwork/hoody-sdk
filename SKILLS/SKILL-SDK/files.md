@@ -1,4 +1,4 @@
-> _**SDK skill · `files` namespace** · ~37,660 tokens · hoody-sdk v1.0.10_
+> _**SDK skill · `files` namespace** · ~37,747 tokens · hoody-sdk v1.0.11_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -68,7 +68,7 @@ await client.files.copy('/home/user/app.toml', { copy_to: '/etc/myapp/app.toml' 
 await client.files.chmod('/etc/myapp/app.toml', { chmod: '600' });
 await client.files.move('/home/user/app.toml', { move_to: '/home/user/archive/app.toml' });
 // Only after the yes, because the old destination is gone then: overwrite: true on copy, or, before a move:
-// await client.files.delete('/home/user/archive/app.toml');
+// await client.files.delete('/home/user/archive/app.toml', { expect_type: 'file' });      // refused when a folder is there by now
 ```
 
 If the destination of a move is the source itself, a folder holding it or a path inside it, stop and ask. A folder delete that fails partway leaves the rest in place: check with `files.stat` afterwards (404: not found through this API; any other error is a failed check).
@@ -132,7 +132,8 @@ const size = (await client.files.stat('/home/user/big.bin')).data!.size;      //
 ```typescript
 const conn = await client.files.backends.createSftp({ host: 'sftp.example.com', user: 'deploy', pass: process.env.SFTP_PASS!, description: 'my-sftp' });
 const bid = conn.data.data!.id!;      // the kit's own body is { success, message, data }
-await client.files.backends.test(bid);
+const test = await client.files.backends.test(bid);
+if (test.data.status !== 'connected') throw new Error(test.data.message);      // no error is thrown for "disconnected"
 await client.files.get('/reports', { backend: bid });      // read it directly
 const mnt = await client.files.mounts.create({ backend_id: bid, label: 'my-sftp', mount_path: '/hoody/mounts/permanent/my-sftp' });      // or as a folder
 // To end it: await client.files.mounts.delete(mnt.data.data!.id!); await client.files.backends.delete(bid);
@@ -146,7 +147,7 @@ Each of the 49 types has its own create call with its own settings (s3, drive, d
 
 ## Quirks & gotchas
 
-- **What history leaves out.** Binary files and versions over 2 MiB keep only hash and size. URL downloads and archive extraction are not recorded; chmod, chown, touch, append, copy and move are. Never recorded: `.git`, everything under `/ramdisk`, dev folders (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) unless the deployment changed that, and what it excludes itself. Recording never blocks a write: when the journal is full or unhealthy the write succeeds and a `gap` entry can show up, so look at the file's history before you promise a restore.
+- **What history leaves out.** Binary files and versions over 2 MiB keep only hash and size. URL downloads and archive extraction are not recorded; chmod, chown, touch, append, copy and move are. Never recorded: `.git`, everything under `/ramdisk` and `/dev/shm`, dev folders (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) unless the deployment changed that, and what it excludes itself. Recording never blocks a write: when the journal is full or unhealthy the write succeeds and a `gap` entry can show up, so look at the file's history before you promise a restore.
 - **Is history behind the disk?** `head_matches_disk` in the history answer (the header `X-Journal-Head-Matches-Disk` on reads of an old version and on diffs) is `false` when the file on disk is not the newest recorded version, for example after a program changed it. No flag means unknown. A diff compares with the file as it is on disk now; add `to_seq` or `to_ts` to compare two recorded versions.
 - **Revision numbers (`seq`) count per path**, and history follows renames. `revisions` in `files.stat` is the latest number, not how many are still kept.
 - **grep finds nothing after a NUL byte:** it stops there and skips the whole read block (about 64 KiB) that holds it, so a small file with a NUL gives no match.
@@ -1474,7 +1475,7 @@ client.files.backends.delete(id: string, options?: { uploads?: "keep" | "discard
 
 | Parameter | In | Description |
 |---|---|---|
-| `uploads` | query | What becomes of what was written on the backend's mounts and is not uploaded yet: keep uploading it (`keep`) or delete it (`discard`; refused with 409 `UPLOADS_DISCARD_SHARED` while a mount is served by the backend's shared connection: remove those mounts first) |
+| `uploads` | query | What becomes of what is not uploaded yet, both what was written on the backend's mounts and files uploaded or changed through its file API (`?backend=`): keep uploading it (`keep`) or delete it for good (`discard`; what is not uploaded yet can be the only copy; refused with 409 `UPLOADS_DISCARD_SHARED` while a mount is served by the backend's shared connection: remove those mounts first) |
 
 **HTTP:** `DELETE /api/v1/backends/{id}`
 **CLI:** `hoody files backends delete <id>`

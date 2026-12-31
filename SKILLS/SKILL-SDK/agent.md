@@ -1,10 +1,10 @@
-> _**SDK skill · `agent` namespace** · ~106,853 tokens · hoody-sdk v1.0.10_
+> _**SDK skill · `agent` namespace** · ~108,597 tokens · hoody-sdk v1.0.11_
 
 # `agent` — In-computer AI coding agent over HTTP
 
 ## Purpose
 
-The `agent` kit is the computer's AI coding agent as a typed namespace. You create a session, send a prompt, follow the turn (output, tool calls, gates) and approve, answer or cancel. A **Bot** is the agent's long-lived assistant: you give it a task, it opens delegate sessions on computers, follows them and reports back. The kit also manages models and providers, skills, memory, to-dos, workflows, hooks, MCP servers and speech.
+The `agent` kit is the computer's AI coding agent as a typed namespace. You create a session, send a prompt, follow the turn (output, tool calls, gates) and approve, answer or cancel. A **Bot** is the agent's long-lived assistant: you give it a task, it opens delegate sessions on computers, follows them and reports back.
 
 ## When to use
 
@@ -69,13 +69,13 @@ for (const row of log.items) if (row.role === 'bot' || row.role === 'system') co
 
 - **`409 bot_exists`: the Bot is already there.** Unless you made it, it is the person's: take another id and do not post to it. `chief` exists on every agent. Without an id one is generated; it is in the answer.
 - **No result yet:** wait again, never send the task a second time. A delegate that waits for an approval counts as working, and the Bot's last row says so: decide it in workflow 4. A `system` row says why a turn failed (`[error]`, `[provider]`, `[limit]`). To follow live instead: `bots.streamLogs`.
-- **Settings on create**, also on `bots.update`: `instructions` (tone and format), `model` (`provider/model`), `allowed_computers` and `allowed_agents` (empty means any; they apply to delegates opened next), `worker_backend: 'acp'` with `worker_delegated_agent: 'claude'` (delegates run on Claude Code), `yolo`. A changed model applies after a reset. **Think harder:** its delegates do the work, so set theirs: `worker_model` with `worker_thinking: 'high'` (thinking needs the model beside it; left out, it is the cheapest); on Claude Code `worker_delegated_effort: 'high'`. It costs more.
-- **`yolo: true` makes the delegates approve their own tool calls** (default false). It reaches open delegates too: `yolo_unapplied` in `bots.get` lists those that do not match yet as `{ session_id, state }`: `pending` is sent again; `refused` means the delegate's approval policy does not allow it, so it keeps asking.
-- **Limits: `guardrails`** (such as "Never push to main.") bind the Bot and every delegate it opens. They need the guardrail checker (Jev): with the default strict check and no usable checker model, the Bot refuses EVERY dispatch and says which key is missing. `agent.jev.getSettings` shows `effective.usable`. If it is false, store the key of that provider, or choose the model that needs no key with `client.agent.jev.updateSettings({ model: 'hoody-ai/hoody-decide' })` (it applies to every Bot of the realm). `client.agent.bots.setGuardrails(id, { guardrails })` replaces ALL limits later, so send the present ones (`guardrails` in `agent.bots.get`) along with a new one; an empty text clears them. Open delegates keep the ones they got. The other check modes are in Example 1.
+- **Settings on create**, also on `bots.update`: `instructions` (tone and format), `model` (`provider/model`), `allowed_computers` and `allowed_agents` (empty means any; they apply to delegates opened next), `worker_backend: 'acp'` with `worker_delegated_agent: 'claude'` (delegates run on Claude Code), `yolo`. A changed model applies after a reset. **Think harder:** its delegates do the work, so set theirs: `worker_thinking: 'high'`, on Claude Code or Antigravity `worker_delegated_effort: 'high'`; the Bot's own conversation: `effort: 'high'`. It costs more. A 400 that names the field: the model lacks that level, or it is not fixed which paid model the delegates use; then add `worker_model`. On a Bot on Claude Code or Antigravity `worker_model` moves the delegates to Hoody, where the Claude or Antigravity plan no longer pays for them: ask first.
+- **`yolo: true` makes the delegates approve their own tool calls** (off on a Bot you create this way). A Bot that is there can have it on, and `chief`, which every agent has, normally does: read `yolo` in `bots.get` before you count on an approval (with `yolo_unasked` true it covers the owner's own work only). It reaches open delegates too: `yolo_unapplied` in `bots.get` lists those that do not match yet as `{ session_id, state }`: `pending` is sent again; `refused` means the delegate's approval policy does not allow it, so it keeps asking. These still ask the person: letting more people, accounts, addresses or ports in; spending from the wallet, unless the person allowed that separately; a tool of an MCP server or a hook that is set to ask. Where nobody can answer they are refused.
+- **Limits: `guardrails`** (such as "Never push to main.") bind the Bot and every delegate it opens. They need the guardrail checker (Jev). `agent.jev.getSettings` shows `effective.usable`. If it is false because a key is missing, this computer's Claude Code sign-in does the check, which uses up the person's own Claude plan (tell them), else the best model of the Bot's own provider; with none of them the default strict check refuses EVERY dispatch and the Bot says what is missing. For a checker of its own store the key of that provider, or choose the model that needs no key with `client.agent.jev.updateSettings({ model: 'hoody-ai/hoody-decide' })` (it applies to every Bot of the realm). `client.agent.bots.setGuardrails(id, { guardrails })` replaces ALL limits later, so send the present ones (`guardrails` in `agent.bots.get`) along with a new one; an empty text clears them. Open delegates keep the ones they got. The other check modes are in Example 1.
 - **Watch it work:** the log carries finished rows only. For live text, thinking and tool calls follow the Bot's `session_id` (from `bots.get`; it changes after a reset) with `sessions.stream`, and do not answer questions there whose `frame_request.kind` starts with `bot.`: the Bot's runtime answers them.
 - **A gate on the Bot's own session** is `pending_gate` in `bots.get`. Decide it with `client.agent.bots.answerGate(id, { gate_id, generation, confirm: { approved: true } })`, or `answer: { answer: '…' }` for a question. A message sent while it waits DECLINES it. The gates of its delegates (`open_gates` in `client.agent.bots.listDelegates`) are decided on the delegates' own sessions (workflow 4).
 - Lost the answer to a message: "Lost answer" in Quirks.
-- **A ready-made Bot fits?** Then propose it instead of building one by hand: it brings its own programs, was tested, and asks for at most two things. Say what it does and add it on the person's yes: it uses their AI credit for its messages.
+- **A ready-made Bot fits?** Then propose it instead of building one by hand: it brings its own programs, was tested, and needs at most two answers. Say what it does and add it on the person's yes: it uses their AI credit for its messages.
 
   | Name | For a wish like | Answers it needs |
   |---|---|---|
@@ -90,9 +90,13 @@ for (const row of log.items) if (row.role === 'bot' || row.role === 'system') co
   | `website-builder` | "make me a website" | `about` |
   | `backup-keeper` | "back up this folder every night" (onto a second computer) | `source` |
   | `server-caretaker` | "warn me before the disk is full" | none |
+  | `software-watch` | "tell me when a program I use has a new version" | `programs` |
+  | `update-keeper` | "which updates would break my project?" | `project` (its folder on the computer) |
+  | `move-my-project` | "run my repository here" | `project` (a public GitHub repository, or a folder on the computer) |
+  | `app-from-a-sentence` | "make me a form and a list of what people entered" | `wish` |
 
 - **How to add one:** `import { botTemplate, listBotTemplates } from 'hoody-sdk/bot-templates'`, then `client.agent.bots.createFromTemplate(botTemplate('hoody/site-guard'), { id: 'my-site', answers: { address: 'https://example.com' } })` puts its programs into `~/bots/my-site`, creates the Bot and reads both back. `listBotTemplates()` shows each with its questions (`ask`). Look at `ready`, `missing` and `reason`; the same call with the same `id` finishes what is missing and never makes a second Bot. A `BotTemplateError` with the code `BOT_RESTING` means that the agent is signed out and hides the Bot: sign it in, then repeat. Then send `firstMessage` (or pass `start: true`): the Bot sets up its timer; only with a template whose `auto_approve` is `false` does the person approve it. `templateStatus(id).watch` says `none`, `waits_for_approval`, `running` or `ended`. `removeFromTemplate(id)` takes back what was made; `{ files: true }` also removes the person's data in that folder, so ask them first; `{ gone: true }` when the Bot itself was deleted already.
-- **A ready-made Bot that was added is not yet at work.** It answers the first message in its log and may ask something first, such as the time zone: read that answer, pass it to the person, and send theirs as a message. A Bot with a timer watches only when its `templateStatus(id).watch` is `running`. News comes only into the Bot's chat unless the person names another place, such as an alert on their phone: send that wish to the Bot too.
+- **An added ready-made Bot is not yet at work.** It answers the first message in its log and may ask something, such as the time zone: ask the person, and send their answer. A Bot with a timer watches only when its `templateStatus(id).watch` is `running`. News comes only into the Bot's chat unless the person names another place, such as their phone: tell the Bot.
 - **Later, or again and again** (a reminder, a report every Monday): write the wish to the Bot as a message, with the day, the hour and the person's time zone. Its delegate sets a timer, and the person approves that timer's schedule entry (workflow 4); before that nothing runs. With `yolo` on, the delegate approves it itself: get the person's yes before you send the wish. Do not build it yourself: a `cron` job that sends the reminder itself hardly ever arrives, and a loop is gone when the agent restarts.
 - **Have it look at things by itself:** `client.agent.bots.watch.set(id, { enabled: true, sites: ['https://example.com'], disk_percent: 90 })` has the agent look every few minutes, without a model and at no cost. The call replaces ALL settings of the watch: read them first (`client.agent.bots.watch.get(id)`) and send everything that should stay. On with nothing to look at is refused 400. What broke stands in `bots.noticed.list`; the answer `repair` sends the Bot a message, so it starts to work, which can cost. Leave the answer to the person.
 - **"Send me a test alarm":** hand in one fault under a key that `bots.noticed.list` does not show, then close only this one: `client.agent.bots.noticed.report(id, { type: 'test', key, title: 'Test alarm, nothing is broken', notify: true })`, then `report(id, { type: 'test', key, over: true })`. Two messages reach the person, the alarm and its end: say so before.
@@ -119,7 +123,7 @@ A late stop never stops a newer turn. A stopped delegate loses its running work 
 
 - Save one: `client.agent.bots.files.download(id, fileId)`.
 - **Files the Bot should answer from for good** do not go with a message, because those are deleted after some days: put them into a folder on the computer (page `files`) and name its full path in the Bot's `instructions`, so that it has its delegates look there.
-- Send some with a message, up to four: `client.agent.bots.ask(id, text, { files: [{ name: 'plan.csv', data }] })`. Images, text, Markdown, CSV and JSON are accepted; for another type, such as a PDF, first `client.agent.bots.update(id, { files: { any_type_owner: true } })`.
+- Send some with a message, up to four: `client.agent.bots.ask(id, text, { files: [{ name: 'plan.csv', data }] })`. Images, text, Markdown, CSV, JSON, PDF and Word, Excel and PowerPoint files (`.docx`, `.xlsx`, `.pptx`: kind `office`) are accepted, unless the Bot's `files.allowed_kinds` names fewer; for another type, such as a ZIP, first `client.agent.bots.update(id, { files: { any_type_owner: true } })`.
 
 **Before anybody else can talk to the Bot** (a person, a channel, a group, another Bot), say three things and wait for the yes: they share one conversation with the owner, everyone there can read the answers, and what the Bot can do on the computer they can have it do. Give the smallest right, never the owner's. For strangers make a Bot of its own. The owner's code or link goes to the owner alone.
 
@@ -180,9 +184,9 @@ A loop that answers its own questions ("Auto-reply") and a run that approves eve
 
 ### 4. Answer gates, stop, close
 
-A turn that needs a decision parks a gate and waits. Open gates are in `client.agent.gates.list` and in `pending_gate` of `sessions.get`; on the stream a confirm is `event.confirm_request` and a question `event.user_question`.
+A turn that needs a decision parks a gate and waits. Open gates are in `client.agent.gates.list` and in `pending_gate` of `sessions.get`; on the stream a confirm is `event.confirm_request` and a question `event.user_question`. A closed chat can wait too, with no open gate: its row in `client.agent.sessions.list` has `card_status` `waiting` (attach to it and the approval is there again) or `not_decided` (seven days went by without an answer).
 
-**What asks first by default:** among others the agent's own tools that write or change a file, and changes to its own workflows, hooks, agents and skills. **Most shell commands do not ask, also when they write or delete files** (`rm notes.txt`, `> file`). Some do: `rm -rf`, `sudo`, `curl … | sh`, `git push --force`, reading a `.env` file, `--yes`, and `hoody` commands or uploads that change or publish something; where nobody can answer, most of these are refused. Whoever wants to be asked before every call that changes something creates the session with `approval: { mode: 'always' }` (its approver lease: Quirks).
+**What asks first by default** (in a chat with "Allow everything" off): the agent's own file tools when they delete a file, write outside the chat's own folder or change a protected file (a hidden one, a key, a `.env` file, or one that agents load by themselves, such as `AGENTS.md` or `CLAUDE.md`); any other file in that folder is created and changed without a question. Its own tools for changing hooks, agents and skills ask, and so does deleting a workflow; creating or changing one does not. **Most shell commands do not ask, also when they write or delete files** (`rm notes.txt`, `> file`). Some do: `rm -rf`, `sudo`, `curl … | sh`, `git push --force`, reading a `.env` file, `--yes`, and certain `hoody` commands or uploads, such as deleting or stopping a computer, sending mail or giving access (creating a project, a computer or a snapshot normally does not); where nobody can answer, most of these are refused. Whoever wants to be asked before every call that changes something creates the session with `approval: { mode: 'always' }` (its approver lease: Quirks).
 
 - **Name the gate by the ENVELOPE's `gate {id, generation, type}`** (beside `seq` and `event` of the frame that parked it), or a list row's `gate_id`. The `gate_id` inside the `event.confirm_request` payload and a question's `question_id` are other numbers: never send those.
 - **Confirm:** `client.agent.gates.approve(id, { gate_id, generation, remember: false })` or `client.agent.gates.deny(id, { gate_id, generation, reason })`. Without `remember: false` an approved file change is REMEMBERED for the rest of the session.
@@ -201,7 +205,7 @@ What a refused decision means:
 
 - Stop a turn: `client.agent.sessions.turns.cancel(id, { turn_id })`. Without the turn id it stops whatever runs, another client's turn included. Background tasks go on (Common errors).
 - Close: `client.agent.sessions.close(id)` ends the live session and keeps the saved conversation (attach it again later). Running work is cancelled when no other client is connected.
-- Delete: `client.agent.sessions.delete(id)` ALWAYS erases the saved conversation too, for good; to keep it, close instead.
+- Delete: `client.agent.sessions.delete(id)` ALWAYS erases the saved conversation too, for good; to keep it, close instead. Erased, its timers (reminders, repeated checks) end with it: say so before you ask.
 - Roll back: `client.agent.sessions.trim(id, { turn_idx })` keeps the history up to and including that turn (counted from 0) and drops every later turn for good.
 - **Stop everything:** `client.agent.stopAllWork()` stops ALL running work of the realm (the person's own sessions, Bots, tasks, workflow runs and shells included) and pauses its loops: only when the person asks to stop everything. It takes at most 256 items a call: while the answer says `complete: false`, send its `next_cursor` as `after`, and with no `next_cursor` call again without it. Open synchronous and streaming tool and headless requests are not covered; they end when their request closes.
 - `agent.pause` holds EVERY session and loop of the agent, in every realm, at its next step, until `agent.resume` or a restart of the agent; nothing is cancelled.
@@ -212,16 +216,18 @@ What a refused decision means:
 
 - **At create** (`client.agent.sessions.create({ model: 'provider/model' })`): for that session only, over the agent profile's own `model` line, which is the default. Together with an attach it is `400`: an attached session keeps its model.
 - **Switch a session**: `client.agent.sessions.setModel(id, { model: 'provider/model', scope: 'session' })`. **Without the scope the default is `agent`: it also rewrites the `model:` line of the chat agent's file** (project before home), so later sessions that use that file get the new model. `persisted: true` confirms that save; `false` means only this session switched. A busy session or a model that cannot start is refused `409` / `422`.
-- **The helper `general` keeps its own model.** Its profile names `hoody-ai/hoody-free`, so a session on another model still starts this helper on Hoody Free. Pin another one with `definitions.setModel` on the profile `general`; an empty model there makes the helper use its session's model. Helpers whose profile names no model use the session's model anyway.
+- **The helper `general` uses the model and thinking level of its chat**, so on a paid model it costs like the chat. Only a model that somebody picked for the profile `general` (`definitions.setModel`) goes before that. For free help pick `hoody-ai/hoody-free` there. Other helpers whose profile names no model use the session's model too.
 - **Claude Code or Antigravity** (create with `backend: 'acp', delegated_agent: 'claude'`, or `antigravity`): the model is that program's own (Claude Code: `opus`, `sonnet`, `haiku` or a Claude model id), always for that session only, from its next turn. Another one is `422 model_unavailable` with `details.reason` `not_claude` or `not_antigravity`. It uses that program's own sign-in on the computer it runs on, not a provider's key or sign-in here: for a Claude plan the person runs `claude auth login` in that computer's terminal. `client.agent.acp.getStatus` says whether the program is installed and, as far as it can tell, signed in.
 
 **A provider's key:** `client.agent.providers.setApiKey(id, { api_key: apiKey, check: true })` tries the key first (`422 api_key_refused`) and stores it. A sign-in with a plan, such as ChatGPT's (provider `openai`): `client.agent.providers.oauth.start('openai', { method: 'device_code' })`, give the person the `verification_uri` and the `user_code` (in this answer, else in the first poll's), then ask `client.agent.providers.oauth.poll('openai', job_id)` every few seconds until `state` is no longer `pending`. Only `complete` is signed in; a failure is a 200 too, with `state` `error`. At `needs_code: true` send the code the person got with `client.agent.providers.oauth.submitCode('openai', job_id, { code })`. `providers.auth.setDefault` chooses between key and sign-in. Each replaces what EVERY session uses for that provider, and the old key cannot be read back: look at the status first, and replace a key only when the person asked.
 
-**Other settings of one session:** `sessions.setEffort(id, { effort })` (`low|medium|high|xhigh|max`, `""` for the model's default), `sessions.setVerbosity(id, { level })` (`normal|concise|terse|minimal`), `sessions.setAgent(id, { agent })`, `sessions.enableHoodyEnv(id)` / `sessions.disableHoodyEnv(id)`.
+**Other settings of one session:** `sessions.setEffort(id, { effort })` (`low|medium|high|xhigh|max`, `""` for the level of its agent profile, else the model's default), `sessions.setVerbosity(id, { level })` (`normal|concise|terse|minimal`), `sessions.setAgent(id, { agent })`, `sessions.enableHoodyEnv(id)` / `sessions.disableHoodyEnv(id)`.
 
 - The Hoody environment is on in every new session. It puts `HOODY_*` variables into the session's bash, among them `HOODY_TOKEN`, the person's platform token, and every command of that session can read it: when the task does not need the platform, switch it off before the first prompt.
 - An agent profile is a name from `client.agent.definitions.list`; one that pins a model moves the session to it. `bot`, `orchestrator`, `freehand`, `script-writer` and `github-installer` are `400 bad_request`.
-- **While a gate is open, an effort or agent change answers 200 with `deferred: true` and is LOST**, not queued: send it again after the turn.
+- **While a gate is open, an agent change answers 200 with `deferred: true` and is LOST**, not queued: send it again after the turn. An effort change is kept and counts from the next turn: don't repeat it.
+- **Automatic review of one session**, `client.agent.sessions.autoReview.update(id, …)`, replaces ALL its review settings, a spending limit (`max_cost_usd`) too: send the present ones (`auto_review.session` in `sessions.get`) along. If `auto_review.refusal` is set there, turns are not reviewed although it is enabled (for example on Antigravity).
+- **Review the last turn once:** `client.agent.sessions.review(id, { report_only: true })` only reports. Without `report_only: true`, findings it confirms can start a new turn that repairs them and changes files. The review itself spends model budget.
 
 **A model that is not in the catalogue** (your own model server or a company gateway that speaks OpenAI Chat Completions, OpenAI Responses or Anthropic Messages on a public HTTPS address): add a custom provider, then store its key, then use `<id>/<model>` wherever a model is chosen. Example 2 is the full run.
 
@@ -250,9 +256,11 @@ What a refused decision means:
 
 **To-dos.** File one with `client.agent.todos.create({ title, cwd })` (the directory is required), then `todos.list`, `todos.get`, `todos.archive` (it needs the to-do's revision). Filing one also starts a short model pass over the inbox: seconds later it sets priority and labels and raises the revision, so read that just before a change.
 
+- **A to-do has no due date, no repeat and no sub-items.** Never tell the person that one was set. Write a date into the title and sub-tasks as lines into the body, or file one to-do for each. For a date or a repeat, offer a schedule: a cron job (skill page `cron`) that files the to-do at that time (for one date with an expiry, or it comes again every year). While one with the same title, text and folder is open, no second one is filed. Say what you set up. `todos.snooze` puts a to-do off until a time: the Hub shows it under Snoozed, `todos.list` still lists it, and no automatic run starts it before then. At that time a blocked one becomes `ready`, and with automation `full` a ready one is started. Nobody is reminded.
+- The body holds 1,024 characters and the title 200; the rest is cut off, and the answer does not say so. Put longer text into a file and name its path.
 - **These start an autonomous run that spends model budget, with no confirmation:** `client.agent.todos.start` (one worker), `client.agent.todos.triage` (an LLM pass over up to 10 inbox to-dos), `client.agent.todos.approveProposal` (starts the proposed worker) and `client.agent.todos.sendMessage` (a message that wakes the worker). Only for work the person asked for, with a paid model only after their yes to the most it may cost (workflow 1, "Paid AI work"). For a plain note use `client.agent.todos.createComment`; `client.agent.todos.denyProposal` starts nothing.
-- Their job says `succeeded` as soon as the work is dispatched. The outcome is on the to-do itself (`todos.get`): wait until `state` is no longer `in_progress`. `review`: the work is there, its summary is the last `run_end` entry of `timeline`; look at it, then set `done`. `blocked` with a `question_for_human`: ask the person, and go on with their answer: `client.agent.todos.start(id, { answer })`. `todos.cancel` aborts a run.
-- Change fields or the state with `client.agent.todos.update(id, { revision, state: 'ready' })`: the states are `inbox`, `ready`, `blocked`, `review`, `done`, `dropped` (`in_progress` only through a claim or a start). `done` is allowed from every open state except `in_progress` (cancel that run, or let it end); `dropped` puts away one nobody will work on. A move that is not allowed is 400 `invalid transition`. The revision is the to-do's own, from `todos.get`; a stale one is `409 todo_conflict`.
+- Their job says `succeeded` as soon as the work is dispatched. The outcome is on the to-do itself (`todos.get`): wait until `state` is no longer `in_progress`. `review`: the work is there, its summary is the last `run_end` entry of `timeline`; show it to the person, and set `done` once they accept it. `blocked` with a `question_for_human`: ask the person, and go on with their answer: `client.agent.todos.start(id, { answer })`. `todos.cancel` aborts a run.
+- Change fields or the state with `client.agent.todos.update(id, { revision, state: 'ready' })`: the states are `inbox`, `ready`, `blocked`, `review`, `done`, `dropped` (`in_progress` only through a claim or a start). `done` is allowed from every open state except `in_progress` (cancel that run, or let it end), and it is the person's to decide: set it only when they said that this one is done. In a chat, the agent uses its own tool for this: it may set `done` only from `review`. When that is refused, leave the to-do open, do not close it this way instead, and tell the person that it is still open. `dropped` puts away one nobody will work on. A move that is not allowed is 400 `invalid transition`. The revision is the to-do's own, from `todos.get`; a stale one is `409 todo_conflict`.
 - **`client.agent.todos.purgeArchived` deletes for good**, with no confirmation, every to-do of the realm archived more than 90 days ago (or with no readable archive time); `read_only: true` ones stay. Say how many go and wait for the yes.
 
 **Workflows** (saved step graphs). Save one, then run it:
@@ -283,7 +291,7 @@ const { data: started } = await client.agent.workflows.start('check-host', {}); 
 - A loop is gone when its session closes or the agent restarts.
 - **A later change of the budget replaces BOTH limits** (cost and time): send both, an omitted one becomes unlimited. One `client.agent.loops.update` carries one thing only: paused, the expiry, or the budget (else 400). `client.agent.sessions.listLoops` lists them, `client.agent.loops.startRun` fires one now.
 
-**Feeds** (one goal; the Feed asks the person small questions and writes drafts from the answers). It needs a name, a goal and its models: take them from `client.agent.feeds.models.list`, one whole entry of `setups` (`auto`, `thrifty` or `best`) of a choice with `ready: true`, whose `pays` says who pays, and pass it unchanged as `models` to `client.agent.feeds.create({ name, goal, models })`. Creating one costs nothing, but **from the first Feed on, no Bot of this computer starts or instructs a helper for anyone but the person** (and whoever they let decide approvals in a chat app): colleagues and customers get answers only from what the Bot knows, until the last Feed is deleted or Feeds are off. Say so first if others use a Bot here. `client.agent.feeds.start` begins the cost, and it goes on by itself until `client.agent.feeds.pause` or the daily limit. Started again on a day when the limit stopped it, it may spend the same amount once more: ask first. Offer the person a limit of their own, in US dollars a day, with the create: `limit: 'amount', limit_usd: 2`; left out, the agent sets one only where they pay with a key. `feeds_off` means that somebody switched Feeds off on this computer: ask before you switch them on (`client.agent.feeds.settings.set`). Start a Feed only when the person asked for it, and leave its cards to the person: an answer is their decision, and in a running Feed an answer, its undo, a change of the map or a new wish can cost.
+**Feeds** (one goal; the Feed asks the person small questions and writes drafts from the answers). It needs a name, a goal and its models: take them from `client.agent.feeds.models.list`, one whole entry of `setups` (`auto`, `thrifty` or `best`) of a choice with `ready: true`, whose `pays` says who pays, and pass it unchanged as `models` to `client.agent.feeds.create({ name, goal, models })`. Creating one costs nothing, but **from the first Feed on, no Bot of this computer starts or instructs a helper for anyone but the person** (and whoever they let decide approvals in a chat app): colleagues and customers get answers only from what the Bot knows, until the last Feed is deleted or Feeds are off. Say so first if others use a Bot here. `client.agent.feeds.start` begins the cost, and it goes on by itself until `client.agent.feeds.pause` or the daily limit. Started again on a day when the limit stopped it, it may spend the same amount once more: ask first. Offer the person a limit of their own, in US dollars a day, with the create: `limit: 'amount', limit_usd: 2`; left out, the agent sets one only where they pay with a key. `feeds_off` means that somebody switched Feeds off on this computer: ask before you switch them on (`client.agent.feeds.settings.set`). Start a Feed only when the person asked for it, and leave its cards to the person: an answer is their decision, and in a running Feed an answer, its undo, a change of the map or a new wish can cost. With several Bots, the answer to a Bot's own question goes to that Bot as work, every other one to the first Bot; `dispatch: 'off'` sends none. What it should ask about next, without an order to a Bot: `client.agent.feeds.direction.set(feed, { text })`; it replaces the last one and can cost too.
 
 ### 7. MCP servers
 
@@ -359,7 +367,7 @@ const { data: started } = await client.agent.workflows.start('check-host', {}); 
 - **`workflows.delete` of a built-in workflow you never changed is refused** (`is_error: true`); `workflows.hide` takes it out of the list and `workflows.unhide` brings it back. Deleting your changed copy of a built-in one brings the shipped version back (at once in a scoped realm, else at the next restart of the agent).
 - **`memory.consolidate` (`POST /api/v1/agent/memory/consolidate`) spends model budget and cannot be undone: ask the person first.** It needs a nonce from `client.agent.memory.createWriteIntent({ op: 'consolidate', project })`, then `client.agent.memory.consolidate({ project, nonce })`; without a valid one it is `409 write_intent_invalid`, and every try spends it (it also expires after a few minutes). 200 means queued, not finished. `503 consolidate_unavailable`: the queue is full or memory is off; try later with a new nonce.
 - **Background tasks of a session** outlive `sessions.turns.cancel`. `sessions.tasks.list` and `sessions.tasks.getTranscript` also work on a closed session and after a restart (`source` is `live` or `store`, `complete` says whether the saved result is final; omit `after_seq` for the whole transcript; a value returns later entries and again every entry still open, so replace by `seq`, do not append). `sessions.tasks.cancel` and `sessions.tasks.cancelAll` need a live session and stop tasks for good. A task never resumes after a restart; one that ran when the agent was killed left no transcript (404).
-- **Speech calls:** `413` a recording over 600 seconds (`audio_too_long`) or 16 MiB; `415` an audio type the model does not take; `422` the model is unavailable or the input refused, `422 speech_not_configured` when no model is named or set and the Hoody AI voice model is switched off; `502` / `504` the provider failed; `503 speech_unavailable` with `details.reason` (`no_credentials`: the provider has no key; `relay_*`: the Hoody AI voice model could not serve it, another model may); `503 speech_busy` or `429` (`rate_limited`, `speech_busy`, `idempotency_keys_exhausted`): wait `Retry-After`; `429 speech_quota_exceeded`: the speech budget is spent for now. A retry is a new, billed call, except a spoken Bot message sent again with its `Idempotency-Key`.
+- **Speech calls:** `413` a recording over 600 seconds (`audio_too_long`) or 16 MiB; `415` an audio type the model does not take; `422` the model is unavailable or the input refused, `422 speech_not_configured` when no model is named or set and the Hoody AI voice model is switched off; `502` / `504` the provider failed; `503 speech_unavailable` with `details.reason` (`no_credentials`: the provider has no key; `relay_*`: the Hoody AI voice model could not serve it, another model may); `503 speech_busy` or `429` (`rate_limited`, `speech_busy`, `idempotency_keys_exhausted`): wait `Retry-After`; `429 speech_quota_exceeded` with `details.reason`: `daily_limit`, the agent's own speech limit for the day is reached, or `allowance_used_up`, today's allowance of Hoody's own voice models: wait `Retry-After` (up to 24 hours); `allowance_too_small`, this one piece is more than a whole day's allowance: waiting does not help, send a shorter one. A retry is a new, billed call, except a spoken Bot message sent again with its `Idempotency-Key`.
 
 ## Related namespaces
 
@@ -373,9 +381,9 @@ const { data: started } = await client.agent.workflows.start('check-host', {}); 
 
 **Goal:** run a Bot end to end. `guardrails` are limits on the work (for the Bot and every delegate it opens), not instructions. A Bot lives in one realm, chosen with `X-Hoody-Realm` (`agentRealm` in the options), by default the agent's current one.
 
-This Bot has guardrails, so its `guardrail_check` (`strict` by default) needs the guardrail checker, Jev. Jev uses the model `jev.model` names, else the default model of a provider whose key is set; without either every dispatch is refused and the Bot says which key is missing (`hoody-ai/hoody-decide` needs no key, but is used only when you name it: workflow 1). `lenient` also refuses work that may break a guardrail, and lets work through unchecked only when the check cannot be made; `off` skips the check.
+This Bot has guardrails, so its `guardrail_check` (`strict` by default) needs the guardrail checker, Jev. Jev uses the model `jev.model` names, else the default model of a provider whose key is set; without either the computer's Claude Code sign-in or the Bot's own provider does the check (workflow 1), and without those every dispatch is refused (`hoody-ai/hoody-decide` needs no key, but is used only when you name it: workflow 1). `lenient` also refuses work that may break a guardrail, and lets work through unchecked only when the check cannot be made; `off` skips the check.
 
-**Step 1 — create.** `409 bot_exists` means `release-bot` is already there: unless you made it, stop and take another id, because the steps below change and delete it. The first line stops when the guardrail checker is not ready: then the Bot would start nothing, and step 3 would wait for a result that never comes.
+**Step 1 — create.** `409 bot_exists` means `release-bot` is already there: unless you made it, stop and take another id, because the steps below change and delete it. The first line stops when Jev has no model of its own: then the Bot may start nothing, and step 3 would wait for a result that never comes. Leave that line out where Claude Code is signed in on this computer and the person agrees that the checks use their plan.
 
 ```typescript
 const { data: jev } = await client.agent.jev.getSettings();
@@ -476,7 +484,7 @@ import * as fs from 'node:fs';
 
 // data is the audio itself (an ArrayBuffer), not JSON.
 const { data: audio } = await client.agent.audio.createSpeech({ model: model.id, input: 'The staging build is green.', response_format: 'mp3' });
-await fs.promises.writeFile('hello.mp3', Buffer.from(audio));
+await fs.promises.writeFile('hello.mp3', Buffer.from(audio), { flag: 'wx' });  // 'wx' fails when the file is there, instead of replacing it
 ```
 
 **Step 3 — transcribe a recording.** One wav or mp3 file, at most 16 MiB and 600 seconds; the language helps when you know it.
@@ -632,7 +640,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Services** (the ones the notes and examples above call most come first):
 
-- `client.agent.bots`: answerGate, cancelTurn, clearArchive, clearConversation, connectRealtime, connectTwilio, connectVoice, create, delete, get, getArchive, getArchiveAll, getArchiveIterator, getLogs, getLogsAll, getLogsIterator, getMessaging, getVoiceCheck, list, listAll, listDelegates, listDelegatesAll, listDelegatesIterator, listIterator, reset, resumeAll, setGuardrails, setMessaging, stopDelegate, streamLogs, update, ask, followLogs, createFromTemplate, templateStatus, removeFromTemplate
+- `client.agent.bots`: answerGate, cancelTurn, clearArchive, clearConversation, connectRealtime, connectTwilio, connectVoice, create, delete, get, getArchive, getArchiveAll, getArchiveIterator, getLogs, getLogsAll, getLogsIterator, getMessaging, getVoiceCheck, list, listAll, listDelegates, listDelegatesAll, listDelegatesIterator, listIterator, markSeen, reset, resumeAll, setGuardrails, setMessaging, stopDelegate, streamLogs, update, ask, followLogs, createFromTemplate, templateStatus, removeFromTemplate
 - `client.agent.sessions`: close, connect, create, createScriptInstance, delete, disableHoodyEnv, disableYolo, enableHoodyEnv, enableYolo, get, getCreateKey, getImage, getShellOutput, getSnapshot, getTranscript, getUsage, getUsageAll, getUsageIterator, list, listAll, listApplicableRules, listDirectories, listIterator, listLoops, listLoopsAll, listLoopsIterator, listShells, listSlashCommands, listSlashCommandsAll, listSlashCommandsIterator, rename, replay, retireCreateKey, review, setAfterCompaction, setAgent, setEffort, setModel, setVerbosity, startWorkflow, stopShell, stream, streamMany, trim
 - `client.agent.todos`: approveProposal, archive, cancel, claim, create, createComment, denyProposal, get, getRevision, list, listAll, listIterator, purgeArchived, release, sendMessage, snooze, start, triage, update
 - `client.agent.audio`: createSpeech, createTranscription, listModels, listVoices
@@ -664,11 +672,13 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.agent.bots.files`: delete, download, get, list, listAll, listIterator, upload
 - `client.agent.bots.noticed`: answer, list, report, unsilence
 - `client.agent.computers`: list, listAll, listIterator
+- `client.agent.feeds.direction`: set, tell
 - `client.agent.feeds.models`: list
 - `client.agent.feeds.settings`: get, set
 - `client.agent.memory.items`: create, delete, get, list, listAll, listIterator, update
 - `client.agent.sessions.approverLease`: claim, release, renew
 - `client.agent.sessions.autoReply`: disableWrites, enableWrites, update
+- `client.agent.sessions.autoReview`: listReports, update
 - `client.agent.sessions.tools`: list, listAll, listIterator, listMcp, listMcpAll, listMcpIterator, run
 - `client.agent.bots.peers`: activate, delete, get, list, set
 - `client.agent.changes`: get, stream
@@ -676,7 +686,6 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.agent.feeds.bots`: update
 - `client.agent.feeds.cards`: answer, get, getFile, list, reportMeasurement, undo
 - `client.agent.feeds.costs`: list
-- `client.agent.feeds.direction`: set, tell
 - `client.agent.feeds.made`: export, get, list, remake, withdraw
 - `client.agent.feeds.making`: get, tell
 - `client.agent.feeds.map`: decide, get, reopen
@@ -700,12 +709,11 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.agent.scripts.templates`: get, instantiate, list
 - `client.agent.sessions.approval`: deleteRule, get, setRule, update
 - `client.agent.sessions.attachments`: claim, release, renew
-- `client.agent.sessions.autoReview`: listReports, update
 - `client.agent.sessions.commands`: get, getByKey, retireKey, send, withdraw
 - `client.agent.sessions.parallelHelpers`: update
 - `client.agent.sessions.tasks`: cancel, cancelAll, getTranscript, list
 - `client.agent.sessions.waiters`: cancel, create, get, list
-- `client.agent.timers`: get
+- `client.agent.timers`: delete, get, run, update
 - `client.agent.todos.proposals`: askAgain
 - `client.agent.usage`: getStats, listByAccount, listByModel
 - `client.agent.workflows.runs`: cancel, get, list, listAll, listIterator, resume
@@ -728,7 +736,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 | `approverLease` | header `X-Hoody-Approver-Lease` | The approver-lease capability returned by POST /api/v1/agent/sessions/{id}/approver-lease. Required on every decision (/api/v1/agent/sessions/{id}/confirm, or the confirmed re-issue of a gated tool run) on an "always" session whose lease was minted; the daemon verifies it at decision consumption. On renew/release it names the lease to act on. |
 | `feed` | path | The feed. |
 
-### `client.agent.bots` (36) — Bots operations
+### `client.agent.bots` (37) — Bots operations
 
 **Shared parameters of `client.agent.bots`:**
 
@@ -1056,6 +1064,18 @@ client.agent.bots.listIterator(/* the arguments of list */)
 
 ---
 
+#### `markSeen` — Say that the owner has seen a Bot's log.
+
+```typescript
+client.agent.bots.markSeen(id: string, data: AgentBotsMarkSeenRequest, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) })
+```
+
+**Body:** `{ seq*: int }`
+
+**HTTP:** `POST /api/v1/agent/bots/{id}/seen`
+
+---
+
 #### `reset` — Give a Bot a new session.
 
 ```typescript
@@ -1154,7 +1174,7 @@ client.agent.bots.update(id: string, data?: AgentBotsUpdateRequest, options?: { 
 
 **Parameters described under `setGuardrails`:** `expect_revision`.
 
-**Body:** `{ name: string, role: string, instructions: string, model: string, allowed_computers: string[], allowed_agents: string[], yolo: bool, guardrail_check: "strict" | "lenient" | "off", async: bool, wait_seconds: int, mcp_hints: bool, routing: { mode*: "off" | "suggest" | "auto", light: object, heavy: object }|null, worker_backend: "llm" | "acp"|null, worker_delegated_agent: "claude" | "antigravity"|null, allowed_worker_backends: string[]|null, worker_delegated_model: string|null, worker_delegated_effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, worker_model: string|null, worker_thinking: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max"|null, parallel_helpers: "auto" | "off"|null, max_parallel_helpers: int|null, backend: "llm" | "acp"|null, delegated_agent: "" | "claude" | "antigravity"|null, delegated_model: string|null, effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, realtime_max_items: int, speech: { tts_model: string, stt_model: string, voice: string, language: string, speed: number, stt_prompt: string, speak_wakes: bool, speak_gates: bool, limits: object }|null, files: { accept_owner: bool, allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[], any_type_owner: bool, max_file_bytes: int, max_files_per_message: int, retention_days: int, max_disk_bytes: int, vision_fallback: "agent" | "say" } }`
+**Body:** `{ name: string, role: string, instructions: string, model: string, allowed_computers: string[], allowed_agents: string[], yolo: bool, guardrail_check: "strict" | "lenient" | "off", async: bool, wait_seconds: int, mcp_hints: bool, routing: { mode*: "off" | "suggest" | "auto", light: object, heavy: object }|null, worker_backend: "llm" | "acp"|null, worker_delegated_agent: "claude" | "antigravity"|null, allowed_worker_backends: string[]|null, worker_delegated_model: string|null, worker_delegated_effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, worker_model: string|null, worker_thinking: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max"|null, parallel_helpers: "auto" | "off"|null, max_parallel_helpers: int|null, backend: "llm" | "acp"|null, delegated_agent: "" | "claude" | "antigravity"|null, delegated_model: string|null, effort: "" | "low" | "medium" | "high" | "xhigh" | "max"|null, realtime_max_items: int, speech: { tts_model: string, stt_model: string, voice: string, language: string, speed: number, stt_prompt: string, speak_wakes: bool, speak_gates: bool, limits: object }|null, files: { accept_owner: bool, allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office")[], any_type_owner: bool, max_file_bytes: int, max_files_per_message: int, retention_days: int, max_disk_bytes: int, vision_fallback: "agent" | "say" } }`
 
 **HTTP:** `PATCH /api/v1/agent/bots/{id}`
 **CLI:** `hoody agent bots update --id <id>`
@@ -4096,7 +4116,7 @@ client.agent.bots.messages.send(id: string, data?: AgentBotsMessagesSendRequest,
 |---|---|---|
 | `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key and text returns the same message_id and the message's current state, and queues nothing again; the same key with a different text, or one used through another door of the Bot, is 422; a key starting with "compat:", "chan:" or "feed:" is 400. A key is remembered while its message is queued and for at least 24 hours after it was accepted. Omitted: a fresh key is sent, the same on every retry. |
 
-**Body:** `{ text: string, files: { id*: string }[], attachments: { type*: "image" | "file", media_type*: string, name*: string, data*: string }[] }`
+**Body:** `{ text: string, files: { id*: string }[], attachments: { type*: "image" | "file", media_type*: string, name*: string, data*: string }[], time_zone: string }`
 
 - `text` — The message caption, at most 64 KiB. Required when there are no files.
 
@@ -5543,6 +5563,38 @@ client.agent.computers.listIterator(/* the arguments of list */)
 
 ---
 
+### `client.agent.feeds.direction` (2) — Direction operations
+
+#### `set` — Say what you want to be asked about next.
+
+```typescript
+client.agent.feeds.direction.set(feed: string, data: AgentFeedsDirectionSetRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The same key sent again changes nothing. working, no_card and Undo name the request by it. |
+
+**Body:** `{ text*: string }`
+
+**HTTP:** `PUT /api/v1/agent/feeds/{feed}/direction`
+
+---
+
+#### `tell` — Tell your Bot the line.
+
+```typescript
+client.agent.feeds.direction.tell(feed: string, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The same key sent again changes nothing. |
+
+**HTTP:** `POST /api/v1/agent/feeds/{feed}/direction/tell`
+
+---
+
 ### `client.agent.feeds.models` (1) — Models a Feed can use
 
 #### `list` — List the models a Feed can use here.
@@ -5786,6 +5838,41 @@ client.agent.sessions.autoReply.update(id: string, data?: AgentSessionsAutoReply
 
 **HTTP:** `PATCH /api/v1/agent/sessions/{id}/auto-reply`
 **CLI:** `hoody agent sessions autoreply update --id <id>`
+
+---
+
+### `client.agent.sessions.autoReview` (2) — Auto Review operations
+
+#### `listReports` — List the reports of a session's automatic reviews.
+
+```typescript
+client.agent.sessions.autoReview.listReports(id: string, options?: { limit?: number; turn_id?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `limit` | query | Return at most this many reports, newest first (1–100). A cap, not a page size: there is no next page. |
+| `turn_id` | query | Return only the report of this turn's review. |
+
+**HTTP:** `GET /api/v1/agent/sessions/{id}/auto-review/reports`
+
+---
+
+#### `update` — Set the session's automatic-review settings.
+
+```typescript
+client.agent.sessions.autoReview.update(id: string, data?: AgentSessionsAutoReviewUpdateRequest, options?: { ifMatch?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `ifMatch` | header `If-Match` | Optional: the auto_review.session_revision a state read reported (quoted, for example "3f2a9c01d4e5b6a7"), or *. The session's own settings are replaced only while they still have that revision; otherwise 412 precondition_failed and nothing changes. Absent or a single *: unconditional. An empty, repeated or malformed If-Match is 400 bad_request. |
+
+**Body:** `{ enabled: bool, reviewer_model: string, verifier_model: string, max_rounds: int, min_severity: "low" | "medium" | "high" | "critical", verify: bool, max_cost_usd: number, max_wall_ms: int }`
+
+- `reviewer_model` — … A value that is not such a model, a Model Fusion composite (it cannot review yet) and the bot agent are refused 422.
+
+**HTTP:** `PUT /api/v1/agent/sessions/{id}/auto-review`
 
 ---
 
@@ -6133,38 +6220,6 @@ client.agent.feeds.costs.list(feed: string, options?: { agentRealm?: "global" | 
 
 **HTTP:** `GET /api/v1/agent/feeds/{feed}/costs`
 **CLI:** `hoody agent feeds costs list --id <id>`
-
----
-
-### `client.agent.feeds.direction` (2) — Direction operations
-
-#### `set` — Say what you want to be asked about next.
-
-```typescript
-client.agent.feeds.direction.set(feed: string, data: AgentFeedsDirectionSetRequest, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The same key sent again changes nothing. working, no_card and Undo name the request by it. |
-
-**Body:** `{ text*: string }`
-
-**HTTP:** `PUT /api/v1/agent/feeds/{feed}/direction`
-
----
-
-#### `tell` — Tell your Bot the line.
-
-```typescript
-client.agent.feeds.direction.tell(feed: string, options?: { idempotencyKey?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The same key sent again changes nothing. |
-
-**HTTP:** `POST /api/v1/agent/feeds/{feed}/direction/tell`
 
 ---
 
@@ -6744,15 +6799,17 @@ client.agent.github.branches.use(data: AgentGithubBranchesUseRequest, options?: 
 
 ```typescript
 client.agent.github.commits.create(data: AgentGithubCommitsCreateRequest, options: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); push: true })  // → Promise<AgentGithubCommitsCreateResponse>
-client.agent.github.commits.create(data: { message: string }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); push?: false })  // → Promise<{ statusCode: number; message: string; data: Record<string, unknown> }>
-client.agent.github.commits.create(data: { message: string }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); push?: boolean })  // → Promise<AgentGithubCommitsCreateResponse> | Promise<{ statusCode: number; message: string; data: Record<string, unknown> }>
+client.agent.github.commits.create(data: { message: string; author_name?: string; author_email?: string }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); push?: false })  // → Promise<{ statusCode: number; message: string; data: Record<string, unknown> }>
+client.agent.github.commits.create(data: { message: string; author_name?: string; author_email?: string }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); push?: boolean })  // → Promise<AgentGithubCommitsCreateResponse> | Promise<{ statusCode: number; message: string; data: Record<string, unknown> }>
 ```
 
 | Parameter | In | Description |
 |---|---|---|
 | `push` | option | Stage, commit and push in one call. |
 
-**Body:** `{ message*: string }`
+**Body:** `{ message*: string, author_name: string, author_email: string }`
+
+- `author_name` — Optional, together with author_email: the name this one commit is made under, as author and committer. … At most 200 bytes, without < or >.
 
 **Returns:** see each form above  |  **HTTP:** `POST /api/v1/agent/github/commit` (with `push: true`: `POST /api/v1/agent/github/commit/push`)
 **CLI:** `hoody agent github commits create --message <message>`
@@ -7548,41 +7605,6 @@ client.agent.sessions.attachments.renew(id: string, lease_id: string, data?: Age
 
 ---
 
-### `client.agent.sessions.autoReview` (2) — Auto Review operations
-
-#### `listReports` — List the reports of a session's automatic reviews.
-
-```typescript
-client.agent.sessions.autoReview.listReports(id: string, options?: { limit?: number; turn_id?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `limit` | query | Return at most this many reports, newest first (1–100). A cap, not a page size: there is no next page. |
-| `turn_id` | query | Return only the report of this turn's review. |
-
-**HTTP:** `GET /api/v1/agent/sessions/{id}/auto-review/reports`
-
----
-
-#### `update` — Set the session's automatic-review settings.
-
-```typescript
-client.agent.sessions.autoReview.update(id: string, data?: AgentSessionsAutoReviewUpdateRequest, options?: { ifMatch?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `ifMatch` | header `If-Match` | Optional: the auto_review.session_revision a state read reported (quoted, for example "3f2a9c01d4e5b6a7"), or *. The session's own settings are replaced only while they still have that revision; otherwise 412 precondition_failed and nothing changes. Absent or a single *: unconditional. An empty, repeated or malformed If-Match is 400 bad_request. |
-
-**Body:** `{ enabled: bool, reviewer_model: string, verifier_model: string, max_rounds: int, min_severity: "low" | "medium" | "high" | "critical", verify: bool, max_cost_usd: number, max_wall_ms: int }`
-
-- `reviewer_model` — … A value that is not such a model, a Model Fusion composite (it cannot review yet) and the bot agent are refused 422.
-
-**HTTP:** `PUT /api/v1/agent/sessions/{id}/auto-review`
-
----
-
 ### `client.agent.sessions.commands` (5) — Commands sent to a live session (message, interrupt, stop) and their receipts
 
 #### `get` — Get a command's receipt.
@@ -7798,7 +7820,27 @@ client.agent.sessions.waiters.list(id: string, options?: { state?: "waiting" | "
 
 ---
 
-### `client.agent.timers` (1) — Process-wide settings (home settings.json)
+### `client.agent.timers` (4) — Process-wide settings (home settings.json)
+
+**Shared parameters of `client.agent.timers`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `timer_id` | path | The timer id. |
+
+#### `delete` — End a reminder or watch.
+
+```typescript
+client.agent.timers.delete(timer_id: string, options?: { entry_id?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `entry_id` | query | The id of the cron entry the timer is ended for. When the timer has noted another one, nothing is done and the answer is 409 timer_other_entry. |
+
+**HTTP:** `DELETE /api/v1/agent/timers/{timer_id}`
+
+---
 
 #### `get` — Get a reminder, watch or repeating job.
 
@@ -7806,11 +7848,36 @@ client.agent.sessions.waiters.list(id: string, options?: { state?: "waiting" | "
 client.agent.timers.get(timer_id: string)
 ```
 
+**HTTP:** `GET /api/v1/agent/timers/{timer_id}`
+
+---
+
+#### `run` — Run a timer once, now.
+
+```typescript
+client.agent.timers.run(timer_id: string, options?: { idempotencyKey?: string })
+```
+
 | Parameter | In | Description |
 |---|---|---|
-| `timer_id` | path | The timer id. |
+| `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The same key sent again is the same run. Omitted: a fresh key is sent, the same on every retry. |
 
-**HTTP:** `GET /api/v1/agent/timers/{timer_id}`
+**HTTP:** `POST /api/v1/agent/timers/{timer_id}/run`
+
+---
+
+#### `update` — Change when a timer rings.
+
+```typescript
+client.agent.timers.update(timer_id: string, data?: AgentTimersUpdateRequest)
+```
+
+**Body:** `{ days: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[], at: string, zone: string, every_seconds: int, entry_id: string }`
+
+- `every_seconds` — Alone: ring every so many seconds, the first time that long from now. From 60 to 604800; minutes must divide the hour and hours the day.
+- `entry_id` — The id of the timer's cron entry. Needed only when the timer has not noted it; another one than the noted is 409 timer_other_entry.
+
+**HTTP:** `PATCH /api/v1/agent/timers/{timer_id}`
 
 ---
 

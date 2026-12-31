@@ -1,4 +1,4 @@
-> _**HTTP skill · `curl` namespace** · ~5,428 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `curl` namespace** · ~5,449 tokens · hoody-sdk v1.0.11_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 
@@ -46,11 +46,11 @@ curl -sf -X POST "$KIT/request" -H 'Content-Type: application/json' \
 The session id is a name you choose. The first call makes its cookie jar, and every call with the same id uses it.
 
 ```bash
-SID="shop-$(openssl rand -hex 4)"
+SID="app-$(openssl rand -hex 4)"
 curl -sf -X POST "$KIT/request" -H 'Content-Type: application/json' \
-  -d "$(jq -nc --arg s "$SID" --arg u "$SHOP_USER" --arg p "$SHOP_PASS" '{url:"https://shop.example.com/login", method:"POST", form:{user:$u, pass:$p}, session_id:$s, response:"json"}')" | jq .status_code
+  -d "$(jq -nc --arg s "$SID" --arg u "$APP_USER" --arg p "$APP_PASS" '{url:"https://app.example.com/login", method:"POST", form:{user:$u, pass:$p}, session_id:$s, response:"json"}')" | jq .status_code
 curl -sf -X POST "$KIT/request" -H 'Content-Type: application/json' \
-  -d "$(jq -nc --arg s "$SID" '{url:"https://shop.example.com/orders", session_id:$s, response:"json"}')" | jq -r '.status_code, .body'
+  -d "$(jq -nc --arg s "$SID" '{url:"https://app.example.com/orders", session_id:$s, response:"json"}')" | jq -r '.status_code, .body'
 curl -sf -X DELETE "$KIT/sessions/$SID"      # when done: the jar holds the live login (GET …/sessions/$SID/cookies shows it)
 ```
 
@@ -61,7 +61,7 @@ The login page again instead of the data means that the login failed. If the for
 ```bash
 JID=$(curl -sf -X POST "$KIT/request" -H 'Content-Type: application/json' \
   -d '{"url":"https://example.com/big.iso","mode":"async","save":true,"save_path":"big.iso","timeout":7200}' | jq -er .job_id) || exit 1
-while S=$(curl -sf --max-time 10 "$KIT/jobs?limit=200" | jq -r --arg id "$JID" '.items[] | select(.id == $id) | .status'); do
+while S=$(curl -sf --max-time 10 "$KIT/jobs" | jq -r --arg id "$JID" '.items[] | select(.id == $id) | .status'); do
   case "$S" in completed) break ;; failed|cancelled|'') echo "job: ${S:-unknown}" >&2; exit 1 ;; esac; sleep 5
 done
 curl -sf "$KIT/storage/by-job/$JID/big.iso" -o big.iso      # the stored copy stays until you DELETE the same address
@@ -79,7 +79,7 @@ SID=$(curl -sf -X POST "$KIT/schedule" -H 'Content-Type: application/json' \
   -d '{"cron":"0 0 7 * * *","request":{"url":"https://example.com/ping","method":"GET","job_name":"morning-ping"}}' \
   | jq -er 'select(.message == "Schedule created") | .schedule_id') || exit 1      # every day at 07:00 UTC; stops when the same one was there before: leave that alone
 curl -sf "$KIT/schedule/$SID" | jq .next_run
-curl -sf "$KIT/jobs?limit=200" | jq -c '.items[] | select(.name == "morning-ping") | {id, status, created_at}'      # what ran
+curl -sf "$KIT/jobs?schedule_id=$SID" | jq -c --arg s "$SID" '.items[] | select(.schedule_id == $s) | {id, status, created_at}'      # what ran
 # pause (true goes on): curl -sf -X PATCH "$KIT/schedule/$SID/toggle" -H 'Content-Type: application/json' -d '{"enabled":false}'
 # for good: curl -sf -X DELETE "$KIT/schedule/$SID"
 ```
@@ -203,7 +203,7 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 | `GET /api/v1/curl/ws` | Subscribe to job events over WebSocket | `?job_id` `?since` `?incarnation` |
 | `GET /api/v1/curl/jobs/{id}` | Get detailed job information |  |
 | `GET /api/v1/curl/jobs/{id}/result` | Get job response body |  |
-| `GET /api/v1/curl/jobs` | List all async jobs | `?page` `?limit` |
+| `GET /api/v1/curl/jobs` | List all async jobs | `?page` `?limit` `?schedule_id` |
 | `GET /api/v1/curl/sse` | Subscribe to job events over Server-Sent Events | `?job_id` `?since` `?incarnation` `H:Last-Event-ID` |
 
 **Param notes:**
@@ -212,6 +212,7 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 - `job_id` — Optional job ID filter
 - `since` — Resume cursor: the last `seq` (or `replay_boundary.max_seq`) received; `0` for everything still kept. The lifecycle events after it are replayed first, then a `replay_boundary` frame _(on `GET /api/v1/curl/ws`)_
 - `incarnation` — The `incarnation` of the last control frame received; a different one means the server restarted since _(on `GET /api/v1/curl/ws`)_
+- `schedule_id` — Only the jobs made by this schedule (optional)
 - `since` — Resume cursor: the last `seq` (SSE `id:`) received; `0` for everything still kept. Wins over `Last-Event-ID` _(on `GET /api/v1/curl/sse`)_
 - `incarnation` — The `incarnation` of the last `lagged` event received; a different one means the server restarted since _(on `GET /api/v1/curl/sse`)_
 - `Last-Event-ID` — Resume cursor as sent by an EventSource reconnect: the last `id:` received. Ignored when it is not a number or when `since` is given

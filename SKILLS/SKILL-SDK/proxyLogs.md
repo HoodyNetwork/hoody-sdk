@@ -1,4 +1,4 @@
-> _**SDK skill · `proxyLogs` namespace** · ~8,884 tokens · hoody-sdk v1.0.10_
+> _**SDK skill · `proxyLogs` namespace** · ~8,905 tokens · hoody-sdk v1.0.11_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -48,7 +48,7 @@ Only the person's own website on port 3000: add `path: '-http-3000.'`. Only one 
 
 - An answer the proxy gave itself stands in `data`. The filters apply before paging. 5xx entries also carry the level `error`, 4xx entries `warn`.
 - Known secrets are blanked by field name and pattern; any other one, such as a password typed into a free text field, is stored as sent. So look before you pass a body on.
-- **How far back:** `retention` in the answer (normally 7 days, at most 50,000 entries or 100 MB; the oldest go first). For a time before `retained.oldestTsMs`, say that the log no longer has it, not that nobody came.
+- **How far back:** `retention` in the answer (normally 7 days, at most 50,000 entries or 100 MB; the oldest go first). For a time before `retained.oldestTsMs`, ask for that time all the same (a few entries arrive out of order); if nothing comes, say that the log no longer has it, not that nobody came.
 
 ### 3. Live-tail with resume
 

@@ -1,4 +1,4 @@
-> _**HTTP skill · `sqlite` namespace** · ~9,661 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `sqlite` namespace** · ~9,684 tokens · hoody-sdk v1.0.11_
 
 # `sqlite` — SQLite HTTP API
 
@@ -32,7 +32,7 @@ All blocks use these variables (`P`, `C`, `N`: project id, computer id, server n
 
 ```bash
 KIT="https://${P}-${C}-sqlite-1.${N}.computers.hoody.com/api/v1/sqlite"
-DB=/hoody/databases/shop.db
+DB=/hoody/databases/app.db
 DBQ=$(jq -rn --arg s "$DB" '$s|@uri')      # the path URL-encoded, for every ?db=
 ```
 
@@ -42,7 +42,7 @@ The blocks below overwrite and delete keys and rows: try them in a new database 
 
 **The database is for an app that runs as `user`?** Let the app create the file itself, then use its full path here: a database created here belongs to root, and that app cannot open it.
 
-A bare name (`shop`) means `/hoody/databases/shop.db`. The items of one call are one transaction: one fails, none is kept. Use `query` for reads and `statement` for everything else, and give values apart from the SQL (`?`), never pasted into it.
+A bare name (`app`) means `/hoody/databases/app.db`. The items of one call are one transaction: one fails, none is kept. Use `query` for reads and `statement` for everything else, and give values apart from the SQL (`?`), never pasted into it.
 
 ```bash
 curl -sf -X POST "$KIT/db?db=$DBQ&create_db_if_missing=true" -H 'Content-Type: application/json' --data '{"transaction":[
@@ -145,16 +145,16 @@ In the answer of the read, `results` holds `null` for a missing key, `{content_t
 
 ```bash
 curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: application/json' \
-  -d '{"op":"vacuum_into","dest_path":"/hoody/databases/shop-backup.db"}'      # a copy; 409: that file exists already, take another name
+  -d '{"op":"vacuum_into","dest_path":"/hoody/databases/app-backup.db"}'      # a copy; 409: that file exists already, take another name
 curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: application/json' -d '{"op":"quick_check"}'      # result "ok": not damaged
 # Back up first, say what came since the copy, and wait for the yes. Replaces ALL that is in the database with the copy:
-# curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: application/json' -d '{"op":"restore","src_path":"/hoody/databases/shop-backup.db"}'
+# curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: application/json' -d '{"op":"restore","src_path":"/hoody/databases/app-backup.db"}'
 # No undo:
 # curl -sf -X DELETE "$KIT/db?db=$DBQ"
 ```
 
 - **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: show its name, size and age and wait for the yes, also for a database you made.
-- **A restore loses everything written since the copy was made.** "Go back to my last backup": name what came since then and would disappear, wait for the yes, and keep the present database as a copy under another name. Several backups: let the person choose. "Check my backup": restore it into a new database beside the live one and compare the two. Do not copy a file over a database in use instead: it is not read consistently.
+- **A restore loses everything written since the copy was made.** "Go back to my last backup": name what came since then and would disappear, wait for the yes, and keep the present database as a copy under another name. Several backups: let the person choose. "Check my backup": create a new, empty database beside the live one (`POST /api/v1/sqlite/db/create`; a restore into a missing one is a 404), restore the copy into that and compare the two. Do not copy a file over a database in use instead: it is not read consistently.
 - Check with `quick_check` as above, not with a `PRAGMA` sent as SQL: on a database with a full-text index that one can report damage where there is none.
 
 ## Quirks & gotchas

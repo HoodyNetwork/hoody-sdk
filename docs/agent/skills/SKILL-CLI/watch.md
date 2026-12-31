@@ -1,4 +1,4 @@
-> _**CLI skill · `watch` namespace** · ~2,523 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `watch` namespace** · ~2,565 tokens · hoody-sdk v1.0.11_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -48,7 +48,7 @@ while IFS= read -r f; do
   [ -s "$f" ] && ./convert.sh "$f" </dev/null      # </dev/null: or the command eats the list of files
 done
 ```
-This runs on the computer that has the files. To keep it running, after a restart too, save it as a script and make it a `daemon` program with `--boot`. **"Tell me about every new file":** leave `--include` out, take `--kinds created`, and put `hoody notifications send --display-id 1 --summary "New file: $f" < /dev/null` in place of the `[ -s "$f" ]` line.
+This runs on the computer that has the files. To keep it running, after a restart too, save it as a script and make it a `daemon` program with `--boot`. **"Tell me about every new file":** leave `--include` out, take `--kinds created,renamed` (a file moved in, moved out or given another name is `renamed`), and put `[ -e "$f" ] && hoody notifications send --display-id 1 --summary "New file: $f" < /dev/null` in place of the `[ -s "$f" ]` line: that leaves out files that are gone; a file with a new name still counts as new.
 
 - **One file gives several events** (`created` when it is still empty, then `modified`, also when a file was opened for writing and closed unchanged). The action must stand being run twice for a file, and should check that the file is complete. A longer coalesce window (default 100 ms) merges only repeats of the same kind.
 - **An action that writes into the watched folder starts itself again, without an end:** write elsewhere, or leave the output out with `exclude`.

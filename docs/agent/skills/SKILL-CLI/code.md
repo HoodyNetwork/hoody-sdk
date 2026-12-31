@@ -1,4 +1,4 @@
-> _**CLI skill · `code` namespace** · ~5,240 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `code` namespace** · ~5,279 tokens · hoody-sdk v1.0.11_
 
 # `code` — VS Code in the browser, per computer
 
@@ -200,6 +200,8 @@ Then open `https://{P}-{C}-code-1.{N}.computers.hoody.com/` without the password
 hoody proxy aliases create --computer-id "$C" --program code --index 1 --alias "agent-$(openssl rand -hex 8)" \
   --target-path '/?extension=saoudrizwan.claude-dev&folder=/home/user/myrepo'
 ```
+
+Inside a Hoody Agent chat this command can be refused, because it needs `$(…)`, `?` and `&`: then give the person the command for a terminal of their own.
 
 Gate the alias with `hoody computers proxy permissions *` and `hoody computers proxy groups *` before you create it, as above. The same iframe pattern works for every Hoody kit UI (`files`, `terminal`, `display`, `desktop`, `browser`, `notes`, …); an `exec` script's response keeps the framing policy it sends.
 

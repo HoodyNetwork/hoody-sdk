@@ -1,4 +1,4 @@
-> _**CLI skill · `proxyLogs` namespace** · ~5,358 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `proxyLogs` namespace** · ~5,444 tokens · hoody-sdk v1.0.11_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -35,7 +35,7 @@ A service you host on a computer port (from any namespace, on a port the compute
 hoody proxy logs list --tail 50 -o json | jq -r '.entries[] | "\(.tsIso) \(.status // "-") \(.method) \(.url)"'
 ```
 
-The newest 50 requests of this computer, the oldest of them first. Older ones: `--limit` with `--offset`. Who opened the person's own website on port 3000: add `--path=-http-3000.` (with the `=`) and print `.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `--path=<host name>`. All of yesterday, in place of `--tail 50`: `--since-ms "$(date -d 'yesterday 00:00' +%s000)" --until-ms "$(date -d 'today 00:00' +%s000)"` (Linux; in the time zone of the machine you type it on).
+The newest 50 requests of this computer, the oldest of them first. Older ones: `--limit` with `--offset`. Who opened the person's own website on port 3000: add `--path=-http-3000.` (with the `=`) and print `.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `--path=<host name>`. All of yesterday, in place of `--tail 50`: `--since-ms "$(date -d 'yesterday 00:00' +%s000)" --until-ms "$(( $(date -d 'today 00:00' +%s000) - 1 ))"` (Linux; in the time zone of the machine you type it on). It stops at 10,000 entries and says so on stderr: then ask for shorter times.
 
 ### 2. Failed requests, with what the server answered
 
@@ -48,7 +48,7 @@ Only one website: `--path`, as in workflow 1. Only one kit: `--service-name <nam
 
 - An answer the proxy gave itself stands in `data`. The filters apply before paging. 5xx entries also carry the level `error`, 4xx entries `warn`.
 - Known secrets are blanked by field name and pattern; any other one, such as a password typed into a free text field, is stored as sent. So look before you pass a body on.
-- **How far back:** `retention` in the answer (normally 7 days, at most 50,000 entries or 100 MB; the oldest go first). For a time before `retained.oldestTsMs`, say that the log no longer has it, not that nobody came.
+- **How far back:** `retention` in the answer (normally 7 days, at most 50,000 entries or 100 MB; the oldest go first). For a time before `retained.oldestTsMs`, ask for that time all the same (a few entries arrive out of order); if nothing comes, say that the log no longer has it, not that nobody came.
 
 ### 3. Live-tail with resume
 
@@ -68,7 +68,7 @@ Only one website: `--path`, as in workflow 1. Only one kit: `--service-name <nam
 - `traceId` is per log source: an entry of Hoody's proxy carries the proxy's hex request ID, and the `request`/`response` pair of a kit shares a UUID of its own. Entries from the proxy and from a kit, or from different kits, never share one.
 - `level` takes one or more of `debug`, `info`, `warn`, `error` as ONE comma-separated value on the kit URL (`level=warn,error`). A repeated `level` key, an empty item in a list (`warn,`) or an unknown level is refused with 400 `INVALID_QUERY_PARAMETER`; a bare `level=` is treated as no `level` filter.
 - `serviceName` and `traceId` are applied by `GET /_logs` on the kit URL before `last`, `limit` and `offset`, so a page holds only matching entries and `total` counts only those (so do the other filters listed in the intro to Examples). `serviceName` also filters `GET /_logs/stream`. Public Bot calls are logged under `serviceName=bots`; a request to a port of your own (`http-3000`) has no `serviceName`: find it with `path` and the text `-http-3000.`
-- `hoody proxy logs stream` forwards `--service-name`, `--exclude-service`, `--kind`, `--level`, `--source` and `--after-id` (an entry row ID that limits the initial batch of a fresh connection) to the stream endpoint as query parameters (it has no `--project-id` or `--computer-id`: the computer you select scopes the stream), so `--service-name` and `--exclude-service` filter the stream on the server; no client-side post-filter is needed. `Stream rejected: 401`, `403` or `429` ends the command with exit code 0: that is no quiet log.
+- `hoody proxy logs stream` forwards `--service-name`, `--exclude-service`, `--kind`, `--level`, `--source` and `--after-id` (an entry row ID that limits the initial batch of a fresh connection) to the stream endpoint as query parameters (it has no `--project-id` or `--computer-id`: the computer you select scopes the stream), so `--service-name` and `--exclude-service` filter the stream on the server; no client-side post-filter is needed. `Stream rejected: 401` or `403` ends the command with exit code 0: that is no quiet log. After a `429` it tries again by itself: five failures in a row before anything was received end it with exit code 1; once the stream has worked it goes on trying without end.
 - Every `hoody proxy logs list` read returns `{entries,total,limit,offset}`. `last=N` returns the newest N entries (N is at most 1000; a smaller `limit` caps it further only on a read with no `afterId`, time filter or body option, otherwise `last` alone sets the count), oldest first, in one response (`total` is the number returned, `offset` does not apply, and `last` wins over `afterId`); it returns fewer only when fewer matching entries are retained, or when a text search ended early (`incomplete: true`). Every entry carries its row `id`, so pass the last one as `afterId` to follow on. `afterId` always reads the full retained history: oldest first, `total` counts every entry after the cursor and `offset` pages through them.
 - A search by `path` or `botUrl` can end early: `incomplete: true` means that a short or empty page is not the end, and `total` is then only the most there can be. `hoody proxy logs list` goes on by itself; a list that `--limit`, `--tail` or `--before-id` stopped keeps `incomplete: true`, and its `continueId` is the next `--before-id` (`--after-id` on an `--after-id` list without `--tail`), with the same filters and without `--tail` or `--offset`. `dataOmitted: true` means that later entries came without their `data`: ask for a smaller page.
 - `--include-request-body`/`--include-response-body` default `false`.

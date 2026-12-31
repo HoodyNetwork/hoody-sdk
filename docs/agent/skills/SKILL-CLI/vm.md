@@ -1,4 +1,4 @@
-> _**CLI skill · `vm` namespace** · ~6,054 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `vm` namespace** · ~6,218 tokens · hoody-sdk v1.0.11_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
@@ -55,7 +55,7 @@ hoody vm keys press "$VM" --keys spc      # only if the screen says "Press any k
 - `--os` is `windows-11`, `windows-server` or `linux`. `hoody vm osinfo list` names installer images and their addresses. An image that is already on the computer: `--source-path /absolute/file.iso` in place of `--source-sha256`; the file must still be there at every start. `--source-url` is always refused.
 - `--display-id auto` picks a free display and the first start opens it: make no terminal or display for it yourself. Without the flag the VM has no screen.
 - Other sources: `--source-type template --source-id <id>` (a ready system, no installer; ids from `hoody vm templates list`), `blank` with `--source-gib`, `vm-disk` with `--source-name` (a copy of another, stopped VM), `offline-file` with `--source-path` (a disk image you put into the folder of an existing, stopped VM, `/hoody/storage/vms/<name>/`; with a path anywhere else the create ends in `failed`), `snapshot-artifact` (workflow 4).
-- After the computer restarts, a VM stays off unless it has `--autostart`, and even then it waits for the first call to the VM service: run `hoody vm list` once. A VM that exists already: with the person's yes stop it, wait for `Stopped` (workflow 3 shows how), then `hoody vm update <name> --autostart` and `hoody vm start <name>`; while it runs, the change is refused (409 `BadState`).
+- After the computer restarts, a VM stays off unless it has `--autostart`. With it the VM starts together with the computer, also when you had stopped it on purpose. On a computer with older program settings it waits for the first call to the VM service: if it is not up, run `hoody vm list` once. A VM that exists already: with the person's yes stop it, wait for `Stopped` (workflow 3 shows how), then `hoody vm update <name> --autostart` and `hoody vm start <name>`; while it runs, the change is refused (409 `BadState`).
 - Reach a service in the guest with `--ports host=<port>,guest=<port>` (see the first point of Quirks); without it nothing can connect to the VM, not even this computer.
 
 An answer of `hoody vm get` without `progress` (the service restarted since the create) means the VM already exists: read its `state`.
@@ -66,6 +66,8 @@ An answer of `hoody vm get` without `progress` (the service restarted since the 
 - `hoody vm stop` asks the guest to power down and forces it off after the VM's `stop_grace_seconds`, 30 seconds when not set (`--grace-seconds`, 5 to 900, sets it for this stop); `state` then goes from `Stopping` to `Stopped`. `hoody vm stop --force` does not wait. What a guest that is forced off or reset has not saved is lost.
 
 ### 3. Restore point, and back to it
+
+The VM is shut down for it and started again: a build that runs in it ends, and after the grace period unsaved work is lost. If you did not make the VM yourself, wait for the person's yes.
 
 ```bash
 VM=win; LABEL="before-$(date -u +%Y%m%d-%H%M%S)"; echo "$LABEL"
@@ -121,7 +123,7 @@ hoody vm snapshots list "$VM"
 - Errors share one envelope, `{ error: { code, message, retryable, ... } }`; a deferred start failure is the same envelope nested in the VM's `error`.
 - `OperationInProgress` (409): another operation on this VM has not finished, or the VM was just created and is not ready yet; read the VM with `hoody vm get` and retry.
 - `DisplayInUse` (409, or in the `error` of a start): something else already uses that display number; use `auto`.
-- `Orphaned` (409): the service cannot manage the VM and the guest may still be running. If the message says the run cannot be verified, check the process yourself, then take the run over with `hoody vm force adopt`, or, once you have confirmed the guest is gone, record it as dead with `hoody vm force markdead` (accepted only when the VM's disk is no longer locked). If the message says the service has blocked the VM, both calls are refused: resolve the condition the message names, then restart hoody-vm.
+- `Orphaned` (409): the service cannot manage the VM and the guest may still be running. If the message says the run cannot be verified, check the process yourself, then take the run over with `hoody vm force adopt` (this cancels a stop or delete that was under way: ask for it again if it is still wanted), or, once you have confirmed the guest is gone, record it as dead with `hoody vm force markdead` (accepted only when the VM's disk is no longer locked). If the message says the service has blocked the VM, both calls are refused: resolve the condition the message names, then restart hoody-vm.
 - `InsufficientSpace` (507) on start: the VM's shared folder holds more than its `share_quota_bytes`; `need` and `have` give the sizes.
 - `PortForwardConflict` (409): a host port is already declared by another VM, running or not.
 
@@ -133,6 +135,8 @@ hoody vm snapshots list "$VM"
 
 ## Reference
 
+Commands that ask before they act stand here without `-y`. Run like that by a script or an AI, they exit 1 and do nothing: that is wanted. Add `-y` once the person has said yes to exactly this step. Other `destructive` commands run at once from a script: get the yes first.
+
 ### `hoody vm` (54) — Virtual machines: create, run and snapshot VMs inside the computer
 
 | Command | Category | Summary | SDK Link | Example |
@@ -143,25 +147,25 @@ hoody vm snapshots list "$VM"
 | `hoody vm console read` | read | Read a VM's serial console output | `vm.console.read` | `hoody vm console read my-resource` |
 | `hoody vm console write` | write | Write to a VM's serial console (bytes from --input or stdin) | `vm.console.write` | `hoody vm console write my-resource --input ./local-file` |
 | `hoody vm create` | write | Create a VM. Creation runs in the background (202): poll `hoody vm get <name>` for its progress | `vm.vms.create` | `hoody vm create --name my-resource --source-type blank --source-gib 10 --memory-mib 1024 --vcpus 2 --firmware uefi --bus virtio` |
-| `hoody vm delete` | destructive | Delete a VM with its disk, all its snapshots and its share/ folder, for good | `vm.vms.delete` | `hoody vm delete my-resource -y` |
+| `hoody vm delete` | destructive | Delete a VM with its disk, all its snapshots and its share/ folder, for good | `vm.vms.delete` | `hoody vm delete my-resource` |
 | `hoody vm display get` | read | Show the browser address of a VM's screen and its display number. A VM without a display is refused with 409 DisplayNotConfigured | `vm.vms.getDisplay` | `hoody vm display get my-resource` |
 | `hoody vm events stream` | read | Follow one VM's events live (SSE). The first event is the VM's current state; nothing is replayed on reconnect | `vm.events.stream` | `hoody vm events stream my-resource` |
 | `hoody vm events stream` | read | Follow every VM's events live (SSE). There is no opening state: read `hoody vm list` for it | `vm.events.streamAll` | `hoody vm events stream` |
-| `hoody vm force adopt` | destructive | Adopt an orphaned VM's run | `vm.vms.forceAdopt` | `hoody vm force adopt my-resource -y` |
-| `hoody vm force markdead` | destructive | Mark an orphaned VM's run as dead | `vm.vms.forceMarkDead` | `hoody vm force markdead my-resource -y` |
+| `hoody vm force adopt` | destructive | Adopt an orphaned VM's run | `vm.vms.forceAdopt` | `hoody vm force adopt my-resource` |
+| `hoody vm force markdead` | destructive | Mark an orphaned VM's run as dead | `vm.vms.forceMarkDead` | `hoody vm force markdead my-resource` |
 | `hoody vm get` | read | Show one VM: its state, create progress and any start error | `vm.vms.get` | `hoody vm get my-resource` |
 | `hoody vm guestagent get` | read | Check a VM's guest agent | `vm.guestAgent.get` | `hoody vm guestagent get my-resource` |
 | `hoody vm guestagent inventory get` | read | Show the guest's inventory, as its guest agent reports it | `vm.guestAgent.getInventory` | `hoody vm guestagent inventory get my-resource` |
 | `hoody vm health` | read | Check the VM service's health | `vm.kit.getHealth` | `hoody vm health` |
 | `hoody vm imports create` | write | Begin or resume a snapshot artifact upload under its sha256 and size | `vm.imports.create` | `hoody vm imports create <sha256> --bytes 10` |
-| `hoody vm imports delete` | destructive | Delete a snapshot artifact or discard an unfinished upload | `vm.imports.delete` | `hoody vm imports delete <sha256> -y` |
+| `hoody vm imports delete` | destructive | Delete a snapshot artifact or discard an unfinished upload | `vm.imports.delete` | `hoody vm imports delete <sha256>` |
 | `hoody vm imports finalize` | write | Verify and publish a snapshot artifact once every part is uploaded | `vm.imports.finalize` | `hoody vm imports finalize <sha256>` |
 | `hoody vm imports get` | read | Show one snapshot artifact, or how far its upload has got | `vm.imports.get` | `hoody vm imports get <sha256>` |
 | `hoody vm imports list` | read | List snapshot artifacts in the import store, both published and still uploading | `vm.imports.list` | `hoody vm imports list` |
 | `hoody vm imports upload` | write | Upload one part of a snapshot artifact, in order (bytes from --input or stdin) | `vm.imports.uploadPart` | `hoody vm imports upload <sha256> --part 0 --input ./local-file` |
 | `hoody vm isos create` | write | Begin or resume an installer image upload under its sha256 and size | `vm.isos.create` | `hoody vm isos create <sha256> --bytes 10` |
-| `hoody vm isos delete` | destructive | Delete an installer image or discard an unfinished upload | `vm.isos.delete` | `hoody vm isos delete <sha256> -y` |
-| `hoody vm isos downloads delete` | destructive | Cancel a running image download, or remove the record of a finished one | `vm.isos.downloads.delete` | `hoody vm isos downloads delete <id> -y` |
+| `hoody vm isos delete` | destructive | Delete an installer image or discard an unfinished upload | `vm.isos.delete` | `hoody vm isos delete <sha256>` |
+| `hoody vm isos downloads delete` | destructive | Cancel a running image download, or remove the record of a finished one | `vm.isos.downloads.delete` | `hoody vm isos downloads delete <id>` |
 | `hoody vm isos downloads get` | read | Show one installer image download and its progress | `vm.isos.downloads.get` | `hoody vm isos downloads get <id>` |
 | `hoody vm isos downloads list` | read | List installer image downloads | `vm.isos.downloads.list` | `hoody vm isos downloads list` |
 | `hoody vm isos downloads start` | write | Download an installer image from a URL. Runs in the background (202): poll `hoody vm isos downloads get <id>` | `vm.isos.downloads.start` | `hoody vm isos downloads start --url https://example.com` |
@@ -175,20 +179,20 @@ hoody vm snapshots list "$VM"
 | `hoody vm metrics` | read | Show the VM service's metrics in the Prometheus text format | `vm.kit.getMetrics` | `hoody vm metrics` |
 | `hoody vm osinfo list` | read | List installable operating systems and the installer images published for them | `vm.osinfo.list` | `hoody vm osinfo list --arch x86_64` |
 | `hoody vm pause` | write | Pause a running VM | `vm.vms.pause` | `hoody vm pause my-resource` |
-| `hoody vm reset` | destructive | Reset a running VM at once, like pressing its reset button (unsaved work in the guest is lost) | `vm.vms.reset` | `hoody vm reset my-resource -y` |
+| `hoody vm reset` | destructive | Reset a running VM at once, like pressing its reset button (unsaved work in the guest is lost) | `vm.vms.reset` | `hoody vm reset my-resource` |
 | `hoody vm resume` | write | Resume a paused VM | `vm.vms.resume` | `hoody vm resume my-resource` |
 | `hoody vm snapshots create` | write | Snapshot a VM that is not running: its disk, UEFI varstore and TPM state under a label | `vm.snapshots.create` | `hoody vm snapshots create my-resource --label my-label` |
-| `hoody vm snapshots delete` | destructive | Delete a snapshot | `vm.snapshots.delete` | `hoody vm snapshots delete my-resource my-label -y` |
+| `hoody vm snapshots delete` | destructive | Delete a snapshot | `vm.snapshots.delete` | `hoody vm snapshots delete my-resource my-label` |
 | `hoody vm snapshots export create` | write | Prepare a snapshot for download as one artifact, fetched in parts | `vm.snapshots.export.create` | `hoody vm snapshots export create my-resource my-label` |
-| `hoody vm snapshots export delete` | destructive | Release a prepared snapshot export | `vm.snapshots.export.delete` | `hoody vm snapshots export delete my-resource my-label -y` |
+| `hoody vm snapshots export delete` | destructive | Release a prepared snapshot export | `vm.snapshots.export.delete` | `hoody vm snapshots export delete my-resource my-label` |
 | `hoody vm snapshots export get` | read | Download one part of a prepared snapshot export (save it with --out-file) | `vm.snapshots.export.getPart` | `hoody vm snapshots export get my-resource my-label --part 0` |
 | `hoody vm snapshots list` | read | List a VM's snapshots | `vm.snapshots.list` | `hoody vm snapshots list my-resource` |
-| `hoody vm snapshots restore` | destructive | Roll a VM that is not running back to a snapshot, replacing its disk, UEFI varstore and TPM state | `vm.snapshots.restore` | `hoody vm snapshots restore my-resource my-label -y` |
+| `hoody vm snapshots restore` | destructive | Roll a VM that is not running back to a snapshot, replacing its disk, UEFI varstore and TPM state | `vm.snapshots.restore` | `hoody vm snapshots restore my-resource my-label` |
 | `hoody vm start` | write | Start a VM. A refused start is reported in the VM's `error` and `reason`: poll `hoody vm get <name>` until it reads Running or Failed | `vm.vms.start` | `hoody vm start my-resource` |
 | `hoody vm stop` | write | Stop a VM gracefully: ask its guest to power down | `vm.vms.stop` | `hoody vm stop my-resource --grace-seconds 10` |
-| `hoody vm stop` | destructive | Force a VM to stop without waiting for its guest | `vm.vms.forceStop` | `hoody vm stop my-resource --force -y` |
+| `hoody vm stop` | destructive | Force a VM to stop without waiting for its guest | `vm.vms.forceStop` | `hoody vm stop my-resource --force` |
 | `hoody vm templates list` | read | List the templates VMs can be created from | `vm.templates.list` | `hoody vm templates list` |
-| `hoody vm unidentifiedruns force markdead` | destructive | Mark an unidentified run as dead | `vm.unidentifiedRuns.forceMarkDead` | `hoody vm unidentifiedruns force markdead 4f1c9a2e7b3d5a60 --confirm-run 4f1c9a2e7b3d5a60 -y` |
+| `hoody vm unidentifiedruns force markdead` | destructive | Mark an unidentified run as dead | `vm.unidentifiedRuns.forceMarkDead` | `hoody vm unidentifiedruns force markdead 4f1c9a2e7b3d5a60 --confirm-run 4f1c9a2e7b3d5a60` |
 | `hoody vm unidentifiedruns list` | read | List VM runs that hold memory under no VM name | `vm.unidentifiedRuns.list` | `hoody vm unidentifiedruns list` |
 | `hoody vm update` | write | Reconfigure a VM that is not running (memory, CPU count, disk size, display, CD-ROMs, port forwards, autostart, disk limits) | `vm.vms.update` | `hoody vm update my-resource --memory-mib 2048 --vcpus 2` |
 

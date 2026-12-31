@@ -1,4 +1,4 @@
-> _**SDK skill · `egress` namespace** · ~3,418 tokens · hoody-sdk v1.0.10_
+> _**SDK skill · `egress` namespace** · ~3,457 tokens · hoody-sdk v1.0.11_
 
 # `egress` — the computer's outbound HTTP proxy
 
@@ -90,7 +90,7 @@ await client.egress.upstream.renewLease({ lease_id: set.data!.lease!.id });     
 - `400 Invalid upstream URL` (or another scheme), `Upstream destination not permitted` (not a public address), `Upstream unresolvable` (name not found in time, try again), `Invalid lease: give whole seconds from 5 to 3600`, `A lease needs an upstream URL`, `Missing or invalid lease_id`, `Failed to read body`, `Body must be UTF-8`.
 - `502 configured upstream proxy is unavailable`: see the first quirk. A 502 without a body while `state` is `active`: the upstream does not answer (wrong password, down, or a local exit that died), or the target cannot be reached.
 - `403 destination not permitted`: the target is not a public IPv4 address. Another client or a retry does not help.
-- `409 No upstream lease with this id is in force`: it ran out or was replaced; set the upstream again if it is still wanted.
+- `409 No upstream lease with this id is in force`: it ran out or was replaced. Look first which upstream is set now (`egress.upstream.get`): another one is somebody else's, and setting yours would replace it, so ask. Set yours again only when none is there and it is still wanted.
 - `404 {"error":"not found"}`: the request went to the proxy as if it were a website; use the address as a proxy. A `400` without text: an `https://` URL sent without `CONNECT`, a plain-text connection to the TLS port, or a broken request.
 - `405` wrong method (the health route: `Allow: GET, HEAD`), `411 Missing Content-Length`, `413 Body too large`, `408` headers too slow, `503` too many connections, `500 Failed to write config` or `Failed to read config` (the old setting stays).
 

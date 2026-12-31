@@ -1,4 +1,4 @@
-> _**HTTP skill · `api` namespace** · ~72,382 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `api` namespace** · ~73,226 tokens · hoody-sdk v1.0.11_
 
 # `api` — Platform control plane: identity, projects, computers, billing, vault
 
@@ -42,7 +42,7 @@ Every address here is on `https://api.hoody.com`, sent with `Authorization: Bear
 
 1. `GET /api/v1/rentals` — take the row's `server_id`, not its `id` (on a rented server that is the rental). The free server's row has `is_free_tier: true`. A paid subserver is not in these rows: take the `server_id` of its `active` row in `GET /api/v1/subserver-subscriptions`.
 2. `POST /api/v1/projects/` with `{ "alias": "…" }` — there is no `name` field; 409 `DUPLICATE_ALIAS`: one of your projects has that name.
-3. `POST /api/v1/projects/{id}/computers` with `{ "server_id": "…", "name": "…" }` — `name` is optional. Another image than the default: `computer_image` with a name from `GET /api/v1/images/public`.
+3. `POST /api/v1/projects/{id}/computers` with `{ "server_id": "…", "name": "…" }` — `name` is optional. Another image: `computer_image` with a name from `GET /api/v1/images/public`.
 4. `GET /api/v1/computers/{id}` until `status` is `running`; `POST /api/v1/computers/{id}/start` if it is stopped. **`failed` never becomes `running`:** stop waiting and read `failure_reason`. Delete this failed computer (`DELETE /api/v1/computers/{id}`) after the person's yes, then create it again. A delete that answers 409 `COMPUTER_OPERATION_IN_PROGRESS` or 503 `COMPUTER_DELETE_NO_ANSWER` deleted nothing: repeat it after `Retry-After`.
 
 - 503 `PROJECT_ACCESS_RULES_NOT_IN_PLACE`: nothing was created, because the project's access rules were not in place on the server yet. Send the same request again after `Retry-After`; never remove the rules to get through. If the message says that the rules cannot be read, they must be set again first: tell the person. 503 `SERVER_NETWORK_LIMITS_PENDING`: the new computer stays as `failed`; create it again after `Retry-After`.
@@ -54,11 +54,11 @@ Every address here is on `https://api.hoody.com`, sent with `Authorization: Bear
 
 **Without access rules, anyone who has an address of a computer can open it, without signing in.** A web server on port 3000 already has one: `https://<projectId>-<computerId>-http-3000.<server>.computers.hoody.com`. Treat it as a secret: whoever has its ids can open the terminal and the files the same way. An alias or a domain hides the ids, but others can guess it; it is not an access rule, and the long address keeps working.
 
-- "Put it online": workflow 15. Any other share, and every change of the rules below, needs a yes of its own (`SKILL-HTTP.md § Proxy URLs`, "How to gate"), any restriction first. Tell them who can open it: everybody, or who has the password.
+- "Put it online": workflow 15. Any other share, and every change of the rules below, needs a yes of its own (`SKILL-HTTP.md § Proxy URLs`, "How to gate"), any restriction first. YOLO mode, trust grants and a yes to building the site are not that yes. Tell them who can open it: everybody, or who has the password.
 - An address is public: never put a key or a password into an alias name or a target path. A key for an app is not an alias; a key for a Bot is workflow 10.
 - An alias to `terminal`, `files`, `agent`, `display`, `desktop` or `code` hands out the whole computer: never without a password.
 
-**Who can open it now?** `GET /api/v1/computers/{id}/proxy/permissions/effective` gives the rules of the computer and its project together, without passwords or keys (`GET /api/v1/computers/{id}/proxy/permissions` shows the stored ones). `default` `allow` without groups: everybody who has an address. Its aliases: `GET /api/v1/computers/{id}?include_proxy_domains=true`, in `proxy_domains`, each with its `url`; only the owner gets that list, and the built-in kit URLs are not in it. The rules hold at every address for people in the project too (workflow 3): their account opens none. Not covered by these rules: Bot URLs (`GET /api/v1/bot-urls`) and an SSH key set on the computer. If you cannot read the rules, say openly that you do not know who can open it.
+**Who can open it now?** `GET /api/v1/computers/{id}/proxy/permissions/effective` gives the rules of the computer and its project together, without passwords or keys (`GET /api/v1/computers/{id}/proxy/permissions` shows the stored ones). `default` `allow` without groups: everybody who has an address. `computer_rules` and `project_rules` say whether these rules count already: at `on_the_way` or `not_in_force` older ones can still let people in, so don't call it closed yet. Its aliases: `GET /api/v1/computers/{id}?include_proxy_domains=true`, in `proxy_domains`, each with its `url`; only the owner gets that list, and the built-in kit URLs are not in it. The rules hold at every address for people in the project too (workflow 3): their account opens none. Not covered by these rules: Bot URLs (`GET /api/v1/bot-urls`) and an SSH key set on the computer. If you cannot read the rules, say openly that you do not know who can open it.
 
 **a) Not for everybody? First the password, then the address.** Read the rules as above: `file_version` is the `N` below, and each write raises it by one. If they already have a group of your name or a rule for your port, take another group name or ask: a `set` replaces what is there. **It closes every other `http` port of the computer too**, also public sites and webhooks: the first point below the example keeps those open.
 
@@ -75,7 +75,7 @@ If-Match: file:v<N+1>
 ```
 
 - **Now every `http` port of the computer asks for this password, and only 3000 opens with it.** If other sites must stay open to everybody, add an IP group `0.0.0.0/0` whose `http` list names their ports: `PUT /api/v1/computers/{id}/proxy/permissions/groups/open-sites/ip` with `{ "range": "0.0.0.0/0" }`, then `PUT /api/v1/computers/{id}/proxy/permissions/permissions/open-sites` with `{ "program": "http", "access": [8080] }`, each with its `If-Match`. This opens exactly those ports to everybody, also where the default is `deny`: there, name only ports the person wants public.
-- A server that speaks TLS itself stands under `https` instead of `http`. Terminal, files, agent and every other program stay as open as before.
+- A server that speaks TLS itself stands under `https`, not `http`. Terminal, files, agent and every other program stay as open as before.
 - To close everything no group opens, set the default to `deny`: `PATCH /api/v1/computers/{id}/proxy/permissions/default` with `{ "default": "deny" }` and `If-Match`. Ask first: it shuts out the owner and your own calls to the computer too, and visitors with an IPv6 address, because IP groups know IPv4 only. Back: the same call with `allow`, or `inherit` if the project's default applied before.
 - **The computer's rules off for now, and back later.** Ask first: until they are back, everybody who has an address can open the terminal and the files too, unless the project has rules of its own, which then apply. Save them before you remove them; the saved rules hold credentials, so keep them private. (`{"enable_proxy":false}` does the opposite: it closes every address.)
 
@@ -83,7 +83,7 @@ If-Match: file:v<N+1>
 GET /api/v1/computers/{id}/proxy/permissions          save .data in a new file, never over an older one; its file_version is N
 DELETE /api/v1/computers/{id}/proxy/permissions       If-Match: file:v<N>
 
-Back, with N+1. 412: somebody changed the rules since; do not overwrite them, ask the person
+Back, only after a DELETE that worked (otherwise the rules are still there), with N+1. 412: somebody changed the rules since; do not overwrite them, ask the person
 PUT /api/v1/computers/{id}/proxy/permissions          If-Match: file:v<N+1>
 { "project": "…", "computer": "{id}", "groups": {…}, "permissions": {…}, "hooks": {…}, "default": "…" }   as saved; "enable_proxy" only if it was there
 ```
@@ -91,9 +91,9 @@ PUT /api/v1/computers/{id}/proxy/permissions          If-Match: file:v<N+1>
 After the delete read the effective rules once: `enable_proxy` `false` means that every link is off now: the project is switched off, or its rules have not reached the server yet. Then put the computer's rules back.
 
 - 428: the version (`If-Match`) is missing. 412: malformed, or the rules changed: read them again, then retry (not for "back" above).
-- A change usually counts within 20 seconds, but that is no promise. Until then the old rules apply, and for a moment every address can answer 403. Check from outside before you give the address away.
+- A change usually counts within 20 seconds, but the old rules can apply for up to 90 seconds after the write, and for a moment every address can answer 403. While `computer_rules` or `project_rules` of the effective rules says `on_the_way`, wait once until `on_the_way_until` (`null` there: read again after 5 seconds). At `not_in_force` waiting alone may not help. Check from outside before you give the address away.
 - Other groups: `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token`, `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/jwt`. The rules of the whole project are under `* /api/v1/projects/{id}/proxy/permissions*`; where computer and project set the same thing, the computer's wins.
-- In a Hoody Agent session the tools `hoody_proxy_permissions_get` and `hoody_proxy_permissions_set` do the same; the second, once a person approves, also makes a new password and shows it once: `site_password: {"port": 3000, "on": true}` for one website, a group `{"type": "password", "generate": true}` for anything else. Token and JWT groups the person adds in the Hub (the computer, then Access).
+- In a Hoody Agent session the tools `hoody_proxy_permissions_get` and `hoody_proxy_permissions_set` do the same; the second, once a person approves, also makes a new password and shows it once: `site_password: {"port": 3000, "on": true}` for one website, a group `{"type": "password", "generate": true}` for anything else. They refuse token and JWT groups. For a token the person adds a key link in the Hub: the computer, then **Access**, **People or keys I pick**, **Add a key link**. The Hub cannot make a JWT group: that takes the call above, outside the Agent session.
 
 **One site for some addresses only** (here port 3000), the rest as it is: leave the default at `allow` and set two IP groups. `office` holds their addresses and opens 3000; `everyone` (`0.0.0.0/0`) lists every OTHER `http` port that must stay open (what listens now: `GET https://<projectId>-<computerId>-terminal-1.<server>.computers.hoody.com/api/v1/system/ports`). `office` alone restricts nobody. Stop and ask if the default is `deny` (these groups would then OPEN the ports they list), if there is a password group, or if a group of one of these names exists. IP groups match IPv4 only: a caller with an IPv6 address still gets in.
 
@@ -103,7 +103,7 @@ PUT /api/v1/computers/{id}/proxy/permissions/permissions/office        { "progra
 PUT /api/v1/computers/{id}/proxy/permissions/groups/everyone/ip        { "range": "0.0.0.0/0" }
 PUT /api/v1/computers/{id}/proxy/permissions/permissions/everyone      { "program": "http", "access": [3001] }
 ```
-Each with its `If-Match`, one version higher every time.
+Each with its `If-Match`, one version higher every time. Or in place of these four one write, all of it or nothing: `PATCH /api/v1/computers/{id}/proxy/permissions/groups` with `If-Match` and `{ "groups": { "office": { "type": "ip", "range": "203.0.113.7/32" }, "everyone": { "type": "ip", "range": "0.0.0.0/0" } }, "permissions": { "office": { "http": [3000] }, "everyone": { "http": [3001] } } }`.
 
 **b) An alias.** For an app that stays online take an address on `hoody.link` instead (workflow 15). An alias opens any program of this computer; when to take one: `SKILL-HTTP.md § Friendly aliases`, "When to make one". The answer has its `url`:
 
@@ -114,8 +114,9 @@ POST /api/v1/proxy/aliases
 
 - 409 `ALIAS_IN_USE`: take another name. Never take over, change or delete the alias that has it. `Alias limit reached`: the server's limit; ask before you delete one.
 - An alias to `exec` or `curl` serves only its target path. `"allow_path_override": true` opens every path of that program: only when the person asked for it.
+- A domain registered elsewhere, such as `api.example.com`: create an alias as above. At their DNS provider they add a CNAME `api` that points to the hostname in the alias's `url` (no `https://`, no path; at Cloudflare with "DNS only"). Then open the new address once: HTTPS is set up by itself.
 - A domain the person has at Hoody: `POST /api/v1/domains/{domain}/point` with `{ "computer_id": "…", "port": 3000 }` is all it takes: `www.<domain>` shows the app, and `<domain>` redirects there where that is offered. It can take a few minutes; the first HTTPS visit can answer 503 until the certificate is made. Status `waiting_dns`: the domain uses other nameservers, so the person creates the `manual_records` there. `DOMAIN_POINT_CONFLICT` lists DNS records in the way: after the person's yes to deleting them, send it again with their `data.record_ids` in `replace_record_ids`. Off: `POST /api/v1/domains/{domain}/unpoint`; with other nameservers the person then deletes the `www` CNAME there too.
-- Off again: the id from `GET /api/v1/proxy/aliases`, then `PATCH /api/v1/proxy/aliases/{id}/state` with `{"enabled":false}` (back: `true`). Normally it is closed within seconds; when `message` in the answer says that the server has not confirmed the change yet, the address still opens: check from outside. **The long address stays open in any case**: to close the app itself, set a password (a) or stop it. Every address of the computer at once: `SKILL-HTTP.md`, "How to gate", "Switching the proxy off": note the computer's own setting first, that is what you go back to.
+- Off again: the id from `GET /api/v1/proxy/aliases`, then `PATCH /api/v1/proxy/aliases/{id}/state` with `{"enabled":false}` (back: `true`). Normally it is closed within seconds, but success is reported also while the address still opens: always check from outside. **The long address stays open in any case**: to close the app itself, set a password (a) or stop it. Every address of the computer at once: `SKILL-HTTP.md`, "How to gate", "Switching the proxy off": note the computer's own setting first, that is what you go back to.
 
 ### 3. Let a second person work here, and take it back
 
@@ -123,7 +124,7 @@ With their own Hoody account. It takes effect at once, without an invitation, an
 
 - Add: `POST /api/v1/projects/{id}/permissions` with `{ "username": "…", "permission_level": "read" }`. Levels: `read` (view), `edit` (also change, start, stop, restore, and let others in up to `edit`), `delete` (also destroy, and change who can open the addresses). Give the lowest that does the job. **A level limits only what they do with the account's calls:** also with `read` they see each computer's address, and without access rules that opens its terminal and files with every right. Access rules (workflow 2) hold for them too, and only `delete` lets them change the rules. For "only look", first close terminal, files and the other programs with such rules (`deny` closes all), or tell the person so before you add anyone. **Mailboxes shared with the project are open to them too:** every level reads all mail there, sign-in codes included; `edit` and `delete` also send from them. Look at `project_id` in `GET /api/v1/mail/mailboxes` first, and tell the person. A live picture that nobody can click in does not exist (a `display` address is never read-only): if a look is enough, send a screenshot (`display`, workflow 2).
 - Change the level: `PUT /api/v1/projects/{id}/permissions/{permissionId}` with `{ "permission_level": "…" }`.
-- Take it back: `GET /api/v1/projects/{id}/permissions`, then `DELETE /api/v1/projects/{id}/permissions/{permissionId}` with the id of that person's row. Addresses they already know stay open to them: close those with a password (workflow 2). **That is not all:** open terminals and shared folders can stay open until a restart of the computer: say so and ask before it. Name what they, or a lost device, could read (keys and passwords to replace) and look for what they set up: SSH keys, programs, users, schedules, keys made with their key. Each of these has to go too.
+- Take it back: `GET /api/v1/projects/{id}/permissions`, then `DELETE /api/v1/projects/{id}/permissions/{permissionId}` with the id of that person's row. That needs `edit`; with one's own row anybody can leave, also with `read` (not the owner). Addresses they already know stay open to them: close those with a password (workflow 2). **That is not all:** open terminals and shared folders can stay open until a restart of the computer: say so and ask before it. Name what they, or a lost device, could read (keys and passwords to replace) and look for what they set up: SSH keys, programs, users, schedules, keys made with their key. Each of these has to go too.
 - A 403 on adding, changing or removing a person, or on a rule of the whole project: these need the base API host and a credential that is not limited to realms (the list works on a realm host too, but a token limited to realms gets 403 there as well).
 
 Without an account, through the terminal: this hands over the whole computer, a terminal can do anything in it. Make a password group of its own as in workflow 2 (in a website's group, its users would get the terminal too), with the program `terminal` and access `true`: `PUT /api/v1/computers/{id}/proxy/permissions/permissions/helper` with `{ "program": "terminal", "access": true }` and `If-Match`. The terminal then asks everybody for the user name and the password. Its address goes into a file for the person, never into the chat; they pass it on. To take it back, set a new password on that group; do not delete the group: with the default `allow` the terminal is then open to everyone who has its address. They know the computer's ids now: with the default `allow`, files, agent and the rest stay open to them (only `deny` closes those), and what they started inside keeps running.
@@ -134,26 +135,26 @@ Before you change or delete a copy, prove that it is the copy. "Wrong computer":
 
 **"Copy it" never deletes the original.** "Move it": when the copy runs, open every public name you moved (step 6) and see the copy there. Only then ask about the original, as in step 5.
 
-1. **Before anything risky (an upgrade, a big change) take a snapshot**: `POST /api/v1/computers/{id}/snapshots` with `{ "alias": "before-update" }`. The other calls take this `name` (`data.snapshot.name` in the answer), not the alias: tell it to the person. The answer comes when the snapshot is made, which can take minutes: allow it 10 (`curl --max-time 600`). No answer? Look into the list before you make another. `"expiry": 14` next to `alias` deletes it after 14 days. The same time for a restore and a delete. All of them: `GET /api/v1/computers/{id}/snapshots`. 400 `COMPUTER_SNAPSHOT_LIMIT` (by default 2 on a free server) is no reason to delete one on your own: ask which.
-2. Go back to it: `PUT /api/v1/computers/{id}/snapshots/{name}?request_id=<new uuid>`. **It replaces the whole disk: every file and change made since that snapshot is lost.** First show the snapshots with their dates and let the person choose if there are several. Say what came since then, above all work that is nowhere else, such as commits that aren't on GitHub, and wait for the yes. Take a snapshot of the present state before it. After a lost answer repeat it with the same request id within 24 hours; later, or without one, each call rolls back again. 409 `SNAPSHOT_RESTORE_OUTCOME_UNKNOWN`: look at the computer first, its `last_restore_request_id` is your id if the restore was recorded. 409 `COMPUTER_SHARES_FOLDERS`: the computer shares a folder, and what others wrote there would be lost; `data.ways` lists what you can do.
+1. **Before anything risky (an upgrade, a big change) take a snapshot**: `POST /api/v1/computers/{id}/snapshots` with `{ "alias": "before-update" }`. The other calls take this `name` (`data.snapshot.name` in the answer), not the alias: tell it to the person. The answer comes when the snapshot is made, which can take minutes: allow it 10 (`curl --max-time 600`). No answer? Look into the list before you make another. `"expiry": 14` next to `alias` deletes it after 14 days. The same time for a restore and a delete. All of them: `GET /api/v1/computers/{id}/snapshots`. 400 `COMPUTER_SNAPSHOT_LIMIT` is no reason to delete one on your own: ask which.
+2. Go back to it: `PUT /api/v1/computers/{id}/snapshots/{name}?expected_created_at=<created_at>&request_id=<new uuid>`, with the `created_at` from the list: 412 `SNAPSHOT_REPLACED` means that the name now belongs to another snapshot, and nothing was done. **It replaces the whole disk: every file and change made since that snapshot is lost.** First show the snapshots with their dates and let the person choose if there are several. Say what came since then, above all work that is nowhere else, such as commits that aren't on GitHub, and wait for the yes. Take a snapshot of the present state before it. After a lost answer repeat it with the same request id within 24 hours; later, or without one, each call rolls back again. 409 `SNAPSHOT_RESTORE_OUTCOME_UNKNOWN`: look at the computer first, its `last_restore_request_id` is your id if the restore was recorded. 409 `COMPUTER_SHARES_FOLDERS`: the computer shares a folder, and what others wrote there would be lost; `data.ways` lists what you can do.
 3. Only look into it: open it as a new computer with `POST /api/v1/computers/{id}/copy` with `{ "target_project_id": "…", "source_snapshot": "…" }`.
 4. Delete a snapshot, gone for good: `DELETE /api/v1/computers/{id}/snapshots/{name}`.
-5. Delete a computer: `DELETE /api/v1/computers/{id}`. **Its data, its snapshots and the folders it shares are gone for good**, so a snapshot does not save the files: copy the computer or download them first. **Its public names stop too:** its aliases are deleted, and domains, hoody.link addresses and Bot URLs that lead to it lead nowhere. First find every computer of exactly that name, in all projects; several: ask which. Look whether it can go at all: 403 `COMPUTER_IS_DEFAULT` (another one must be the default first), 409 `LAST_COMPUTER_ON_FREE_SERVER` (the free server keeps one). Show what is on it (programs, data with its size, work that is nowhere else), which addresses end and what stays, wait for the yes, delete it by its id, and check that it is gone. A project with computers is refused (422 `PROJECT_HAS_COMPUTERS`) unless you tell it to delete them all.
+5. Delete a computer: `DELETE /api/v1/computers/{id}`. **Its data, its snapshots and the folders it shares are gone for good**, so a snapshot saves nothing: copy the computer or download the files first. **Its public names stop too:** its aliases are deleted, and domains, hoody.link addresses and Bot URLs that lead to it lead nowhere. First find every computer of exactly that name, in all projects; several: ask which. Look whether it can go at all: 403 `COMPUTER_IS_DEFAULT` (another one must be the default first), 409 `LAST_COMPUTER_ON_FREE_SERVER` (the free server keeps one). Show what is on it (programs, data with its size, work that is nowhere else), which addresses end and what stays, wait for the yes, delete it by its id, and check that it is gone. A project with computers is refused (422 `PROJECT_HAS_COMPUTERS`) unless you tell it to delete them all.
 6. Copy: `POST /api/v1/computers/{id}/copy` with body `{ "target_project_id": "…", "name": "…" }` (`name` optional). It starts by itself and takes over the access rules (a copy of a snapshot too); firewall and network rules only if you ask for them.
-   - **The copy has the whole disk, with every job on it:** schedules (`cron`, Hoody Exec) and programs that start with the computer then run on BOTH, so mails, orders and calls happen twice. Tell the person before you copy, and when the copy runs, switch off there, or on the original, what should run only once. A later "bring the copy up to date" does not exist: `POST /api/v1/computers/{id}/sync` is always refused (409 `COMPUTER_SYNC_UNAVAILABLE`), copy again instead.
+   - **The copy has the whole disk, with every job on it:** schedules (`cron`, Hoody Exec) and programs that start with the computer then run on BOTH, so mails, orders and calls happen twice. Tell the person before you copy, and when the copy runs, switch off there, or on the original, what should run only once. A copy cannot be brought up to date (`POST /api/v1/computers/{id}/sync`: always 409 `COMPUTER_SYNC_UNAVAILABLE`): copy again.
    - Do not call a copy protected before you read `proxy_permissions_copy` in the answer. `result` `copied`: it has the source's rules. `project`: the project's rules apply, as to the source. `nothing_to_copy` or `off`: it follows its project; without project rules anyone who has its address can open it. `closed`: its links are switched off; `message` names the reason and the next step. Settle who may open it before you switch them on.
-   - Leave the rules out (`"copy_proxy_permissions": false`) only when the person asked for a copy without them.
+   - Leave the rules out (`"copy_proxy_permissions": false`) only when the person asked for that.
    - **The copy gets no public name of the original.** To move a computer, first list what leads to the original, then settle each one with the person, before the delete: `GET /api/v1/proxy/aliases` (make them anew on the copy), `GET /api/v1/domains` (`POST /api/v1/domains/{domain}/point`), `GET /api/v1/addresses` (`PATCH /api/v1/addresses/{id}` with the new `computer_id`), `GET /api/v1/bot-urls` (`POST /api/v1/bot-urls/{id}/repoint`); a page ends after 50, so go on with `cursor` until `next_cursor` is empty. An alias name is free only after its old one is deleted.
    - The answer comes before the copy is finished: read the NEW computer (the `id` in the answer) until its `status` is `running`; a protected copy can start one to two minutes later. `failed`: ask before you delete the failed copy, then copy again. 503 `COPY_ACCESS_RULES_NOT_IN_PLACE`: nothing was created; send it again after `Retry-After`. 500 `COMPUTER_COPY_CLEANUP_FAILED`: a computer with the status `failed` is left (`data.computer_id`): the same. Any other 500, or no answer: the copy may have started, so look in the target project before you copy again.
 7. Stop: `POST /api/v1/computers/{id}/stop` with `{ "timeout": 60 }` gives it 60 s to shut down cleanly, then forces it. At once, without a clean shutdown: `POST /api/v1/computers/{id}/force-stop`. Also `POST /api/v1/computers/{id}/start`, `POST /api/v1/computers/{id}/restart`, `POST /api/v1/computers/{id}/pause`, `POST /api/v1/computers/{id}/resume`. 429 `COMPUTER_START_COOLDOWN`: wait `Retry-After` seconds before one more try, never loop. 409 `COMPUTER_OPERATION_IN_PROGRESS`: nothing was done; retry when the other operation is over. Rename it: `PATCH /api/v1/computers/{id}` with `{ "name": "new-name" }`; send only what changes.
-8. Environment: `GET /api/v1/computers/{id}/env`, `PUT /api/v1/computers/{id}/env/{key}` with `{ "value": "…" }`, `PUT /api/v1/computers/{id}/env` with `{ "KEY": "value" }`, `DELETE /api/v1/computers/{id}/env/{key}`. The other variables keep their values; an old value is not kept. A new terminal and the next run of an Exec script see the change; what runs already keeps the old values. A program of the `daemon` does not get these variables, also not when it is started again: put the value into the program's own environment (page `daemon`, "Command and environment"). Never send `environment_vars` in `PUT /api/v1/computers/{id}`: it replaces the whole set.
+8. Environment: `GET /api/v1/computers/{id}/env`, `PUT /api/v1/computers/{id}/env/{key}` with `{ "value": "…" }`, `PUT /api/v1/computers/{id}/env` with `{ "KEY": "value" }`, `DELETE /api/v1/computers/{id}/env/{key}`. The list shows the values in clear text, keys and passwords too: pass on only the names. Values that are all `null` with `values_redacted: true` are hidden from this token, not empty. The other variables keep their values; an old value is not kept. A new terminal and the next run of an Exec script see the change; what runs already keeps the old values. A program of the `daemon` never gets these variables: put the value into its own environment (page `daemon`, "Command and environment"). Never send `environment_vars` in `PUT /api/v1/computers/{id}`: it replaces the whole set.
 9. KVM (full VMs inside the computer): `PUT /api/v1/computers/{id}/kvm` with `{"kvm":true}` or `{"kvm":false}`, on a stopped computer (else 409 `OPERATION_STATE_CONFLICT`) of a dedicated (bare-metal) server; elsewhere 403. Also at creation: `"kvm": true`.
 
 ### 5. More memory, what Hoody costs, removing the account
 
 - **Prices**, never from memory: `GET /api/v1/subserver-plans` (paid subservers), `GET /api/v1/servers/available` (whole servers), and `https://hoody.com/pricing/`.
-- **A computer has no memory setting**: it uses what its server has. How much it uses now: `GET /api/v1/computers/{id}/stats`. **Disk full?** The same answer has `disk.root.usage` in bytes (`total` 0: no limit of its own, it shares its server's disk); in the computer, `df -h /` and `du -xh -d 2 /home | sort -h | tail` show what fills it. Show the person the biggest with size and age, and delete after their yes. On a free or a rented server, more memory means another server: buy a paid subserver (workflow 6) or rent a bigger server (workflow 7), make a new computer there and move the files. A copy only reaches a server on the same physical machine.
-- **A paid subserver can be upgraded** to a plan where no resource is smaller. Quote, tell the person `charge_cents` (due now: the difference for the rest of the paid period) and `renewal_charge_cents` (the next renewal), and go on only after their yes. The subserver and all its computers stop and start again:
+- **A computer has no memory setting**: it uses what its server has. How much it uses now: `GET /api/v1/computers/{id}/stats`. Its `hoody_programs.update_ready` `true` means that a restart brings newer Hoody programs (`null`: not known). **Disk full?** The same answer has `disk.root.usage` in bytes (`total` 0: no limit of its own, it shares its server's disk); in the computer, `df -h /` and `du -xh -d 2 /home | sort -h | tail` show what fills it. Show the person the biggest with size and age, and delete after their yes. On a free or a rented server, more memory means another server: buy a paid subserver (workflow 6) or rent a bigger server (workflow 7), make a new computer there and move the files. A copy only reaches a server on the same physical machine.
+- **A paid subserver can be upgraded** to a plan where no resource is smaller. Quote, tell the person `charge_cents` (due now: the difference for the rest of the paid period) and `renewal_charge_cents` (the next renewal). Then get the yes, on the card or in the chat (workflow 7). The subserver and all its computers stop and start again:
 
 ```http
 GET /api/v1/subserver-subscriptions
@@ -167,7 +168,7 @@ GET /api/v1/subserver-operations/{operationId}
 ```
 
   It is done when the operation's `result` is `succeeded`; on `failed` or `superseded` stop and tell the person. A lost answer: send the same request again with the SAME key. 409 `PLAN_CHANGE_NOT_UPGRADE`: `data.lower_fields` is smaller on that plan. `NO_PAID_CAPACITY`: its machine has no room, nothing charged. `SUBSCRIPTION_PERIOD_ENDED`: renew first. The region never changes.
-- **Removing the account**: only Hoody support does it. If the person wants you to ask for it: `POST /api/v1/support/tickets` with `{ "category": "account", "subject": "Delete my account", "body": "…" }`.
+- **Removing the account**: only Hoody support does it. If the person wants it: `POST /api/v1/support/tickets` with `{ "category": "account", "subject": "Delete my account", "body": "…" }`.
 - 403 `REALM_TOKEN_ACCOUNT_MONEY` (`restricted_login_unsupported` in the Hoody Agent's own tools): this sign-in is limited to realms and cannot see the account's money: the owner has to do it.
 
 ### 6. Buy a paid subserver in a chosen region
@@ -175,35 +176,41 @@ GET /api/v1/subserver-operations/{operationId}
 1. `GET /api/v1/subserver-plans` — the plans on sale, with `price_cents_per_month`; each `id` is a plan version
 2. `GET /api/v1/subserver-subscriptions/regions?plan_id=<planId>` — each with `region` (the code), `country`, `city` and `available` (the plan can be bought there now). Ask the person which one: a subserver never changes region.
 3. `GET /api/v1/subserver-subscriptions/quote?plan_id=<planId>&region=<code>` — read `available` and `charge_cents`; its `region` is where the subserver would go (an object: the code is `region.region`). A longer billing term: `term_months`, the same on the purchase.
-4. Tell the person the price, that it renews by itself, and that a cancel gives no refund. After their yes: `POST /api/v1/subserver-subscriptions` with `{ "plan_id": "…", "region": "…", "idempotency_key": "<new key>", "max_charge_cents": <charge_cents> }`. It charges the first term (one month unless you chose a longer one) at once, answers 202 with an `operation`, and renews from the wallet by itself.
+4. Tell the person the price, that it renews by itself, and that a cancel gives no refund. Then get the yes, on the card or in the chat (workflow 7), and send: `POST /api/v1/subserver-subscriptions` with `{ "plan_id": "…", "region": "…", "idempotency_key": "<new key>", "max_charge_cents": <charge_cents> }`. It charges the first term (one month unless you chose a longer one) at once, answers 202 with an `operation`, and renews from the wallet by itself.
 5. `GET /api/v1/subserver-operations/{id}` — poll until `result` is set; only `succeeded` is a purchase (stop and tell the user on `failed` or `superseded`)
 6. `GET /api/v1/subserver-subscriptions` — wait for `state` `active`; then its `server_id` is the server to create computers on (it can be set earlier, while `provisioning`, and is null again after a failed delivery)
 
 - Leave `region` out and Hoody picks one that has room. With `region`, the subserver is placed there or the purchase is refused with 409 `NO_PAID_CAPACITY_IN_REGION` and nothing is charged. After such a refusal use a new key, but never after 409 `IDEMPOTENCY_INTENT_MISMATCH`: send the first request again, unchanged and under its own key.
 - After a lost answer send the same request with the SAME key, from the same host: a new key buys again.
-- Stop paying: `POST /api/v1/subserver-subscriptions/{id}/cancel`, only when the person asked for it. It runs to the end of the paid period, without a refund. It then runs one more day, also when the wallet cannot pay a renewal. After that day it is put on hold and later deleted for good with its computers; while it is on hold, `POST /api/v1/subserver-subscriptions/{id}/pay` with `{ "idempotency_key": "<new key>", "max_charge_cents": <cents> }` brings it back and charges a term: quote it first with the action `pay`, and get the person's yes.
+- Stop paying: `POST /api/v1/subserver-subscriptions/{id}/cancel`, only when the person asked for it. It runs to the end of the paid period, without a refund. It then runs one more day, also when the wallet cannot pay a renewal. After that day it is put on hold and later deleted for good with its computers. That can be at the moment it stops: `delete_at` of `GET /api/v1/subserver-subscriptions/{id}` names the day once the period is over, so never promise time after the stop. Until then `POST /api/v1/subserver-subscriptions/{id}/pay` with `{ "idempotency_key": "<new key>", "max_charge_cents": <cents> }` brings it back and charges a term: quote it first with the action `pay`, say what it costs, and get the yes, on the card or in the chat (workflow 7).
 
 ### 7. Wallet, rent and extend a server, domain names and DNS
 
-How much money is left: `GET /api/v1/wallet/balances` (`general_balance`, and `referral_credit` apart from it; `ai_remaining` is AI credit).
+Money left: `GET /api/v1/wallet/balances` (`general_balance`, and `referral_credit` apart from it; `ai_remaining` is AI credit).
 
-**Before you buy, rent, extend or upgrade anything,** say what they get, the price now, the price and day of each renewal, whether the wallet covers it, and what can't be undone. Wait for the yes, and pay no more than that. No answer came? Look whether it went through before you try again. "What does it cost?" buys nothing.
+**Before you buy, rent, extend or upgrade anything,** say what they get, the price now, the price and day of each renewal, whether the wallet covers it, and what can't be undone. Pay no more than that. No answer came? Look whether it went through before you try again. "What does it cost?" buys nothing.
 
-Renting, extending and reserving charge at once. They take Referral credit first, then the general balance.
+**In the Hoody Agent's chat** send the order: it shows a card, and nothing is paid before the person allows it there, so don't ask for a yes in the chat as well.
+
+Only an order sent as a command of its own in the chat shows the card. From a program, a script file or a scheduled job none appears: ask for the yes in the chat first.
+
+**Any other AI, or not sure:** no card appears, the money is taken at once. Ask in the chat, and send the order only when the person has said yes.
+
+Renting, extending and reserving charge at once, Referral credit first, then the general balance.
 
 1. Add funds: `POST /api/v1/wallet/payments/card/checkout` or `POST /api/v1/wallet/payments/crypto/invoice` with `{ "amount": "25.00" }` — the person pays at the `checkout_url` or `invoice_url`. Was it paid: `GET /api/v1/wallet/payments/card/intents/{id}` or `GET /api/v1/wallet/payments/crypto/intents/{id}`, with the `intent.id` of the answer: the money is in the wallet when `credited_at` is set. Until then start no second payment unless the status is `failed`, `expired` or `cancelled`.
 2. What was paid: `GET /api/v1/wallet/transactions`, since a date with the URL-encoded `?filter={"created_at":{"gte":"<date>"}}`; count only `completed` rows, and no top-ups. It gives 20 rows a page: read every `page`
 3. `GET /api/v1/servers/available`
 4. `POST /api/v1/servers/{id}/rent` with `{ "rental_days": 30, "max_charge_cents": <total> }` — the total is the server's `pricing.price_tiers[<days>].total_first_payment` in cents ("95.00" is 9500), with any one-time setup fee
 5. `GET /api/v1/rentals` — the rental, also after a lost answer, before you try again
-6. Extend: read `rental_end` and the price (`renewal_pricing_frozen`: days to cents, it costs that or less; if it is null or missing, a ceiling of 1 cent gets 409 `CHARGE_EXCEEDS_MAX` with the price) with `GET /api/v1/rentals/{id}`, then `POST /api/v1/rentals/{id}/extend` with `{ "additional_days": 30, "expected_rental_end": "<rental_end>", "max_charge_cents": <total> }`. That date is the only guard against paying twice: read it once and send the same one on every try, also after adding funds. After a lost answer read the rental again: if `rental_end` has moved, it was applied; if not, retry with the original date (409 `EXTENSION_ALREADY_APPLIED`: already extended, by you or by auto-renew; nothing charged now). Never resend with the new `rental_end`: that charges again.
+6. Extend: read `rental_end` and the price (`renewal_pricing_frozen`: days to cents, it costs that or less; if it is null or missing, a ceiling of 1 cent gets 409 `CHARGE_EXCEEDS_MAX` with the price) with `GET /api/v1/rentals/{id}`, then `POST /api/v1/rentals/{id}/extend` with `{ "additional_days": 30, "expected_rental_end": "<rental_end>", "max_charge_cents": <total> }`. That date is the only guard against paying twice: read it once and send the same one on every try, also after adding funds. After a lost answer read the rental again: if `rental_end` has moved, it was applied; if not, retry with the original date (409 `EXTENSION_ALREADY_APPLIED`: already extended, by you or by auto-renew; nothing charged now). Never resend with the new `rental_end`: that charges again. A rental that ran out stops its computers after a day; a start then answers 409 `RENTAL_ON_HOLD` until it is extended. The extension starts those again that ran before: say so first.
 7. Reserve a server from an offer: `GET /api/v1/offers`, then `POST /api/v1/offers/{id}/reserve` with `{ "days": 30, "max_charge_cents": <total>, "idempotency_key": "<new key>" }`. After a lost answer send the same request again, unchanged and with the same key. 409 `IDEMPOTENCY_INTENT_MISMATCH` means that something in it is different: send the first request again as it was, also when the answer says "Use a new key". Take a new key only for another order; with a new key the same order is paid twice.
 8. On your own rented server: `GET /api/v1/servers/{serverId}/available-commands`, then `POST /api/v1/servers/{serverId}/execute-command` with `{ "command_slug": "…" }`
-9. Buy a domain name: all calls are in Example 1, "A website from A to Z". Renew one: read its expiry (`GET /api/v1/domains/{domain}`), get the price with `GET /api/v1/domains/quote?name=<domain>&action=renew` (without the action it prices a purchase), then after the yes `POST /api/v1/domains/{domain}/renew` with `{ "expected_expires_at": "<expiry>", "max_charge_cents": <total_cents>, "idempotency_key": "<new key>" }`. All domain calls go to the base host; a realm host or a token limited to realms gets 403.
+9. Buy a domain name: all calls are in Example 1, "A website from A to Z". Say the price and name the agreement first. Renew one: read its expiry (`GET /api/v1/domains/{domain}`), get the price with `GET /api/v1/domains/quote?name=<domain>&action=renew` (without the action it prices a purchase), say it, get the yes, on the card or in the chat (workflow 7), then `POST /api/v1/domains/{domain}/renew` with `{ "expected_expires_at": "<expiry>", "max_charge_cents": <total_cents>, "idempotency_key": "<new key>" }`. All domain calls go to the base host; a realm host or a token limited to realms gets 403.
 10. Add or change a DNS record, the others stay as they are: `GET /api/v1/domains/{domain}/dns/records`, then `POST /api/v1/domains/{domain}/dns/records` with `{ "type": "TXT", "name": "@", "value": "…" }` (`@` is the domain itself, else the part before it; the TXT text itself has no quotation marks). Usually live within a few minutes: `GET /api/v1/domains/{domain}/dns` says when. Change one by its id from the list, its other fields stay: `PATCH /api/v1/domains/{domain}/dns/records/{recordId}` with `{ "value": "…" }`. `PUT /api/v1/domains/{domain}/dns/records` replaces ALL records of the person: never for one record.
 
 - Always send the ceiling: an extension without it can charge at once. Any other paid call without it is refused with 409 `CHARGE_CONFIRMATION_REQUIRED` (`SETUP_FEE_CONFIRMATION_REQUIRED` with a setup fee), above it with 409 `CHARGE_EXCEEDS_MAX`; `total_cents` in the error's data is the price, and nothing is charged.
-- `POST /api/v1/wallet/transfers` is not part of renting: it moves money one way, minus a fee, from the general balance into AI credits, which leaves less for rentals. Only when the person asked for it and agreed to the fee, which you send along in `expected_fee_bps` (else 409, with the fee in `data.current_fee_bps`).
+- Adding Hoody AI credits is not available yet; it is coming soon. `POST /api/v1/wallet/transfers` is unavailable.
 - With an auth token limited to realms, balances, transactions and invoices are refused with 403 `REALM_TOKEN_ACCOUNT_MONEY`. Rent directly (a shared server included) and handle `INSUFFICIENT_BALANCE`, whose `data` then carries no `available_cents`.
 
 ### 8. Sign in through the user's browser
@@ -217,7 +224,7 @@ Existing account: always browser sign-in first; if it fails, stalls or is refuse
 
 ### 9. Send mail, wait for a code, forward, auto-reply
 
-Email goes through Hoody Email before any third-party service.
+Use Hoody Email before any third-party service.
 
 **What goes out in the person's name** (a mail, an auto-reply, a form): If you wrote the message or chose the recipient, show both and wait for yes. If they supplied both and asked to send, send. A ticket or a pull request they asked for needs no second question.
 
@@ -239,7 +246,7 @@ Email goes through Hoody Email before any third-party service.
 Whoever holds a key can use the Bot, and the Bot acts on your computer: create the URL and hand out keys only when the person asked for it.
 
 1. `GET /api/v1/agent/bots/{id}` on the computer's agent address, not on `api.hoody.com` — read the Bot's `realm`, `id` and `uid` (see `agent` Example 1)
-2. `GET /api/v1/bot-urls/suggest-label` (optional: a free label, not reserved until you create with it). Every label ever used stays taken for ever.
+2. `GET /api/v1/bot-urls/suggest-label` (optional: a free label, not reserved until you create with it).
 3. `POST /api/v1/bot-urls` with `{ "computer_id": "…", "bot": { "realm": "…", "id": "…", "uid": "…" }, "label": "…" }` (`label`, `cors`, `limits` optional) — no keys yet
 4. `GET /api/v1/bot-urls/{id}` — poll until `propagation.state` is `applied` (callers see a change about 11 seconds later); poll again after each key you mint, rotate or revoke
 5. `POST /api/v1/bot-urls/{id}/keys` with `{ "name": "…" }` — one named key per person; the secret is in this answer only. A login-session caller whose account has 2FA (with its API-key requirement on, the default) must send an unused `otp_code` here, on a key rotate, on a repoint and on a Bot URL update or key update that turns access on or widens it, else `400 OTP_REQUIRED`; a caller with an `hdy_` auth token needs none
@@ -251,7 +258,7 @@ Whoever holds a key can use the Bot, and the Bot acts on your computer: create t
    - URL and keys gone for good: `DELETE /api/v1/bot-urls/{id}`
 
 - 409 `BOT_URL_EXISTS`: that Bot has a URL already. Use it and add a key; do not repoint it for this.
-- A caller needs no Hoody login: it sends a key to the Bot URL (`BotUrlClient` in the SDK, `hoody boturls ask <url> "…"` in the CLI, or plain HTTPS). The `agent` namespace notes (Example 4) run this end to end, and the `## Bot URLs` appendix section is the caller-side reference.
+- A caller needs no Hoody login: it sends a key to the Bot URL (`BotUrlClient` in the SDK, `hoody boturls ask <url> "…"` in the CLI, or plain HTTPS). End to end: page `agent`, Example 4. For callers: the `## Bot URLs` appendix section.
 
 ### 11. Outgoing network, firewall, shared folders
 
@@ -275,10 +282,10 @@ These change what the computer can reach and who can reach it: read the present 
 1. `POST /api/v1/auth/tokens` with `{ "alias": "…", "permission_template": "read_only", "expires_at": "<now plus 90 days, YYYY-MM-DDTHH:MM:SSZ>" }`. Templates: `read_only`, `dev_team`, `finance_team`, `external_customer`, `full_access`; what each may do: `GET /api/v1/auth/tokens/templates` (from a login session). Take the one with the least the job needs, or send single permissions instead (a template overrides them): what you do not name is refused. Only list and read computers, nothing else: `"permissions": { "computers": { "read": true } }` in place of the template. The list has each computer's address: without access rules, whoever holds such a token can open the computers. For one realm only, add `"realm_ids": ["…"]` to this call: added later (step 3), the token is not limited until then. It then works only at `https://<realmId>.api.hoody.com`. **Without a template or permissions it gets full access, without an expiry it never ends.** The answer shows the token once: store it at once.
 2. `GET /api/v1/auth/tokens`
 3. Realms: `POST /api/v1/auth/tokens/{id}/add-realm` / `POST /api/v1/auth/tokens/{id}/remove-realm` with `{ "realm_id": "…" }`
-4. `POST /api/v1/auth/tokens/{id}/copy` — a copy with its own secret: same permissions, realms, IP whitelist and expiry
+4. `POST /api/v1/auth/tokens/{id}/copy` — a copy with its own secret: same permissions, realms and IP whitelist. From a login session it also keeps the expiry (an expired one is refused until you give `expires_at`); made with an auth token, the copy gets the latest expiry that token may give, which can be later than the original's: send `expires_at`
 5. `DELETE /api/v1/auth/tokens/{id}` — whatever uses that token stops working
 6. A lost or stolen device: sign out every other device with `POST /api/v1/users/auth/sessions/revoke-others` (one only: `GET /api/v1/users/auth/sessions`, then `DELETE /api/v1/users/auth/sessions/{id}`). It ends no auth token: delete each one that was on the device (steps 2 and 5), the others keep working. Works only from a login session. If the password was saved there, a new password too: that ends every sign-in, this one as well, so say it first.
-7. A leaked token, from a login session: find it by `alias` or `prefix` (step 2; ask if several fit), copy it (step 4), then at once delete the old one (step 5). Put the new one wherever the old one was used.
+7. A leaked token, from a login session: find it by `alias` or `prefix` (step 2; ask if several fit), copy it (step 4), then at once delete the old one (step 5). Put the new one wherever the old one was.
 
 From a login session of an account with 2FA, steps 1, 3 and 4 also need a code (`"otp_code"` in the body) while its token gate is on, which it is by default: else `400 OTP_REQUIRED`.
 
@@ -301,7 +308,7 @@ Only when the person asked for it: steps 1 to 3 set it up, each of 4 to 6 needs 
 - Read: `GET /api/v1/vault/keys/{key}`, the text is in `data.value`. All names: `GET /api/v1/vault/keys`. Each realm has its own keys: read where you stored. An auth token needs `vault_access: true` and `resources.vault`, else 403.
 - Delete one: `DELETE /api/v1/vault/keys/{key}`, gone for good. `DELETE /api/v1/vault` deletes every key of the realm: show the names and wait for the yes.
 
-Pools (+ members + invitations), events and activity are plain create, read, change and delete: see the Reference. The notification inbox is not: `GET /api/v1/notifications/` needs `resources.read_account` on the token (403 without it; every template but `full_access` denies it) and refuses a token restricted to realms even with it (a login session reads it), and `PUT /api/v1/notifications/{id}/read` / `PUT /api/v1/notifications/read-all` refuse EVERY auth token. `GET /api/v1/notifications/summary` (unread count and newest position, no bodies) is gated like `GET /api/v1/notifications/`. `GET /api/v1/notifications/public` needs no auth, but returns only public announcements.
+Pools, events and activity: see the Reference. The notification inbox is not: `GET /api/v1/notifications/` needs `resources.read_account` on the token (403 without it; every template but `full_access` denies it) and refuses a token restricted to realms even with it (a login session reads it), and `PUT /api/v1/notifications/{id}/read` / `PUT /api/v1/notifications/read-all` refuse EVERY auth token. `GET /api/v1/notifications/summary` (unread count and newest position, no bodies) is gated like `GET /api/v1/notifications/`. `GET /api/v1/notifications/public` needs no auth, but returns only public announcements.
 
 **Which program was that?** Each row of the account's activity (`GET /api/v1/users/auth/activity`) has the `user_agent` of the request, `null` for a token without `resources.read_account`. To tell programs apart, give each its own `User-Agent` header, with curl `-A 'nightly-backup/1.0'`. Show the change to a person's script before you save it, and do not run the script for it.
 
@@ -311,9 +318,9 @@ Pools (+ members + invitations), events and activity are plain create, read, cha
 
 **Look first at what a visitor gets.** For a site of files go through the list of them; for an app open each page and data address. Point out the files visitors shouldn't see, and leave them out of the served folder. Stop and ask only if something would become public that no visitor should read; judge that by what the thing is. Afterwards open the public address, and check that the owner's page asks for its login. Does it take entries? First "An app that people use", 7 (`SKILL-HTTP.md § User-hosted services`).
 
-**The name** is one a person would choose: what the thing is, with the shop's name if you know it, such as `bike-repair` or `rose-bikes`, never random characters. Taken or reserved: the nearest fitting one, don't ask.
+**The name** is one a person would choose: what the thing is, with the project's name if you know it, such as `acme-status` or `acme-docs`, never random characters. Taken or reserved: the nearest fitting one, don't ask.
 
-**Then say** the address, that everyone who has it can open it, and what they can do there. Say "call it …" for another name. The name itself is no field of a change (step 4): make a second address with the new name, when it is `live` switch the old one off, and say that links to the old one stop working.
+**Then say** the address, that everyone who has it can open it, and what they can do there. Say "call it …" for another name. A name cannot be changed: make a second address with the new name, when it is `live` switch the old one off, and say that links to the old one stop working.
 
 The access rules of the computer apply to the address: set those first when the app is not for everyone (workflow 2). Other customers' addresses are on the same domain, which browsers treat as one site: use `__Host-` cookie names and CSRF tokens, and the user's own domain for sign-ins or payments.
 
@@ -323,7 +330,7 @@ The access rules of the computer apply to the address: set those first when the 
 4. `PATCH /api/v1/addresses/{id}` — another `target`, or another `computer_id` to move it (on another server, follow `move` until it is `null` and keep the old computer running until then; at the phase `cancelled` stop waiting, but keep the old computer running: the move did not happen, and `reason` says why); `POST /api/v1/addresses/{id}/cancel-move` while `move.can_cancel` is `true`
 5. `PATCH /api/v1/addresses/{id}` with `{"enabled":false}` / `PATCH /api/v1/addresses/{id}` with `{"enabled":true}` / `PATCH /api/v1/addresses/{id}` with `{"computer_id":null}` / `DELETE /api/v1/addresses/{id}`
 
-Every create, change, move, cancel of a move, switch, detach and delete counts as a change. Switching off, detaching and deleting always work, but with `changes_left` at 0 they cannot be undone before `next_change_at`, and with 1 left the wait can be up to 24 hours: tell the user first. These three and a move act on new visits, within a few minutes. A WebSocket or download that is already open goes on (after a move on the old computer) until one side closes it or the app has sent nothing for 24 hours: to end it at once, stop the app. Deleting a project ends its addresses; the names stay the user's. A token limited to realms cannot create a deleted address again: switch it off instead.
+Every call that changes an address counts as a change. Switching off, detaching and deleting always work, but with `changes_left` at 0 they cannot be undone before `next_change_at`, and with 1 left the wait can be up to 24 hours: tell the user first. These three and a move act on new visits, within a few minutes. A WebSocket or download that is already open goes on (after a move on the old computer) until one side closes it or the app has sent nothing for 24 hours: to end it at once, stop the app. Deleting a project ends its addresses; the names stay the user's. A token limited to realms cannot create a deleted address again: switch it off instead.
 
 A create can work although its answer gets lost. Make the `Idempotency-Key` yourself and keep it until you have an answer. After any failure that leaves the result open (no answer, a 5xx, or a 401, 403 or 429 on a repeat after one of these), send the same key and body again. A new key can make a second address.
 
@@ -332,7 +339,7 @@ A create can work although its answer gets lost. Make the `Idempotency-Key` your
 - `POST /api/v1/users/auth/logout` ends every login session of the account, not just this one: only when the person asked for it. Long-lived auth tokens keep working (`DELETE /api/v1/auth/tokens/{id}` ends one).
 - `POST /api/v1/users/auth/refresh`: a refresh token works once, and each refresh replaces both tokens. Never use the old one again: that is a 401, and more than 30 seconds after its first use it also ends that login session (the account's other sessions stay). Send the refresh token in the `{"refreshToken":"…"}` body **and** as `Authorization: Bearer <refreshToken>`, else `401 Invalid refresh token` (422 without the body field), and store the returned `data.token` and `data.refreshToken` before the next request.
 - `GET /api/v1/computers/{id}/proxy/services` names only programs in the computer's rules or hooks: `[]` means no rules, not that no kit runs.
-- A second signup answers `200` and cannot fix a mistyped password. If the person wants a new password: `POST /api/v1/auth/forgot-password` → `POST /api/v1/auth/reset-password`. Do NOT sign up a second time, and do NOT probe with signup; `POST /api/v1/auth/forgot-password` and `POST /api/v1/auth/resend-verification` too answer 200 whether or not the account exists.
+- A second signup answers `200` and cannot fix a mistyped password. For a new password: `POST /api/v1/auth/forgot-password` → `POST /api/v1/auth/reset-password`. Do NOT sign up again, also not to probe; `POST /api/v1/auth/forgot-password` and `POST /api/v1/auth/resend-verification` too answer 200 whether or not the account exists.
 - Start, stop, restart, pause and resume are the last PATH segment of `POST /api/v1/computers/{id}/{operation}`, never a body field. The `timeout` (seconds, at most 600) of `POST /api/v1/computers/{id}/stop` and `POST /api/v1/computers/{id}/restart` is the time for a clean shutdown before the forced one, so the operation may run up to 420 s longer; on start, pause and resume it caps the operation itself.
 - `POST /api/v1/computers/{id}/make-default` makes a computer the account's default computer, the one `hoody login` selects; `GET /api/v1/computers/default-candidates` says which of your computers can become it, and why not (both only from a sign-in session on the base host).
 - A snapshot's `name` is made from its `alias`: only letters, digits, `_` and `-` stay, none of `-` and `_` at the ends, at most 64 characters. Exactly 1 character left, or a control or invisible character in the alias, is a 400; with no alias, or nothing left of it, the name is `snap-YYYYMMDD-HHMMSS` (UTC). `PUT /api/v1/computers/{id}/snapshots/{name}/alias` takes the `name` too.
@@ -379,24 +386,35 @@ The parts work alone too: for a name the person has at Hoody already, start at "
 
 ```bash
 API=https://api.hoody.com/api/v1; AUTH="Authorization: Bearer $HOODY_TOKEN"
-curl -sS -H "$AUTH" "$API/domains/check?names=rosebakery.com,rose-bakery.com,rosebakery.shop"   # up to 10 names; prices per year
-curl -sS -H "$AUTH" "$API/domains/check?names=rosebakery.com"   # the chosen one alone: available, and price_checked true
-curl -sS -H "$AUTH" "$API/domains/quote?name=rosebakery.com"    # total_cents, renewal_charge_cents, agreement_url, wallet_coverage
+# Replace these placeholders with the names you want (.example cannot be registered).
+curl -sS -H "$AUTH" "$API/domains/check?names=my-app.example,myapp.example,my-app-hq.example"   # up to 10 names; prices per year
+curl -sS -H "$AUTH" "$API/domains/check?names=my-app.example"   # the chosen one alone: available, and price_checked true
+curl -sS -H "$AUTH" "$API/domains/quote?name=my-app.example"    # total_cents, renewal_charge_cents, agreement_url, wallet_coverage
 curl -sS -H "$AUTH" "$API/domains/contacts"                     # the owner's details, if some are saved
 ```
 
-**Ask, and wait for the yes.** Say in one message: the name, the price now (`total_cents`), the price of each later year (`renewal_charge_cents`), that it renews from the wallet by itself unless they do not want that, the link to the registration agreement (`agreement_url`), which the owner accepts, and whose name, address, email and phone the domain gets. Never make up these details. `wallet_coverage: covers_nothing`: the wallet has to be filled first (workflow 7, step 1).
+**Say what it is and what it costs.** In one message: the name, the price now (`total_cents`), the price of each later year (`renewal_charge_cents`), that it renews from the wallet by itself unless they do not want that, the link to the registration agreement (`agreement_url`), which the owner accepts, and whose name, address, email and phone the domain gets. Never make up these details: ask for what is missing. `wallet_coverage: covers_nothing`: the wallet has to be filled first (workflow 7, step 1).
 
-**Buy, only after the yes.** The highest price goes with the order, in cents: above it nothing is bought. It does not hold for later renewals: if the person named a limit and `renewal_charge_cents` is above it, ask whether to buy without renewal.
+**Then buy.** The highest price goes with the order, in cents: above it nothing is bought. It does not hold for later renewals: if the person named a limit and `renewal_charge_cents` is above it, ask whether to buy without renewal.
+
+**In the Hoody Agent's chat the card is the yes, to price and agreement.** Nothing is bought before the person allows it there, so don't ask for a yes in the chat as well.
+
+Only an order sent as a command of its own in the chat shows the card. From a program, a script file or a scheduled job none appears: ask for the yes in the chat first.
+
+**Any other AI, or not sure:** ask in the chat, and order only when the person has said yes.
 
 ```bash
 # only if no contact is saved: POST $API/domains/contacts with {"label":"Me","first_name":"…","last_name":"…","email":"…",
 #   "phone":"+1.4165550123","address1":"…","city":"…","postal_code":"…","country":"CA"}: the owner's real details, from the person
-curl -sS -H "$AUTH" -H 'Content-Type: application/json' "$API/domains" -d '{
-  "name":"rosebakery.com","contact_id":"<contactId>","accept_registration_agreement":true,
-  "max_charge_cents":<total_cents>,"idempotency_key":"buy-rosebakery-com-1"}'   # data.order.id, or the error; no renewal: "auto_renew":false
+# The order alone, one whole command: address written out, only the sign-in stays a variable. The card shows all of it but the sign-in.
+curl -sS -H "Authorization: Bearer $HOODY_TOKEN" -H 'Content-Type: application/json' https://api.hoody.com/api/v1/domains -d '{
+  "name":"my-app.example","contact_id":"<contactId>","accept_registration_agreement":true,
+  "max_charge_cents":<total_cents>,"idempotency_key":"buy-my-app-example-1"}'   # data.order.id, or the error; no renewal: "auto_renew":false
+```
+
+```bash
 curl -sS -H "$AUTH" "$API/domains/orders/<orderId>"       # read it again until status is completed or failed
-curl -sS -H "$AUTH" "$API/domains/rosebakery.com/verification"
+curl -sS -H "$AUTH" "$API/domains/my-app.example/verification"
 ```
 
 - Lost answer: send the same order again, unchanged and with the same key. If the first one arrived, you get that order back and nothing more is charged.
@@ -413,8 +431,8 @@ ID=$(curl -sS "$KIT/api/v1/daemon/programs/add" -H 'Content-Type: application/js
 curl -sS --fail-with-body -X POST "$KIT/api/v1/daemon/programs/$ID/start" \
   -H 'Content-Type: application/json' -d '{"if_not_running":true,"wait":true,"timeout":20}' &&
 curl -fsSL "https://${P}-${C}-http-8080.${N}.computers.hoody.com" | grep -F '<title of the page>' &&   # the site works before it gets the name
-curl -sS --fail-with-body -H "$AUTH" -H 'Content-Type: application/json' "$API/domains/rosebakery.com/point" -d "{\"computer_id\":\"$C\",\"port\":8080}" &&
-for i in $(seq 10); do curl -fsS https://www.rosebakery.com/ | grep -F '<title of the page>' && break; sleep 10; done
+curl -sS --fail-with-body -H "$AUTH" -H 'Content-Type: application/json' "$API/domains/my-app.example/point" -d "{\"computer_id\":\"$C\",\"port\":8080}" &&
+for i in $(seq 10); do curl -fsS https://www.my-app.example/ | grep -F '<title of the page>' && break; sleep 10; done
 ```
 
 - The site is at `https://www.<domain>/`; the DNS records and the certificate are made for you. The first minutes can bring no answer or 503: run the last check again, change nothing. The bare `<domain>` leads there only if the answer's `point.apex` is `redirect`; if not, give the person the address with `www`.
@@ -423,14 +441,14 @@ for i in $(seq 10); do curl -fsS https://www.rosebakery.com/ | grep -F '<title o
 **Email on the name.** Does the domain already get email somewhere else? A new MX record moves it here: ask first. Adding the domain answers its `id`, its `state` and the DNS records it needs.
 
 ```bash
-curl -sS -H "$AUTH" -H 'Content-Type: application/json' "$API/mail/domains" -d '{"name":"rosebakery.com"}'   # data.id, data.state, data.dns_records
-curl -sS -H "$AUTH" "$API/domains/rosebakery.com/dns/records"     # which of these records are there already?
+curl -sS -H "$AUTH" -H 'Content-Type: application/json' "$API/mail/domains" -d '{"name":"my-app.example"}'   # data.id, data.state, data.dns_records
+curl -sS -H "$AUTH" "$API/domains/my-app.example/dns/records"     # which of these records are there already?
 # once for each record that is missing; "priority" only for MX
-curl -sS -H "$AUTH" -H 'Content-Type: application/json' "$API/domains/rosebakery.com/dns/records" -d '{"type":"<type>","name":"<name>","value":"<value>","priority":<priority>}'
+curl -sS -H "$AUTH" -H 'Content-Type: application/json' "$API/domains/my-app.example/dns/records" -d '{"type":"<type>","name":"<name>","value":"<value>","priority":<priority>}'
 curl -sS -X POST -H "$AUTH" "$API/mail/domains/<mailDomainId>/check"   # at most once a minute, until state is verified or active
-curl -sS -H "$AUTH" -H 'Content-Type: application/json' "$API/mail/mailboxes" -d '{"local_part":"hello","domain":"custom","domain_id":"<mailDomainId>","display_name":"Rose Bakery"}'
+curl -sS -H "$AUTH" -H 'Content-Type: application/json' "$API/mail/mailboxes" -d '{"local_part":"hello","domain":"custom","domain_id":"<mailDomainId>","display_name":"My App"}'
 # A test mail: you wrote it, so show text and recipient and wait for yes. Then:
-# curl -sS -H "$AUTH" -H 'Content-Type: application/json' -H 'Idempotency-Key: first-mail-1' "$API/mail/mailboxes/<mailboxId>/send" -d '{"to":["<address>"],"subject":"It works","text":"First mail from hello@rosebakery.com"}'
+# curl -sS -H "$AUTH" -H 'Content-Type: application/json' -H 'Idempotency-Key: first-mail-1' "$API/mail/mailboxes/<mailboxId>/send" -d '{"to":["<address>"],"subject":"It works","text":"First mail from hello@my-app.example"}'
 curl -sS -H "$AUTH" "$API/mail/messages?mailbox_id=<mailboxId>&folder=inbox"   # read: message_id of each mail
 curl -sS -H "$AUTH" "$API/mail/mailboxes/<mailboxId>/messages/<messageId>"     # one mail with its text
 ```
@@ -503,7 +521,7 @@ At the end tell the person: the address, what was paid, when it renews and for h
 
 - `label` — The name, checked exactly as sent
 - `domain` — A domain from GET /api/v1/addresses/limits. Left out: the first one your plan may use. _(on `GET /api/v1/addresses/availability`, `GET /api/v1/addresses/suggest`)_
-- `idempotency-key` — Makes the create safe to repeat. 1 to 128 printable characters, for example a UUID; a new key for each new address. The same key with the same body answers 200 with the address as it is now; with a different body 422 IDEMPOTENCY_KEY_REUSED; after the address was deleted 410 ADDRESS_DELETED.
+- `idempotency-key` — Makes the create safe to repeat. 1 to 128 printable characters, for example a UUID; a new key for each new address. The same key with the same body answers 200 with the address as it is now; with a different body 422 IDEMPOTENCY_KEY_REUSED; after the address was deleted 410 ADDRESS_DELETED (a token limited to realms gets 422 for every address it cannot read there).
 - `computer_id` — Only addresses on this computer
 - `project_id` — Only addresses in this project
 - `domain` — Only addresses under this domain _(on `GET /api/v1/addresses`)_
@@ -2076,13 +2094,14 @@ At the end tell the person: the address, what was paid, when it renews and for h
 - `filename` — The attachment's file name, as recipients will see it (at most 255 characters; recipients see at most the first 200).
 - `content_type` — The attachment's media type, e.g. `application/pdf` (at most 127 characters; one of 100 characters or more is sent as `application/octet-stream`). Default `application/octet-stream`.
 
-### `meta` (6) — API metadata and signing keys
+### `meta` (7) — API metadata and signing keys
 
 | Method | Summary | Params |
 |--------|---------|--------|
 | `GET /api/v1/meta/public-key` | Get Hoody API Signing Public Key |  |
 | `GET /api/v1/hub/config` | Get the Hub Configuration |  |
 | `GET /api/v1/status` | Get the API Status |  |
+| `GET /api/v1/public/free-plan-countries` | Get the countries with a Free plan |  |
 | `GET /api/v1/meta/social-stats` | Get Hoody Social Counters |  |
 | `GET /api/v1/meta/config` | Get Hoody Public Configuration |  |
 | `GET /api/v1/meta/config/{key}` | Get One Public Configuration Value |  |
@@ -2316,8 +2335,8 @@ At the end tell the person: the address, what was paid, when it renews and for h
 
 **Body shapes:**
 
-- `POST /api/v1/proxy/aliases` body — `{ computer_id*: string, alias: string | null | false, program*: string, port: int, index: int, target_path: string|null, allow_path_override: bool, expires_at: string|null, enabled: bool=true }`
-  - _(9 fields carry longer docs — see the spec shipped as `hoody-sdk/openapi.json` for full field semantics)_
+- `POST /api/v1/proxy/aliases` body — `{ computer_id*: string, alias: string | null | false, program*: string, port: int, index: int, target_path: string|null, allow_path_override: bool, expires_at: string|null, enabled: bool=true, file_path: string|null, file_id: string|null }`
+  - _(11 fields carry longer docs — see the spec shipped as `hoody-sdk/openapi.json` for full field semantics)_
 - `PATCH /api/v1/proxy/aliases/{id}/state` body — `{ enabled*: bool }`
   - `enabled` — Set to true to enable, false to disable
 - `PATCH /api/v1/proxy/aliases/{id}` body — `{ alias: string, program: string, port: int, index: int, target_path: string|null, allow_path_override: bool, expires_at: string | number | null, enabled: bool }`
@@ -2442,7 +2461,7 @@ At the end tell the person: the address, what was paid, when it renews and for h
 - `POST /api/v1/rentals/{id}/extend` body — `{ expected_rental_end*: string, additional_days*: int, max_charge_cents: int }`
   - `expected_rental_end` — The rental's CURRENT rental_end, exactly as the API returned it. The extension is applied only if it still matches, so a retried request (a lost response, a double click) is refused with 409 EXTENSION_ALREADY_APPLIED instead of charging and extending a second time. …
   - `additional_days` — Additional days, 1 to 3650; the duration must be priced by the rental's frozen renewal tiers or the server's current pricing.
-  - `max_charge_cents` — … The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount: renewals cost the list price, never the sale price, and when no price was paid for the rental. …
+  - `max_charge_cents` — … The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount, which does not apply to renewals, and when no price was paid for the rental. …
 - `PATCH /api/v1/servers/{id}/display-name` body — `{ display_name*: string, expected_version*: string }`
   - `display_name` — A server label of 1–48 Unicode code points.
 - `POST /api/v1/servers/{id}/rent` body — `{ pool_id: string, rental_days*: int, max_charge_cents: int }`

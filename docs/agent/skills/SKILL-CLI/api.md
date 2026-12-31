@@ -1,4 +1,4 @@
-> _**CLI skill · `api` namespace** · ~41,836 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `api` namespace** · ~42,695 tokens · hoody-sdk v1.0.11_
 
 # `api` — Platform control plane: identity, projects, computers, billing, vault
 
@@ -42,7 +42,7 @@ The jobs below are complete: open Quirks or the Reference only for something tha
 
 1. `hoody servers list` — take the row's `server_id`, not its `id` (on a rented server that is the rental). The free server's row has `is_free_tier: true`. A paid subserver is not in these rows (only the table drawn on a terminal adds it): take the `server_id` of its `active` row in `hoody servers subscriptions list`.
 2. `hoody projects create --alias <name>` — there is no `name` field; 409 `DUPLICATE_ALIAS`: one of your projects has that name.
-3. `hoody computers create --project <projectId> --server-id <serverId> --name <name>` — `name` is optional. Another image than the default: `--computer-image` with a name from `hoody images list`.
+3. `hoody computers create --project <projectId> --server-id <serverId> --name <name>` — `name` is optional. Another image: `--computer-image` with a name from `hoody images list`.
 4. `hoody computers get <computerId>` until `status` is `running`; `hoody computers start <computerId>` if it is stopped. **`failed` never becomes `running`:** stop waiting and read `failure_reason`. Delete this failed computer (`hoody computers delete <computerId> -y`) after the person's yes, then create it again. A delete that answers 409 `COMPUTER_OPERATION_IN_PROGRESS` or 503 `COMPUTER_DELETE_NO_ANSWER` deleted nothing: repeat it after `Retry-After`.
 
 - 503 `PROJECT_ACCESS_RULES_NOT_IN_PLACE`: nothing was created, because the project's access rules were not in place on the server yet. Send the same request again after `Retry-After`; never remove the rules to get through. If the message says that the rules cannot be read, they must be set again first: tell the person. 503 `SERVER_NETWORK_LIMITS_PENDING`: the new computer stays as `failed`; create it again after `Retry-After`.
@@ -54,11 +54,11 @@ The jobs below are complete: open Quirks or the Reference only for something tha
 
 **Without access rules, anyone who has an address of a computer can open it, without signing in.** A web server on port 3000 already has one: `https://<projectId>-<computerId>-http-3000.<server>.computers.hoody.com`. Treat it as a secret: whoever has its ids can open the terminal and the files the same way. An alias or a domain hides the ids, but others can guess it; it is not an access rule, and the long address keeps working.
 
-- "Put it online": workflow 15. Any other share, and every change of the rules below, needs a yes of its own (`SKILL-CLI.md § Proxy URLs`, "How to gate"), any restriction first. Tell them who can open it: everybody, or who has the password.
+- "Put it online": workflow 15. Any other share, and every change of the rules below, needs a yes of its own (`SKILL-CLI.md § Proxy URLs`, "How to gate"), any restriction first. YOLO mode, trust grants and a yes to building the site are not that yes. Tell them who can open it: everybody, or who has the password.
 - An address is public: never put a key or a password into an alias name or a target path. A key for an app is not an alias; a key for a Bot is workflow 10.
 - An alias to `terminal`, `files`, `agent`, `display`, `desktop` or `code` hands out the whole computer: never without a password.
 
-**Who can open it now?** `hoody -c <computerId> computers proxy permissions effective get -o json` gives the rules of the computer and its project together, without passwords or keys (`hoody computers proxy permissions get` shows the stored ones). `default` `allow` without groups: everybody who has an address. Its aliases: `hoody computers get <computerId> --include-proxy-domains`, in `proxy_domains`, each with its `url`; only the owner gets that list, and the built-in kit URLs are not in it. The rules hold at every address for people in the project too (workflow 3): their account opens none. Not covered by these rules: Bot URLs (`hoody boturls list`) and an SSH key set on the computer. If you cannot read the rules, say openly that you do not know who can open it.
+**Who can open it now?** `hoody -c <computerId> computers proxy permissions effective get -o json` gives the rules of the computer and its project together, without passwords or keys (`hoody computers proxy permissions get` shows the stored ones). `default` `allow` without groups: everybody who has an address. `computer_rules` and `project_rules` say whether these rules count already: at `on_the_way` or `not_in_force` older ones can still let people in, so don't call it closed yet. Its aliases: `hoody computers get <computerId> --include-proxy-domains`, in `proxy_domains`, each with its `url`; only the owner gets that list, and the built-in kit URLs are not in it. The rules hold at every address for people in the project too (workflow 3): their account opens none. Not covered by these rules: Bot URLs (`hoody boturls list`) and an SSH key set on the computer. If you cannot read the rules, say openly that you do not know who can open it.
 
 **a) Not for everybody? First the password, then the address.** Read the rules as above: `file_version` is the `N` below, and each write raises it by one. If they already have a group of your name or a rule for your port, take another group name or ask: a `set` replaces what is there. **It closes every other `http` port of the computer too**, also public sites and webhooks: the first point below the example keeps those open.
 
@@ -69,7 +69,7 @@ hoody -c <computerId> computers proxy groups permissions set site-3000 http --ac
 ```
 
 - **Now every `http` port of the computer asks for this password, and only 3000 opens with it.** If other sites must stay open to everybody, add an IP group `0.0.0.0/0` whose `http` list names their ports: `hoody -c <computerId> computers proxy groups ip set open-sites --range 0.0.0.0/0 --if-match file:v<N>`, then `hoody -c <computerId> computers proxy groups permissions set open-sites http --access '[8080]' --if-match file:v<N+1>`. This opens exactly those ports to everybody, also where the default is `deny`: there, name only ports the person wants public.
-- A server that speaks TLS itself stands under `https` instead of `http`. Terminal, files, agent and every other program stay as open as before.
+- A server that speaks TLS itself stands under `https`, not `http`. Terminal, files, agent and every other program stay as open as before.
 - To close everything no group opens, set the default to `deny`: `hoody -c <computerId> computers proxy default set --default deny --if-match file:v<N>`. Ask first: it shuts out the owner and your own calls to the computer too, and visitors with an IPv6 address, because IP groups know IPv4 only. Back: the same call with `allow`, or `inherit` if the project's default applied before.
 - **The computer's rules off for now, and back later.** Ask first: until they are back, everybody who has an address can open the terminal and the files too, unless the project has rules of its own, which then apply. Save them before you remove them; the saved rules hold credentials, so keep them private. (`computers proxy disable` does the opposite: it closes every address.)
 
@@ -77,7 +77,8 @@ hoody -c <computerId> computers proxy groups permissions set site-3000 http --ac
 F="rules-<computerId>.json"   # exists already? It may be the only copy: nothing is overwritten or deleted then
 (umask 077; set -C; hoody -c <computerId> computers proxy permissions get -o json > "$F") && N=$(jq -er .file_version "$F") &&
 hoody -c <computerId> computers proxy permissions delete --if-match "file:v$N" -y
-# back, with N+1. 412: somebody changed the rules since; do not overwrite them, ask the person
+# Failed? A file it left empty can go, then start again. Did the delete fail, the rules are still there: do not run "back"
+# back, only after a delete that worked, with N+1. 412: somebody changed the rules since; do not overwrite them, ask the person
 # Add --enable-proxy or --no-enable-proxy only if the file has enable_proxy
 F="rules-<computerId>.json"; N=$(jq -er .file_version "$F") &&
 hoody -c <computerId> computers proxy permissions set --project <projectId> --groups "$(jq -c .groups "$F")" --permissions "$(jq -c .permissions "$F")" --hooks "$(jq -c '.hooks // {}' "$F")" --default "$(jq -r .default "$F")" --if-match "file:v$((N+1))"
@@ -86,9 +87,9 @@ hoody -c <computerId> computers proxy permissions set --project <projectId> --gr
 After the delete read the effective rules once: `enable_proxy` `false` means that every link is off now: the project is switched off, or its rules have not reached the server yet. Then put the computer's rules back.
 
 - 428: the version (`If-Match`) is missing. 412: malformed, or the rules changed: read them again, then retry (not for "back" above).
-- A change usually counts within 20 seconds, but that is no promise. Until then the old rules apply, and for a moment every address can answer 403. Check from outside before you give the address away.
+- A change usually counts within 20 seconds, but the old rules can apply for up to 90 seconds after the write, and for a moment every address can answer 403. While `computer_rules` or `project_rules` of the effective rules says `on_the_way`, wait once until `on_the_way_until` (`null` there: read again after 5 seconds). At `not_in_force` waiting alone may not help. Check from outside before you give the address away.
 - Other groups: `hoody computers proxy groups token set`, `hoody computers proxy groups jwt set`. The rules of the whole project are under `hoody projects proxy permissions *` and `hoody projects proxy groups *`; where computer and project set the same thing, the computer's wins.
-- In a Hoody Agent session the tools `hoody_proxy_permissions_get` and `hoody_proxy_permissions_set` do the same; the second, once a person approves, also makes a new password and shows it once: `site_password: {"port": 3000, "on": true}` for one website, a group `{"type": "password", "generate": true}` for anything else. Token and JWT groups the person adds in the Hub (the computer, then Access).
+- In a Hoody Agent session the tools `hoody_proxy_permissions_get` and `hoody_proxy_permissions_set` do the same; the second, once a person approves, also makes a new password and shows it once: `site_password: {"port": 3000, "on": true}` for one website, a group `{"type": "password", "generate": true}` for anything else. They refuse token and JWT groups. For a token the person adds a key link in the Hub: the computer, then **Access**, **People or keys I pick**, **Add a key link**. The Hub cannot make a JWT group: that takes the call above, outside the Agent session.
 
 **One site for some addresses only** (here port 3000), the rest as it is: leave the default at `allow` and set two IP groups. `office` holds their addresses and opens 3000; `everyone` (`0.0.0.0/0`) lists every OTHER `http` port that must stay open (what listens now: `hoody -c <computerId> terminal system ports list`). `office` alone restricts nobody. Stop and ask if the default is `deny` (these groups would then OPEN the ports they list), if there is a password group, or if a group of one of these names exists. IP groups match IPv4 only: a caller with an IPv6 address still gets in.
 
@@ -107,10 +108,9 @@ hoody proxy aliases create --computer-id <computerId> --program http --port 3000
 
 - 409 `ALIAS_IN_USE`: take another name. Never take over, change or delete the alias that has it. `Alias limit reached`: the server's limit; ask before you delete one.
 - An alias to `exec` or `curl` serves only its target path. `--allow-path-override` opens every path of that program: only when the person asked for it.
+- A domain registered elsewhere, such as `api.example.com`: create an alias as above. At their DNS provider they add a CNAME `api` that points to the hostname in the alias's `url` (no `https://`, no path; at Cloudflare with "DNS only"). Then open the new address once: HTTPS is set up by itself.
 - A domain the person has at Hoody: `hoody domains point <domain> --computer-id <computerId> --port 3000 -y` is all it takes: `www.<domain>` shows the app, and `<domain>` redirects there where that is offered. It can take a few minutes; the first HTTPS visit can answer 503 until the certificate is made. Status `waiting_dns`: the domain uses other nameservers, so the person creates the `manual_records` there. `DOMAIN_POINT_CONFLICT` lists DNS records in the way: after the person's yes to deleting them, send it again with their `data.record_ids` in `--replace-record-ids <id,id>`. Off: `hoody domains unpoint <domain> -y`; with other nameservers the person then deletes the `www` CNAME there too.
-- Off again: the id from `hoody proxy aliases list`, then `hoody proxy aliases disable <aliasId>` (back: `hoody proxy aliases enable <aliasId>`). Normally it is closed within seconds; when `message` in the answer says that the server has not confirmed the change yet, the address still opens: check from outside. **The long address stays open in any case**: to close the app itself, set a password (a) or stop it. Every address of the computer at once: `SKILL-CLI.md`, "How to gate", "Switching the proxy off": note the computer's own setting first, that is what you go back to.
-
-**After switching an alias off, always check from outside:** the command reports success also while the address still opens.
+- Off again: the id from `hoody proxy aliases list`, then `hoody proxy aliases disable <aliasId>` (back: `hoody proxy aliases enable <aliasId>`). Normally it is closed within seconds, but success is reported also while the address still opens: always check from outside. **The long address stays open in any case**: to close the app itself, set a password (a) or stop it. Every address of the computer at once: `SKILL-CLI.md`, "How to gate", "Switching the proxy off": note the computer's own setting first, that is what you go back to.
 
 ### 3. Let a second person work here, and take it back
 
@@ -118,51 +118,51 @@ With their own Hoody account. It takes effect at once, without an invitation, an
 
 - Add: `hoody projects permissions add --project <projectId> --username <name> --permission-level read`. Levels: `read` (view), `edit` (also change, start, stop, restore, and let others in up to `edit`), `delete` (also destroy, and change who can open the addresses). Give the lowest that does the job. **A level limits only what they do with the account's calls:** also with `read` they see each computer's address, and without access rules that opens its terminal and files with every right. Access rules (workflow 2) hold for them too, and only `delete` lets them change the rules. For "only look", first close terminal, files and the other programs with such rules (`deny` closes all), or tell the person so before you add anyone. **Mailboxes shared with the project are open to them too:** every level reads all mail there, sign-in codes included; `edit` and `delete` also send from them. Look at `project_id` in `hoody mail mailboxes list -o json` first, and tell the person. A live picture that nobody can click in does not exist (a `display` address is never read-only): if a look is enough, send a screenshot (`display`, workflow 2).
 - Change the level: `hoody projects permissions update <permissionId> --project <projectId> --permission-level <level>`.
-- Take it back: `hoody projects permissions list --project <projectId>`, then `hoody projects permissions remove <permissionId> --project <projectId> -y` with the id of that person's row. Addresses they already know stay open to them: close those with a password (workflow 2). **That is not all:** open terminals and shared folders can stay open until a restart of the computer: say so and ask before it. Name what they, or a lost device, could read (keys and passwords to replace) and look for what they set up: SSH keys, programs, users, schedules, keys made with their key. Each of these has to go too.
+- Take it back: `hoody projects permissions list --project <projectId>`, then `hoody projects permissions remove <permissionId> --project <projectId> -y` with the id of that person's row. That needs `edit`; with one's own row anybody can leave, also with `read` (not the owner). Addresses they already know stay open to them: close those with a password (workflow 2). **That is not all:** open terminals and shared folders can stay open until a restart of the computer: say so and ask before it. Name what they, or a lost device, could read (keys and passwords to replace) and look for what they set up: SSH keys, programs, users, schedules, keys made with their key. Each of these has to go too.
 - A 403 on adding, changing or removing a person, or on a rule of the whole project: these need the base API host and a credential that is not limited to realms (the list works on a realm host too, but a token limited to realms gets 403 there as well).
 
 Without an account, through the terminal: this hands over the whole computer, a terminal can do anything in it. Make a password group of its own as in workflow 2 (in a website's group, its users would get the terminal too), with the program `terminal` and access `true`: `hoody -c <computerId> computers proxy groups permissions set helper terminal --access true --if-match file:v<N>`. The terminal then asks everybody for the user name and the password. Its address goes into a file for the person, never into the chat; they pass it on. To take it back, set a new password on that group; do not delete the group: with the default `allow` the terminal is then open to everyone who has its address. They know the computer's ids now: with the default `allow`, files, agent and the rest stay open to them (only `deny` closes those), and what they started inside keeps running.
 
 ### 4. Stop, delete, snapshot, restore, copy, env, KVM
 
-Give `-c <computerId>` every time: left out, the command acts on `$HOODY_COMPUTER_ID` or the saved default.
+Give `-c <computerId>` every time: left out, the command acts on `$HOODY_COMPUTER`, else `$HOODY_COMPUTER_ID`, else the saved default.
 
 Before you change or delete a copy, prove that it is the copy. "Wrong computer": stop, list what you changed there, and undo it only when the person says so.
 
 **"Copy it" never deletes the original.** "Move it": when the copy runs, open every public name you moved (step 6) and see the copy there. Only then ask about the original, as in step 5.
 
-1. **Before anything risky (an upgrade, a big change) take a snapshot**: `hoody -c <computerId> snapshots create --alias before-update -o json`. The other calls take this `name` (`snapshot.name` in the answer), not the alias: tell it to the person. All of them: `hoody -c <computerId> snapshots list`. 400 `COMPUTER_SNAPSHOT_LIMIT` (by default 2 on a free server) is no reason to delete one on your own: ask which.
-2. Go back to it: `hoody -c <computerId> snapshots restore <name> --request-id <new-uuid> -y`. **It replaces the whole disk: every file and change made since that snapshot is lost.** First show the snapshots with their dates and let the person choose if there are several. Say what came since then, above all work that is nowhere else, such as commits that aren't on GitHub, and wait for the yes. Take a snapshot of the present state before it. After a lost answer repeat it with the same request id within 24 hours; later, or without one, each call rolls back again. 409 `SNAPSHOT_RESTORE_OUTCOME_UNKNOWN`: look at the computer first, its `last_restore_request_id` is your id if the restore was recorded. 409 `COMPUTER_SHARES_FOLDERS`: the computer shares a folder, and what others wrote there would be lost; `data.ways` lists what you can do.
+1. **Before anything risky (an upgrade, a big change) take a snapshot**: `hoody -c <computerId> snapshots create --alias before-update -o json`. The other calls take this `name` (`snapshot.name` in the answer), not the alias: tell it to the person. All of them: `hoody -c <computerId> snapshots list`. 400 `COMPUTER_SNAPSHOT_LIMIT` is no reason to delete one on your own: ask which.
+2. Go back to it: `hoody -c <computerId> snapshots restore <name> --expected-created-at <created_at> --request-id <new-uuid> -y`, with the `created_at` from the list: 412 `SNAPSHOT_REPLACED` means that the name now belongs to another snapshot, and nothing was done. **It replaces the whole disk: every file and change made since that snapshot is lost.** First show the snapshots with their dates and let the person choose if there are several. Say what came since then, above all work that is nowhere else, such as commits that aren't on GitHub, and wait for the yes. Take a snapshot of the present state before it. After a lost answer repeat it with the same request id within 24 hours; later, or without one, each call rolls back again. 409 `SNAPSHOT_RESTORE_OUTCOME_UNKNOWN`: look at the computer first, its `last_restore_request_id` is your id if the restore was recorded. 409 `COMPUTER_SHARES_FOLDERS`: the computer shares a folder, and what others wrote there would be lost; `data.ways` lists what you can do.
 3. Only look into it: open it as a new computer with `hoody computers copy <computerId> --target-project <projectId> --source-snapshot <name>`.
 4. Delete a snapshot, gone for good: `hoody -c <computerId> snapshots delete <name> -y`.
-5. Delete a computer: `hoody computers delete <computerId> -y`. **Its data, its snapshots and the folders it shares are gone for good**, so a snapshot does not save the files: copy the computer or download them first. **Its public names stop too:** its aliases are deleted, and domains, hoody.link addresses and Bot URLs that lead to it lead nowhere. First find every computer of exactly that name, in all projects; several: ask which. Look whether it can go at all: 403 `COMPUTER_IS_DEFAULT` (another one must be the default first), 409 `LAST_COMPUTER_ON_FREE_SERVER` (the free server keeps one). Show what is on it (programs, data with its size, work that is nowhere else), which addresses end and what stays, wait for the yes, delete it by its id, and check that it is gone. A project with computers is refused (422 `PROJECT_HAS_COMPUTERS`) unless you tell it to delete them all.
+5. Delete a computer: `hoody computers delete <computerId> -y`. **Its data, its snapshots and the folders it shares are gone for good**, so a snapshot saves nothing: copy the computer or download the files first. **Its public names stop too:** its aliases are deleted, and domains, hoody.link addresses and Bot URLs that lead to it lead nowhere. First find every computer of exactly that name, in all projects; several: ask which. Look whether it can go at all: 403 `COMPUTER_IS_DEFAULT` (another one must be the default first), 409 `LAST_COMPUTER_ON_FREE_SERVER` (the free server keeps one). Show what is on it (programs, data with its size, work that is nowhere else), which addresses end and what stays, wait for the yes, delete it by its id, and check that it is gone. A project with computers is refused (422 `PROJECT_HAS_COMPUTERS`) unless you tell it to delete them all.
 6. Copy: `hoody computers copy <computerId> --target-project <projectId> [--name <name>]`. It starts by itself and takes over the access rules (a copy of a snapshot too); firewall and network rules only if you ask for them.
-   - **The copy has the whole disk, with every job on it:** schedules (`cron`, Hoody Exec) and programs that start with the computer then run on BOTH, so mails, orders and calls happen twice. Tell the person before you copy, and when the copy runs, switch off there, or on the original, what should run only once. A later "bring the copy up to date" does not exist: `hoody computers sync` is always refused (409 `COMPUTER_SYNC_UNAVAILABLE`), copy again instead.
+   - **The copy has the whole disk, with every job on it:** schedules (`cron`, Hoody Exec) and programs that start with the computer then run on BOTH, so mails, orders and calls happen twice. Tell the person before you copy, and when the copy runs, switch off there, or on the original, what should run only once. A copy cannot be brought up to date (`hoody computers sync`: always 409 `COMPUTER_SYNC_UNAVAILABLE`): copy again.
    - Do not call a copy protected before you read `proxy_permissions_copy` in the answer. `result` `copied`: it has the source's rules. `project`: the project's rules apply, as to the source. `nothing_to_copy` or `off`: it follows its project; without project rules anyone who has its address can open it. `closed`: its links are switched off; `message` names the reason and the next step. Settle who may open it before you switch them on.
-   - Leave the rules out (`--no-copy-proxy-permissions`) only when the person asked for a copy without them.
+   - Leave the rules out (`--no-copy-proxy-permissions`) only when the person asked for that.
    - **The copy gets no public name of the original.** To move a computer, first list what leads to the original, then settle each one with the person, before the delete: `hoody proxy aliases list --computer-id <old>` (make them anew on the copy), `hoody domains list` (`hoody domains point`), `hoody addresses list` (`hoody addresses attach <id> --computer-id <new>`), `hoody boturls list` (`hoody boturls repoint`). An alias name is free only after its old one is deleted.
    - The answer comes before the copy is finished: read the NEW computer (the `id` in the answer) until its `status` is `running`; a protected copy can start one to two minutes later. `failed`: ask before you delete the failed copy, then copy again. 503 `COPY_ACCESS_RULES_NOT_IN_PLACE`: nothing was created; send it again after `Retry-After`. 500 `COMPUTER_COPY_CLEANUP_FAILED`: a computer with the status `failed` is left (`data.computer_id`): the same. Any other 500, or no answer: the copy may have started, so look in the target project before you copy again.
 7. Stop: `hoody computers stop <computerId> --timeout 60` gives it 60 s to shut down cleanly, then forces it. At once, without a clean shutdown: `hoody computers stop <computerId> --force`. Also `hoody computers start`, `hoody computers restart`, `hoody computers pause`, `hoody computers resume`. 429 `COMPUTER_START_COOLDOWN`: wait `Retry-After` seconds before one more try, never loop. 409 `COMPUTER_OPERATION_IN_PROGRESS`: nothing was done; retry when the other operation is over.
-8. Environment: `hoody -c <computerId> computers env list`, `hoody -c <computerId> computers env set <KEY> --value <value>`, `hoody -c <computerId> computers env update --env KEY=VALUE` (repeatable), `hoody -c <computerId> computers env delete <KEY> -y`. The other variables keep their values; an old value is not kept. A new terminal and the next run of an Exec script see the change; what runs already keeps the old values. A program of the `daemon` does not get these variables, also not when it is started again: put the value into the program's own environment (page `daemon`, "Command and environment").
+8. Environment: `hoody -c <computerId> computers env list`, `hoody -c <computerId> computers env set <KEY> --value <value>`, `hoody -c <computerId> computers env update --env KEY=VALUE` (repeatable), `hoody -c <computerId> computers env delete <KEY> -y`. The list shows the values in clear text, keys and passwords too: pass on only the names. Values that are all `null` with `values_redacted: true` are hidden from this token, not empty. The other variables keep their values; an old value is not kept. A new terminal and the next run of an Exec script see the change; what runs already keeps the old values. A program of the `daemon` never gets these variables: put the value into its own environment (page `daemon`, "Command and environment").
 9. KVM (full VMs inside the computer): `hoody -c <computerId> computers kvm enable`, `hoody -c <computerId> computers kvm disable`, on a stopped computer (else 409 `OPERATION_STATE_CONFLICT`) of a dedicated (bare-metal) server; elsewhere 403. Also at creation: `--kvm`.
 
 ### 5. More memory, what Hoody costs, removing the account
 
 - **Prices**, never from memory: `hoody servers plans list` (paid subservers), `hoody servers marketplace list` (whole servers), and `https://hoody.com/pricing/`.
-- **A computer has no memory setting**: it uses what its server has. How much it uses now: `hoody computers stats <computerId>`. **Disk full?** The same answer has `disk.root.usage` in bytes (`total` 0: no limit of its own, it shares its server's disk); in the computer, `df -h /` and `du -xh -d 2 /home | sort -h | tail` show what fills it. Show the person the biggest with size and age, and delete after their yes. On a free or a rented server, more memory means another server: buy a paid subserver (workflow 6) or rent a bigger server (workflow 7), make a new computer there and move the files. A copy only reaches a server on the same physical machine.
-- **A paid subserver can be upgraded** to a plan where no resource is smaller. Quote, tell the person `charge_cents` (due now: the difference for the rest of the paid period) and `renewal_charge_cents` (the next renewal), and go on only after their yes. The subserver and all its computers stop and start again:
+- **A computer has no memory setting**: it uses what its server has. How much it uses now: `hoody computers stats <computerId>`. Its `hoody_programs.update_ready` `true` means that a restart brings newer Hoody programs (`null`: not known). **Disk full?** The same answer has `disk.root.usage` in bytes (`total` 0: no limit of its own, it shares its server's disk); in the computer, `df -h /` and `du -xh -d 2 /home | sort -h | tail` show what fills it. Show the person the biggest with size and age, and delete after their yes. On a free or a rented server, more memory means another server: buy a paid subserver (workflow 6) or rent a bigger server (workflow 7), make a new computer there and move the files. A copy only reaches a server on the same physical machine.
+- **A paid subserver can be upgraded** to a plan where no resource is smaller. Quote, tell the person `charge_cents` (due now: the difference for the rest of the paid period) and `renewal_charge_cents` (the next renewal). Then get the yes, on the card or in the chat (workflow 7). The subserver and all its computers stop and start again:
 
 ```bash
 hoody servers subscriptions list -o json
 hoody servers plans list
 hoody servers subscriptions quote <subscriptionId> --action upgrade --plan-id <planId>
-# only after the person's yes to that charge:
+# after the yes above:
 hoody servers subscriptions upgrade <subscriptionId> --plan-id <planId> --idempotency-key <new-key> --max-charge-cents <charge_cents> -y
 hoody servers jobs get <operationId>
 ```
 
   It is done when the operation's `result` is `succeeded`; on `failed` or `superseded` stop and tell the person. A lost answer: send the same request again with the SAME key. 409 `PLAN_CHANGE_NOT_UPGRADE`: `data.lower_fields` is smaller on that plan. `NO_PAID_CAPACITY`: its machine has no room, nothing charged. `SUBSCRIPTION_PERIOD_ENDED`: renew first. The region never changes.
-- **Removing the account**: only Hoody support does it. If the person wants you to ask for it: `hoody support create --category account --subject "Delete my account" --body "…"`.
+- **Removing the account**: only Hoody support does it. If the person wants it: `hoody support create --category account --subject "Delete my account" --body "…"`.
 - 403 `REALM_TOKEN_ACCOUNT_MONEY` (`restricted_login_unsupported` in the Hoody Agent's own tools): this sign-in is limited to realms and cannot see the account's money: the owner has to do it.
 
 ### 6. Buy a paid subserver in a chosen region
@@ -170,35 +170,41 @@ hoody servers jobs get <operationId>
 1. `hoody servers plans list` — the plans on sale, with `price_cents_per_month`; each `id` is a plan version
 2. `hoody servers plans regions list <planId>` — each with `region` (the code), `country`, `city` and `available` (the plan can be bought there now). Ask the person which one: a subserver never changes region.
 3. `hoody servers plans quote <planId> --region <code>` — read `available` and `charge_cents`; its `region` is where the subserver would go (an object: the code is `region.region`). A longer billing term: `--term-months`, the same on the purchase.
-4. Tell the person the price, that it renews by itself, and that a cancel gives no refund. After their yes: `hoody servers subscriptions buy --plan-id <planId> --region <code> --idempotency-key <new-key> --max-charge-cents <charge_cents> -y`. It charges the first term (one month unless you chose a longer one) at once, answers 202 with an `operation`, and renews from the wallet by itself.
+4. Tell the person the price, that it renews by itself, and that a cancel gives no refund. Then get the yes, on the card or in the chat (workflow 7), and send: `hoody servers subscriptions buy --plan-id <planId> --region <code> --idempotency-key <new-key> --max-charge-cents <charge_cents> -y`. It charges the first term (one month unless you chose a longer one) at once, answers 202 with an `operation`, and renews from the wallet by itself.
 5. `hoody servers jobs get <operationId>` — poll until `result` is set; only `succeeded` is a purchase (stop and tell the user on `failed` or `superseded`)
 6. `hoody servers subscriptions list` — wait for `state` `active`; then its `server_id` is the server to create computers on (it can be set earlier, while `provisioning`, and is null again after a failed delivery)
 
 - Leave `region` out and Hoody picks one that has room. With `region`, the subserver is placed there or the purchase is refused with 409 `NO_PAID_CAPACITY_IN_REGION` and nothing is charged. After such a refusal use a new key, but never after 409 `IDEMPOTENCY_INTENT_MISMATCH`: send the first request again, unchanged and under its own key.
 - After a lost answer send the same request with the SAME key, from the same host: a new key buys again.
-- Stop paying: `hoody servers subscriptions cancel <subscriptionId> -y`, only when the person asked for it. It runs to the end of the paid period, without a refund. It then runs one more day, also when the wallet cannot pay a renewal. After that day it is put on hold and later deleted for good with its computers; while it is on hold, `hoody servers subscriptions pay <subscriptionId> --idempotency-key <new-key> --max-charge-cents <cents> -y` brings it back and charges a term: quote it first with the action `pay`, and get the person's yes.
+- Stop paying: `hoody servers subscriptions cancel <subscriptionId> -y`, only when the person asked for it. It runs to the end of the paid period, without a refund. It then runs one more day, also when the wallet cannot pay a renewal. After that day it is put on hold and later deleted for good with its computers. That can be at the moment it stops: `delete_at` of `hoody servers subscriptions get <subscriptionId>` names the day once the period is over, so never promise time after the stop. Until then `hoody servers subscriptions pay <subscriptionId> --idempotency-key <new-key> --max-charge-cents <cents> -y` brings it back and charges a term: quote it first with the action `pay`, say what it costs, and get the yes, on the card or in the chat (workflow 7).
 
 ### 7. Wallet, rent and extend a server, domain names and DNS
 
-How much money is left: `hoody wallet balances get` (`general_balance`, and `referral_credit` apart from it; `ai_remaining` is AI credit).
+Money left: `hoody wallet balances get` (`general_balance`, and `referral_credit` apart from it; `ai_remaining` is AI credit).
 
-**Before you buy, rent, extend or upgrade anything,** say what they get, the price now, the price and day of each renewal, whether the wallet covers it, and what can't be undone. Wait for the yes, and pay no more than that. No answer came? Look whether it went through before you try again. "What does it cost?" buys nothing.
+**Before you buy, rent, extend or upgrade anything,** say what they get, the price now, the price and day of each renewal, whether the wallet covers it, and what can't be undone. Pay no more than that. No answer came? Look whether it went through before you try again. "What does it cost?" buys nothing.
 
-Renting, extending and reserving charge at once. They take Referral credit first, then the general balance.
+**In the Hoody Agent's chat** send the order: it shows a card, and nothing is paid before the person allows it there, so don't ask for a yes in the chat as well.
+
+Only an order sent as a command of its own in the chat shows the card. From a program, a script file or a scheduled job none appears: ask for the yes in the chat first.
+
+**Any other AI, or not sure:** no card appears, the money is taken at once. Ask in the chat, and send the order only when the person has said yes.
+
+Renting, extending and reserving charge at once, Referral credit first, then the general balance.
 
 1. Add funds: `hoody wallet payments card checkout create --amount 25.00 -y` or `hoody wallet payments crypto invoices create --amount 25.00 -y` — the person pays at the `checkout_url` or `invoice_url`. Was it paid: `hoody wallet payments card intents get <intentId>` or `hoody wallet payments crypto intents get <intentId>`, with the `intent.id` of the answer: the money is in the wallet when `credited_at` is set. Until then start no second payment unless the status is `failed`, `expired` or `cancelled`.
 2. What was paid: `hoody wallet transactions list`, since a date with `--filter '{"created_at":{"gte":"<date>"}}'`; count only `completed` rows, and no top-ups
 3. `hoody servers marketplace list`
 4. `hoody servers rent <serverId> --rental-days <days> --max-charge-cents <total> -y` — the total is the server's `pricing.price_tiers[<days>].total_first_payment` in cents ("95.00" is 9500), with any one-time setup fee
 5. `hoody servers list` — the rental, also after a lost answer, before you try again
-6. Extend: read `rental_end` and the price (`renewal_pricing_frozen`: days to cents, it costs that or less; if it is null or missing, a ceiling of 1 cent gets 409 `CHARGE_EXCEEDS_MAX` with the price) with `hoody servers get <rentalId> -o json`, then `hoody servers extend <rentalId> --additional-days <days> --expected-rental-end <rental_end> --max-charge-cents <total> -y`. That date is the only guard against paying twice: read it once and send the same one on every try, also after adding funds. After a lost answer read the rental again: if `rental_end` has moved, it was applied; if not, retry with the original date (409 `EXTENSION_ALREADY_APPLIED`: already extended, by you or by auto-renew; nothing charged now). Never resend with the new `rental_end`: that charges again.
+6. Extend: read `rental_end` and the price (`renewal_pricing_frozen`: days to cents, it costs that or less; if it is null or missing, a ceiling of 1 cent gets 409 `CHARGE_EXCEEDS_MAX` with the price) with `hoody servers get <rentalId> -o json`, then `hoody servers extend <rentalId> --additional-days <days> --expected-rental-end <rental_end> --max-charge-cents <total> -y`. That date is the only guard against paying twice: read it once and send the same one on every try, also after adding funds. After a lost answer read the rental again: if `rental_end` has moved, it was applied; if not, retry with the original date (409 `EXTENSION_ALREADY_APPLIED`: already extended, by you or by auto-renew; nothing charged now). Never resend with the new `rental_end`: that charges again. A rental that ran out stops its computers after a day; a start then answers 409 `RENTAL_ON_HOLD` until it is extended. The extension starts those again that ran before: say so first.
 7. Reserve a server from an offer: `hoody servers offers list`, then `hoody servers offers reserve <offerId> --days <days> --max-charge-cents <total> --idempotency-key <new-key> -y`. After a lost answer send the same request again, unchanged and with the same key. 409 `IDEMPOTENCY_INTENT_MISMATCH` means that something in it is different: send the first request again as it was, also when the answer says "Use a new key". Take a new key only for another order; with a new key the same order is paid twice.
 8. On your own rented server: `hoody servers commands list <serverId>`, then `hoody servers commands run <serverId> --command-slug <slug>`
-9. Buy a domain name: all calls are in Example 1, "A website from A to Z". Renew one: read its expiry (`hoody domains get <domain>`), get the price with `hoody domains quote <domain> --action renew` (without the action it prices a purchase), then after the yes `hoody domains renew <domain> --expected-expires-at <expiry> --max-charge-cents <total_cents> --idempotency-key <new-key> --until-done -y`. All domain calls go to the base host; a realm host or a token limited to realms gets 403.
+9. Buy a domain name: all calls are in Example 1, "A website from A to Z". Say the price and name the agreement first. Renew one: read its expiry (`hoody domains get <domain>`), get the price with `hoody domains quote <domain> --action renew` (without the action it prices a purchase), say it, get the yes, on the card or in the chat (workflow 7), then `hoody domains renew <domain> --expected-expires-at <expiry> --max-charge-cents <total_cents> --idempotency-key <new-key> --until-done -y`. All domain calls go to the base host; a realm host or a token limited to realms gets 403.
 10. Add or change a DNS record, the others stay as they are: `hoody domains dns list <domain>`, then `hoody domains dns create <domain> --type TXT --name @ --value "<text>"` (`@` is the domain itself, else the part before it; the TXT text itself has no quotation marks). Usually live within a few minutes: `hoody domains dns status` says when. Change one by its id from the list, its other fields stay: `hoody domains dns update <domain> <recordId> --value "<new text>"`. `hoody domains dns set` replaces ALL records of the person: never for one record.
 
 - Always send the ceiling: an extension without it can charge at once. Any other paid call without it is refused with 409 `CHARGE_CONFIRMATION_REQUIRED` (`SETUP_FEE_CONFIRMATION_REQUIRED` with a setup fee), above it with 409 `CHARGE_EXCEEDS_MAX`; `total_cents` in the error's data is the price, and nothing is charged.
-- `hoody wallet credits transfer` is not part of renting: it moves money one way, minus a fee, from the general balance into AI credits, which leaves less for rentals. Only when the person asked for it and agreed to the fee, which you send along in `--expected-fee-bps` (else 409, with the fee in `data.current_fee_bps`).
+- Adding Hoody AI credits is not available yet; it is coming soon. `hoody wallet credits transfer` is unavailable.
 - With an auth token limited to realms, balances, transactions and invoices are refused with 403 `REALM_TOKEN_ACCOUNT_MONEY`. Rent directly (a shared server included) and handle `INSUFFICIENT_BALANCE`, whose `data` then carries no `available_cents`.
 
 ### 8. Sign in through the user's browser
@@ -211,7 +217,7 @@ Existing account: always browser sign-in first; if it fails, stalls or is refuse
 
 ### 9. Send mail, wait for a code, forward, auto-reply
 
-Email goes through Hoody Email before any third-party service.
+Use Hoody Email before any third-party service.
 
 **What goes out in the person's name** (a mail, an auto-reply, a form): If you wrote the message or chose the recipient, show both and wait for yes. If they supplied both and asked to send, send. A ticket or a pull request they asked for needs no second question.
 
@@ -233,7 +239,7 @@ Email goes through Hoody Email before any third-party service.
 Whoever holds a key can use the Bot, and the Bot acts on your computer: create the URL and hand out keys only when the person asked for it.
 
 1. `hoody -c <computerId> agent bots get --id <botId> -o json` — read the Bot's `realm`, `id` and `uid` (see `agent` Example 1)
-2. `hoody boturls label suggest` (optional: a free label, not reserved until you create with it). Every label ever used stays taken for ever.
+2. `hoody boturls label suggest` (optional: a free label, not reserved until you create with it).
 3. `hoody boturls create --computer-id <computerId> --bot-realm <realm> --bot-id <id> --bot-uid <uid> [--label <label>]` — no keys yet
 4. `hoody boturls get <id>` — poll until `propagation.state` is `applied` (callers see a change about 11 seconds later); poll again after each key you mint, rotate or revoke
 5. `hoody boturls keys create <id> --name <person>` — one named key per person; the secret is in this answer only. A login-session caller whose account has 2FA (with its API-key requirement on, the default) must send an unused `--otp-code <code>` here, on a key rotate, on a repoint and on a Bot URL update or key update that turns access on or widens it, else `400 OTP_REQUIRED`; a caller with an `hdy_` auth token needs none
@@ -245,11 +251,11 @@ Whoever holds a key can use the Bot, and the Bot acts on your computer: create t
    - URL and keys gone for good: `hoody boturls delete <id> -y`
 
 - 409 `BOT_URL_EXISTS`: that Bot has a URL already. Use it and add a key; do not repoint it for this.
-- A caller needs no Hoody login: it sends a key to the Bot URL (`BotUrlClient` in the SDK, `hoody boturls ask <url> "…"` in the CLI, or plain HTTPS). The `agent` namespace notes (Example 4) run this end to end, and the `## Bot URLs` appendix section is the caller-side reference.
+- A caller needs no Hoody login: it sends a key to the Bot URL (`BotUrlClient` in the SDK, `hoody boturls ask <url> "…"` in the CLI, or plain HTTPS). End to end: page `agent`, Example 4. For callers: the `## Bot URLs` appendix section.
 
 ### 11. Outgoing network, firewall, shared folders
 
-These change what the computer can reach and who can reach it: read the present state first (`hoody -c <computerId> network get`, `hoody -c <computerId> firewall rules list`), and change only what the person asked for. Give `-c <computerId>` every time here too.
+These change what the computer can reach and who can reach it: read the present state first (`hoody -c <computerId> network get`, `hoody -c <computerId> firewall rules list`), and change only what the person asked for.
 
 1. Send all outgoing traffic through a proxy: `hoody -c <computerId> network update --type socks5 --proxy-url socks5://<user>:<password>@<host>:1080` (`block` as the type cuts off all of it). It works at once, without a start. Switch it off: `hoody -c <computerId> network stop -y` (on again: `hoody -c <computerId> network start`); the computer then goes out directly, with the server's own address. One such change every 10 seconds, else 429 with `Retry-After`.
    - Is another route set already? Say so and wait.
@@ -269,10 +275,10 @@ These change what the computer can reach and who can reach it: read the present 
 1. `hoody auth tokens create --alias <name> --permission-template read_only --expires-at "$(date -u -d '+90 days' +%FT%TZ)"`. Templates: `read_only`, `dev_team`, `finance_team`, `external_customer`, `full_access`; what each may do: `hoody auth tokens templates list` (from a login session). Take the one with the least the job needs, or send single permissions instead (a template overrides them): what you do not name is refused. Only list and read computers, nothing else: `hoody auth tokens create --alias <name> --permissions-computers-read` with the same expiry. The list has each computer's address: without access rules, whoever holds such a token can open the computers. For one realm only, add `--realm-ids <realmId>` to this call: added later (step 3), the token is not limited until then. It then works only at `https://<realmId>.api.hoody.com`. **Without a template or permissions it gets full access, without an expiry it never ends.** The answer shows the token once: store it at once.
 2. `hoody auth tokens list`
 3. Realms: `hoody auth tokens realms add <id> <realmId>` / `hoody auth tokens realms remove <id> <realmId> -y`
-4. `hoody auth tokens copy <id>` — a copy with its own secret: same permissions, realms, IP whitelist and expiry
+4. `hoody auth tokens copy <id>` — a copy with its own secret: same permissions, realms and IP whitelist. From a login session it also keeps the expiry (an expired one is refused until you give `expires_at`); made with an auth token, the copy gets the latest expiry that token may give, which can be later than the original's: send `--expires-at`
 5. `hoody auth tokens delete <id> -y` — whatever uses that token stops working
 6. A lost or stolen device: sign out every other device with `hoody auth sessions revoke --others -y` (one only: `hoody auth sessions list`, then `hoody auth sessions revoke <sessionId> -y`). It ends no auth token: delete each one that was on the device (steps 2 and 5), the others keep working. Works only from a login session. If the password was saved there, a new password too: that ends every sign-in, this one as well, so say it first.
-7. A leaked token, from a login session: find it by `alias` or `prefix` (step 2; ask if several fit), copy it (step 4), then at once delete the old one (step 5). Put the new one wherever the old one was used.
+7. A leaked token, from a login session: find it by `alias` or `prefix` (step 2; ask if several fit), copy it (step 4), then at once delete the old one (step 5). Put the new one wherever the old one was.
 
 From a login session of an account with 2FA, steps 1, 3 and 4 also need a code (`--otp-code <code>`) while its token gate is on, which it is by default: else `400 OTP_REQUIRED`.
 
@@ -295,7 +301,7 @@ Only when the person asked for it: steps 1 to 3 set it up, each of 4 to 6 needs 
 - Read: `VALUE=$(hoody vault get <key> -o json | jq -er .value)`. All names: `hoody vault list`. Each realm has its own keys: read where you stored. An auth token needs `vault_access: true` and `resources.vault`, else 403.
 - Delete one: `hoody vault delete <key> -y`, gone for good. `hoody vault clear` deletes every key of the realm: show the names and wait for the yes.
 
-Pools (+ members + invitations), events and activity are plain create, read, change and delete: see the Reference. The notification inbox is not: `hoody inbox list` needs `resources.read_account` on the token (403 without it; every template but `full_access` denies it) and refuses a token restricted to realms even with it (a login session reads it), and `hoody inbox markread` / `hoody inbox markread --all` refuse EVERY auth token. `hoody inbox summary get` (unread count and newest position, no bodies) is gated like `hoody inbox list`. `hoody inbox announcements list` needs no auth, but returns only public announcements.
+Pools, events and activity: see the Reference. The notification inbox is not: `hoody inbox list` needs `resources.read_account` on the token (403 without it; every template but `full_access` denies it) and refuses a token restricted to realms even with it (a login session reads it), and `hoody inbox markread` / `hoody inbox markread --all` refuse EVERY auth token. `hoody inbox summary get` (unread count and newest position, no bodies) is gated like `hoody inbox list`. `hoody inbox announcements list` needs no auth, but returns only public announcements.
 
 **Which program was that?** Each row of the account's activity (`hoody activity list -o json`) has the `user_agent` of the request, `null` for a token without `resources.read_account`. To tell programs apart, give each its own `User-Agent` header, with curl `-A 'nightly-backup/1.0'`. Show the change to a person's script before you save it, and do not run the script for it.
 
@@ -305,19 +311,19 @@ Pools (+ members + invitations), events and activity are plain create, read, cha
 
 **Look first at what a visitor gets.** For a site of files go through the list of them; for an app open each page and data address. Point out the files visitors shouldn't see, and leave them out of the served folder. Stop and ask only if something would become public that no visitor should read; judge that by what the thing is. Afterwards open the public address, and check that the owner's page asks for its login. Does it take entries? First "An app that people use", 7 (`SKILL-CLI.md § User-hosted services`).
 
-**The name** is one a person would choose: what the thing is, with the shop's name if you know it, such as `bike-repair` or `rose-bikes`, never random characters. Taken or reserved: the nearest fitting one, don't ask.
+**The name** is one a person would choose: what the thing is, with the project's name if you know it, such as `acme-status` or `acme-docs`, never random characters. Taken or reserved: the nearest fitting one, don't ask.
 
-**Then say** the address, that everyone who has it can open it, and what they can do there. Say "call it …" for another name. The name itself is no field of a change (step 4): make a second address with the new name, when it is `live` switch the old one off, and say that links to the old one stop working.
+**Then say** the address, that everyone who has it can open it, and what they can do there. Say "call it …" for another name. A name cannot be changed: make a second address with the new name, when it is `live` switch the old one off, and say that links to the old one stop working.
 
 The access rules of the computer apply to the address: set those first when the app is not for everyone (workflow 2). Other customers' addresses are on the same domain, which browsers treat as one site: use `__Host-` cookie names and CSRF tokens, and the user's own domain for sign-ins or payments.
 
 1. `hoody addresses limits get` — while `enabled` is `false`, addresses are not available: do not create one, take a proxy alias instead (workflow 2, b), saying so (disable, detach and delete still work). `total`, `used`, `changes_left` and `domains` say what is possible (a domain with `usable: false` takes no new address from this account now; its `reason` is `plan`, `full` or `unavailable`). Take every number from here
-2. `hoody addresses create` — `hoody addresses create bike-repair -c <computerId> --port 3000 --domain hoody.link` (add `--protocol https` when the app itself speaks TLS), or `--path /hello` instead of `--port` for one script. Without the domain the first usable one is taken; the answer's `url` is the address
+2. `hoody addresses create` — `hoody addresses create acme-status -c <computerId> --port 3000 --domain hoody.link` (add `--protocol https` when the app itself speaks TLS), or `--path /hello` instead of `--port` for one script. Without the domain the first usable one is taken; the answer's `url` is the address
 3. `hoody addresses get` — read every few seconds until `state` is `live` (normally within about 3 minutes); open the address only then
 4. `hoody addresses update` — another `--port` or `--path`; `hoody addresses attach <address> -c <computerId>` moves it to another computer (on another server, follow `move` until it is `null` and keep the old computer running until then; at the phase `cancelled` stop waiting, but keep the old computer running: the move did not happen, and `reason` says why); `hoody addresses move cancel` while `move.can_cancel` is `true`
 5. `hoody addresses disable` / `hoody addresses enable` / `hoody addresses detach` / `hoody addresses delete`
 
-Every create, change, move, cancel of a move, switch, detach and delete counts as a change. Switching off, detaching and deleting always work, but with `changes_left` at 0 they cannot be undone before `next_change_at`, and with 1 left the wait can be up to 24 hours: tell the user first. These three and a move act on new visits, within a few minutes. A WebSocket or download that is already open goes on (after a move on the old computer) until one side closes it or the app has sent nothing for 24 hours: to end it at once, stop the app. Deleting a project ends its addresses; the names stay the user's. A token limited to realms cannot create a deleted address again: switch it off instead.
+Every call that changes an address counts as a change. Switching off, detaching and deleting always work, but with `changes_left` at 0 they cannot be undone before `next_change_at`, and with 1 left the wait can be up to 24 hours: tell the user first. These three and a move act on new visits, within a few minutes. A WebSocket or download that is already open goes on (after a move on the old computer) until one side closes it or the app has sent nothing for 24 hours: to end it at once, stop the app. Deleting a project ends its addresses; the names stay the user's. A token limited to realms cannot create a deleted address again: switch it off instead.
 
 A create can work although its answer gets lost. In a script, make the key yourself and pass it: `KEY=$(uuidgen)`, then `hoody addresses create -c <computerId> --port 3000 --idempotency-key "$KEY"`. Without it the CLI makes one, and prints it only on stderr when the outcome is unclear. After such a failure, run the same command with the same key. A new key can make a second address.
 
@@ -326,10 +332,10 @@ A create can work although its answer gets lost. In a script, make the key yours
 - `hoody logout` clears the sign-in saved on this machine, which stays valid until you end it (workflow 12), and takes back the sign-in keys that the terminal Hub made for agents; `hoody logout --all` (it ends with 0 even when Hoody did not answer: then stderr says so) ends every login session of the account, not just this one: only when the person asked for it. Long-lived auth tokens keep working (`hoody auth tokens delete` ends one).
 - `hoody auth refresh`: a refresh token works once, and each refresh replaces both tokens. Never use the old one again: that is a 401, and more than 30 seconds after its first use it also ends that login session (the account's other sessions stay). It uses the saved refresh token, or the one given with `--refresh-token`.
 - `hoody computers proxy services list` names only programs in the computer's rules or hooks: `[]` means no rules, not that no kit runs.
-- A second signup answers `200` and cannot fix a mistyped password. If the person wants a new password: `hoody auth password recover` → `hoody auth password reset`. Do NOT sign up a second time, and do NOT probe with signup; `hoody auth password recover` and `hoody auth email verification send` too answer 200 whether or not the account exists.
+- A second signup answers `200` and cannot fix a mistyped password. For a new password: `hoody auth password recover` → `hoody auth password reset`. Do NOT sign up again, also not to probe; `hoody auth password recover` and `hoody auth email verification send` too answer 200 whether or not the account exists.
 - The `timeout` (seconds, at most 600) of `hoody computers stop` and `hoody computers restart` is the time for a clean shutdown before the forced one, so the operation may run up to 420 s longer; on start, pause and resume it caps the operation itself.
-- Which computer: `hoody computers get`, `update`, `copy`, `sync`, `stats`, `start`, `stop`, `restart`, `pause` and `resume` take its id as the first argument, else from `-c`, else from `$HOODY_COMPUTER_ID`. `hoody computers delete <computerId>` always needs it typed. Commands whose help says `Requires: --computer (-c)` take it only from `-c` or the variable. Ids: `hoody computers list`, `hoody projects list`.
-- When both server lists load and exactly one server is usable, `hoody computers create` fills `--server-id` itself.
+- Which computer: `hoody computers get`, `update`, `copy`, `sync`, `stats`, `start`, `stop`, `restart`, `pause` and `resume` take its id as the first argument, else from `-c`, else from `$HOODY_COMPUTER`, then `$HOODY_COMPUTER_ID`. `hoody computers delete <computerId>` always needs it typed. Commands whose help says `Requires: --computer (-c)` take it only from `-c` or the variable.
+- With exactly one usable server, `hoody computers create` fills `--server-id` itself.
 - `hoody computers default set` makes a computer the account's default computer, the one `hoody login` selects; `hoody computers default candidates list` says which of your computers can become it, and why not (both only from a sign-in session on the base host). `hoody local defaults set computer <id>` is another thing: only this CLI profile's target when neither `-c` nor the variable is given.
 - A snapshot's `name` is made from its `alias`: only letters, digits, `_` and `-` stay, none of `-` and `_` at the ends, at most 64 characters. Exactly 1 character left, or a control or invisible character in the alias, is a 400; with no alias, or nothing left of it, the name is `snap-YYYYMMDD-HHMMSS` (UTC). `hoody snapshots alias set` takes the `name` too.
 - `hoody snapshots create` needs the computer `running` or `stopped` (else 400). `hoody snapshots list` returns the cap as `max_snapshots`: by default 2 on a free server, the plan's number on a paid subserver, 1000 on others.
@@ -348,7 +354,7 @@ A create can work although its answer gets lost. In a script, make the key yours
 ## Common errors
 
 - 400 `filter must be valid JSON` / `filter must be a JSON object` — a list's `filter` is no JSON object. On lists that allow only some columns, such as `hoody wallet transactions list` and `hoody wallet invoices list`, an unknown column or operator is also 400.
-- 403 — missing permission row or `resources.*` flag. 404 — missing resource, or one you may not see.
+- 403 — missing permission row or `resources.*` flag. Inside a Hoody Agent chat, if this command ran beside others, run only this one once more, alone in its call: beside others it gets no login of its own. Refused alone: this chat may not do it. Stop and say so. 404 — missing resource, or one you may not see.
 - 428: a write to access rules, proxy settings or proxy hooks without its version (`If-Match`). 412: the version is malformed or stale: read again, retry with the current one. `hoody computers update` and a vault write answer 412 `PRECONDITION_FAILED` when a condition you sent no longer holds. `hoody computers update` answers 412 `REALM_IDS_CHANGED` when you sent `--expected-realm-ids` and the computer's realms have changed since. A failed vault `If-None-Match: *` means the key already exists; a failed vault `If-Match` can mean the key was deleted.
 - 429 — too many sign-ups or session refreshes, or a sign-in after many failed attempts. Wait `Retry-After` when it is present.
 - `NAME_NOT_ALLOWED` (a name that disguises a brand or authority word, like `adm1n-box`) also comes from `hoody computers copy` and a rename with `hoody computers update`. `hoody computers update` answers 429 `SSH_KEY_CHANGE_COOLDOWN` or `RAMDISK_CHANGE_COOLDOWN` after several SSH key changes or ramdisk switches: wait `Retry-After` seconds. Removing the key, turning the ramdisk off and changing other settings are never held.
@@ -375,23 +381,30 @@ The parts work alone too: for a name the person has at Hoody already, start at "
 **Find a name and its price.** This buys nothing. Prices are in US cents.
 
 ```bash
-hoody domains check rosebakery.com,rose-bakery.com,rosebakery.shop -o json   # up to 10 names; prices per year
-hoody domains check rosebakery.com -o json      # the chosen one alone: available, and price_checked true
-hoody domains quote rosebakery.com -o json      # total_cents, renewal_charge_cents, agreement_url, wallet_coverage
+# Replace these placeholders with the names you want (.example cannot be registered).
+hoody domains check my-app.example,myapp.example,my-app-hq.example -o json   # up to 10 names; prices per year
+hoody domains check my-app.example -o json      # the chosen one alone: available, and price_checked true
+hoody domains quote my-app.example -o json      # total_cents, renewal_charge_cents, agreement_url, wallet_coverage
 hoody domains contacts list -o json             # the owner's details, if some are saved
 ```
 
-**Ask, and wait for the yes.** Say in one message: the name, the price now (`total_cents`), the price of each later year (`renewal_charge_cents`), that it renews from the wallet by itself unless they do not want that, the link to the registration agreement (`agreement_url`), which the owner accepts, and whose name, address, email and phone the domain gets. Never make up these details. `wallet_coverage: covers_nothing`: the wallet has to be filled first (workflow 7, step 1).
+**Say what it is and what it costs.** In one message: the name, the price now (`total_cents`), the price of each later year (`renewal_charge_cents`), that it renews from the wallet by itself unless they do not want that, the link to the registration agreement (`agreement_url`), which the owner accepts, and whose name, address, email and phone the domain gets. Never make up these details: ask for what is missing. `wallet_coverage: covers_nothing`: the wallet has to be filled first (workflow 7, step 1).
 
-**Buy, only after the yes.** The highest price goes with the order, in cents: above it nothing is bought. It does not hold for later renewals: if the person named a limit and `renewal_charge_cents` is above it, ask whether to buy without renewal.
+**Then buy.** The highest price goes with the order, in cents: above it nothing is bought. It does not hold for later renewals: if the person named a limit and `renewal_charge_cents` is above it, ask whether to buy without renewal.
+
+**In the Hoody Agent's chat the card is the yes, to price and agreement.** Nothing is bought before the person allows it there, so don't ask for a yes in the chat as well.
+
+Only an order sent as a command of its own in the chat shows the card. From a program, a script file or a scheduled job none appears: ask for the yes in the chat first.
+
+**Any other AI, or not sure:** ask in the chat, and order only when the person has said yes.
 
 ```bash
 # only if no contact is saved: the owner's real details, from the person
 hoody domains contacts create --label Me --first-name <first> --last-name <last> --email <email> \
   --phone +1.4165550123 --address1 "<street and number>" --city <city> --postal-code <code> --country <CA> -o json
-hoody domains register rosebakery.com --contact-id <contactId> --accept-registration-agreement \
-  --max-charge-cents <total_cents> --idempotency-key buy-rosebakery-com-1 --until-done --timeout 90s -y -o json   # no renewal: --no-auto-renew
-hoody domains verification get rosebakery.com -o json
+hoody domains register my-app.example --contact-id <contactId> --accept-registration-agreement \
+  --max-charge-cents <total_cents> --idempotency-key buy-my-app-example-1 --until-done --timeout 90s -y -o json   # no renewal: --no-auto-renew
+hoody domains verification get my-app.example -o json
 ```
 
 - Lost answer: send the same order again, unchanged and with the same key. If the first one arrived, you get that order back and nothing more is charged.
@@ -405,9 +418,21 @@ hoody domains verification get rosebakery.com -o json
 ID=$(hoody -c "$C" daemon programs create --name web --user user --boot --cwd /home/user/site --ready-port 8080 \
   --command 'python3 -m http.server 8080 --directory /home/user/site' -o json | jq -er .program.id) &&
 hoody -c "$C" daemon programs start "$ID" --if-not-running --wait --timeout 20 &&
-curl -fsSL "$(hoody -c "$C" open http 8080 --url)" | grep -F '<title of the page>' &&   # the site works before it gets the name
-hoody domains point rosebakery.com --computer-id "$C" --port 8080 -y -o json &&         # $C: the computer's id
-for i in $(seq 10); do curl -fsS https://www.rosebakery.com/ | grep -F '<title of the page>' && break; sleep 10; done
+curl -fsSL "$(hoody -c "$C" open http 8080 --url)" | grep -F '<title of the page>'
+```
+
+Only when that printed the title:
+
+```bash
+hoody domains point my-app.example --computer-id <computerId> --port 8080 -y -o json
+```
+
+Inside a Hoody Agent chat this command can be refused: then the person points the domain in the Hub, or runs it in a terminal of their own.
+
+Only when that worked:
+
+```bash
+for i in $(seq 10); do curl -fsS https://www.my-app.example/ | grep -F '<title of the page>' && break; sleep 10; done
 ```
 
 - The site is at `https://www.<domain>/`; the DNS records and the certificate are made for you. The first minutes can bring no answer or 503: run the last check again, change nothing. The bare `<domain>` leads there only if the answer's `point.apex` is `redirect`; if not, give the person the address with `www`.
@@ -416,14 +441,14 @@ for i in $(seq 10); do curl -fsS https://www.rosebakery.com/ | grep -F '<title o
 **Email on the name.** Does the domain already get email somewhere else? A new MX record moves it here: ask first. Adding the domain answers its `id`, its `state` and the DNS records it needs.
 
 ```bash
-hoody mail domains add --name rosebakery.com -o json      # id, state, dns_records
-hoody domains dns list rosebakery.com -o json             # which of these records are there already?
+hoody mail domains add --name my-app.example -o json      # id, state, dns_records
+hoody domains dns list my-app.example -o json             # which of these records are there already?
 # once for each record that is missing; --priority only for MX
-hoody domains dns create rosebakery.com --type <type> --name <name> --value '<value>' --priority <priority>
+hoody domains dns create my-app.example --type <type> --name <name> --value '<value>' --priority <priority>
 hoody mail domains check <mailDomainId> -o json           # at most once a minute, until state is verified or active
-hoody mail mailboxes create --local-part hello --domain-kind custom --domain-id <mailDomainId> --display-name "Rose Bakery" -o json
+hoody mail mailboxes create --local-part hello --domain-kind custom --domain-id <mailDomainId> --display-name "My App" -o json
 # A test mail: you wrote it, so show text and recipient and wait for yes. Then:
-# hoody mail send --mailbox-id <mailboxId> --to <address> --subject "It works" --text "First mail from hello@rosebakery.com" --idempotency-key first-mail-1 -y
+# hoody mail send --mailbox-id <mailboxId> --to <address> --subject "It works" --text "First mail from hello@my-app.example" --idempotency-key first-mail-1 -y
 hoody mail messages list --mailbox-id <mailboxId> --folder inbox -o json   # read: message_id of each mail
 hoody mail messages get --mailbox-id <mailboxId> --message-id <messageId> --with-body   # without --with-body no text
 ```
@@ -436,6 +461,8 @@ hoody mail messages get --mailbox-id <mailboxId> --message-id <messageId> --with
 At the end tell the person: the address, what was paid, when it renews and for how much, the email address, and what they still have to do (the link in the email to the owner).
 
 ## Reference
+
+Commands that ask before they act stand here without `-y`. Run like that by a script or an AI, they exit 1 and do nothing: that is wanted. Add `-y` once the person has said yes to exactly this step. Other `destructive` commands run at once from a script: get the yes first.
 
 ### `hoody abusenotices` (3) — Abuse notices: read the notices Hoody sent you about your servers and reply to an open one (list, get, reply)
 
@@ -459,8 +486,8 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody addresses attach` | write | Point an address at a computer: move it to another one, or give a detached address a computer again | `api.addresses.update` | `hoody addresses attach <id> --computer-id <computer-id>` |
 | `hoody addresses check` | read | Check whether a name is free (this does not reserve it) | `api.addresses.check` | `hoody addresses check my-shop --domain hoody.link` |
 | `hoody addresses create` | write | Create an address for your app or an exec script in a computer; without a name it gets a random one | `api.addresses.create` | `hoody addresses create my-shop --computer-id <computer-id> --protocol http --port 3000 --domain hoody.link --enabled` |
-| `hoody addresses delete` | destructive | Delete an address; nobody else can get its name, and you can create it again | `api.addresses.delete` | `hoody addresses delete <id> -y` |
-| `hoody addresses detach` | destructive | Take an address off its computer; it opens nothing until you attach it again, and its name stays yours | `api.addresses.detach` | `hoody addresses detach <id> -y` |
+| `hoody addresses delete` | destructive | Delete an address; nobody else can get its name, and you can create it again | `api.addresses.delete` | `hoody addresses delete <id>` |
+| `hoody addresses detach` | destructive | Take an address off its computer; it opens nothing until you attach it again, and its name stays yours | `api.addresses.detach` | `hoody addresses detach <id>` |
 | `hoody addresses disable` | write | Switch an address off for new visits; open connections go on until they close, and its name stays yours | `api.addresses.disable` | `hoody addresses disable <id>` |
 | `hoody addresses enable` | write | Switch an address on | `api.addresses.enable` | `hoody addresses enable <id>` |
 | `hoody addresses get` | read | Show an address: its state, what it opens, and a move that is running | `api.addresses.get` | `hoody addresses get <id>` |
@@ -481,9 +508,9 @@ At the end tell the person: the address, what was paid, when it renews and for h
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
-| `hoody auth 2fa backupcodes rotate` | action | Regenerate Backup Codes | `api.auth.twoFactor.rotateBackupCodes` | `hoody auth 2fa backupcodes rotate --password <password> --code <code> -y` |
-| `hoody auth 2fa disable` | destructive | Disable 2FA | `api.auth.twoFactor.disable` | `hoody auth 2fa disable --password <password> --code <code> -y` |
-| `hoody auth 2fa enrollment undo` | destructive | Undo a two-factor enrollment from the alert email link (ends every session) | `api.auth.twoFactor.undoEnrollment` | `hoody auth 2fa enrollment undo --link-token <token> -y` |
+| `hoody auth 2fa backupcodes rotate` | action | Regenerate Backup Codes | `api.auth.twoFactor.rotateBackupCodes` | `hoody auth 2fa backupcodes rotate --password <password> --code <code>` |
+| `hoody auth 2fa disable` | destructive | Disable 2FA | `api.auth.twoFactor.disable` | `hoody auth 2fa disable --password <password> --code <code>` |
+| `hoody auth 2fa enrollment undo` | destructive | Undo a two-factor enrollment from the alert email link (ends every session) | `api.auth.twoFactor.undoEnrollment` | `hoody auth 2fa enrollment undo --link-token <token>` |
 | `hoody auth 2fa setup confirm` | action | Complete 2FA Setup | `api.auth.twoFactor.confirmSetup` | `hoody auth 2fa setup confirm --code <code>` |
 | `hoody auth 2fa setup start` | action | Initialize 2FA Setup | `api.auth.twoFactor.startSetup` | `hoody auth 2fa setup start --password <password>` |
 | `hoody auth 2fa status` | read | Get 2FA Status | `api.auth.twoFactor.getStatus` | `hoody auth 2fa status` |
@@ -496,7 +523,7 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody auth email change cancel` | action | Cancel a pending email change | `api.auth.email.cancelChange` | `hoody auth email change cancel` |
 | `hoody auth email change confirm` | write | Confirm an email change with the link token | `api.auth.email.confirmChange` | `hoody auth email change confirm --link-token <token>` |
 | `hoody auth email change start` | write | Start changing the account email (needs the password, and a 2FA code when 2FA is on) | `api.auth.email.startChange` | `hoody auth email change start --new-email new.name@example.com --current-password <current_password>` |
-| `hoody auth email change undo` | destructive | Undo an email change from the old address (ends every session) | `api.auth.email.undoChange` | `hoody auth email change undo --link-token <token> -y` |
+| `hoody auth email change undo` | destructive | Undo an email change from the old address (ends every session) | `api.auth.email.undoChange` | `hoody auth email change undo --link-token <token>` |
 | `hoody auth email disown` | write | Answer a verification email with "I didn't create this account" | `api.auth.email.disown` | `hoody auth email disown --link-token <token>` |
 | `hoody auth email verification send` | write | Resend verification email | `api.auth.email.sendVerification` | `hoody auth email verification send --email user@example.com` |
 | `hoody auth email verify` | write | Verify email address | `api.auth.email.verify` | `hoody auth email verify --link-token <token> --response-mode tokens --print-token` |
@@ -508,19 +535,19 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody auth password reset` | write | Reset password | `api.auth.resetPassword` | `hoody auth password reset --link-token <token> --password <password>` |
 | `hoody auth refresh` | action | Refresh access token | `api.auth.refresh` | `hoody auth refresh --refresh-token <refresh_token> --print-token` |
 | `hoody auth sessions list` | read | List your sign-in sessions | `api.auth.sessions.list` | `hoody auth sessions list --state active --limit 50` |
-| `hoody auth sessions revoke` | destructive | End one sign-in session (use 'current' for this one) | `api.auth.sessions.revoke` | `hoody auth sessions revoke 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
-| `hoody auth sessions revoke` | destructive | End every other sign-in session; this one stays signed in | `api.auth.sessions.revokeOthers` | `hoody auth sessions revoke --others -y` |
+| `hoody auth sessions revoke` | destructive | End one sign-in session (use 'current' for this one) | `api.auth.sessions.revoke` | `hoody auth sessions revoke 64f1a2b3c4d5e6f7a8b9c0d1` |
+| `hoody auth sessions revoke` | destructive | End every other sign-in session; this one stays signed in | `api.auth.sessions.revokeOthers` | `hoody auth sessions revoke --others` |
 | `hoody auth tokens copy` | write | Copy auth token | `api.auth.tokens.copy` | `hoody auth tokens copy 64f1a2b3c4d5e6f7a8b9c0d1 --alias my-resource --expires-at 2099-01-01T00:00:00Z --current-password <current-password>` |
 | `hoody auth tokens create` | write | Create a new auth token | `api.auth.tokens.create` | `hoody auth tokens create --alias clever-dolphin --public-key 4a1f8c2d3e5b6079a1c2d3e4f50617283940a1b2c3d4e5f60718293a4b5c6d7e --current-password <current-password>` |
-| `hoody auth tokens delete` | destructive | Delete auth token | `api.auth.tokens.delete` | `hoody auth tokens delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody auth tokens delete` | destructive | Delete auth token | `api.auth.tokens.delete` | `hoody auth tokens delete 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody auth tokens get` | read | Get the calling auth token (no id) or an auth token by id | `api.auth.tokens.getCurrent` | `hoody auth tokens get` |
 | `hoody auth tokens get` | read | Get auth token by id | `api.auth.tokens.get` | `hoody auth tokens get <id>` |
 | `hoody auth tokens list` | read | List auth tokens | `api.auth.tokens.list` | `hoody auth tokens list` |
 | `hoody auth tokens publicprofiles get` | read | Get auth token public profile by public key | `api.auth.tokens.getPublicProfile` | `hoody auth tokens publicprofiles get 4a1f8c2d3e5b6079a1c2d3e4f50617283940a1b2c3d4e5f60718293a4b5c6d7e` |
 | `hoody auth tokens publicprofiles update` | write | Update current auth token public profile | `api.auth.tokens.updatePublicProfile` | `hoody auth tokens publicprofiles update --public-key 4a1f8c2d3e5b6079a1c2d3e4f50617283940a1b2c3d4e5f60718293a4b5c6d7e` |
 | `hoody auth tokens realms add` | write | Add realm to auth token | `api.auth.tokens.addRealm` | `hoody auth tokens realms add 64f1a2b3c4d5e6f7a8b9c0d1 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody auth tokens realms remove` | destructive | Remove realm from auth token | `api.auth.tokens.removeRealm` | `hoody auth tokens realms remove 64f1a2b3c4d5e6f7a8b9c0d1 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
-| `hoody auth tokens revoke` | destructive | Revoke the auth token this CLI is calling with (it stops working at once) | `api.auth.tokens.revokeCurrent` | `hoody auth tokens revoke -y` |
+| `hoody auth tokens realms remove` | destructive | Remove realm from auth token | `api.auth.tokens.removeRealm` | `hoody auth tokens realms remove 64f1a2b3c4d5e6f7a8b9c0d1 64f1a2b3c4d5e6f7a8b9c0d1` |
+| `hoody auth tokens revoke` | destructive | Revoke the auth token this CLI is calling with (it stops working at once) | `api.auth.tokens.revokeCurrent` | `hoody auth tokens revoke` |
 | `hoody auth tokens templates list` | read | List auth token permission templates | `api.auth.tokens.listTemplates` | `hoody auth tokens templates list` |
 | `hoody auth tokens update` | write | Update auth token; the permission flags you give replace all its scopes | `api.auth.tokens.update` | `hoody auth tokens update 64f1a2b3c4d5e6f7a8b9c0d1 --alias my-resource --public-key 4a1f8c2d3e5b6079a1c2d3e4f50617283940a1b2c3d4e5f60718293a4b5c6d7e --current-password <current-password>` |
 | `hoody auth waitlist join` | write | Join the Hoody waitlist |  | `hoody auth waitlist join --email user@example.com` |
@@ -551,18 +578,18 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody boturls ask` | action | Send the Bot a message (MCP ask) and wait for its reply, however long it takes | `BotUrlClient.ask` | `hoody boturls ask https://alice-bot.hoody.bot "Status of the release?"` |
 | `hoody boturls chat` | action | Send the Bot a message through the OpenAI chat door and stream its reply | `BotUrlClient.chat` | `hoody boturls chat https://alice-bot.hoody.bot "Write the summary"` |
 | `hoody boturls create` | write | Give one of your agent's Bots a public URL (one per Bot) | `api.botUrls.create` | `hoody boturls create --computer-id <computer-id> --bot-realm <bot.realm> --bot-id <bot-id> --bot-uid 3fa85f64-5717-4562-b3fc-2c963f66afa6 --label my-label --cors` |
-| `hoody boturls delete` | destructive | Remove a Bot URL; its label is never given out again | `api.botUrls.delete` | `hoody boturls delete <id> -y` |
+| `hoody boturls delete` | destructive | Remove a Bot URL; its label is never given out again | `api.botUrls.delete` | `hoody boturls delete <id>` |
 | `hoody boturls events stream` | read | Follow the Bot live: its status and each new log row, one JSON line per event (NDJSON) | `BotUrlClient.streamEvents` | `hoody boturls events stream https://alice-bot.hoody.bot` |
 | `hoody boturls get` | read | Show a Bot URL, its keys and where its last change stands on the hosts | `api.botUrls.get` | `hoody boturls get <id>` |
 | `hoody boturls keys create` | write | Create a named key; the secret is shown once | `api.botUrls.keys.create` | `hoody boturls keys create <id> --name my-resource --files --ipv4-allow 192.0.2.10` |
-| `hoody boturls keys revoke` | destructive | Revoke a key for good | `api.botUrls.keys.revoke` | `hoody boturls keys revoke <id> <key_id> -y` |
-| `hoody boturls keys revoke` | destructive | Revoke every key of a Bot URL | `api.botUrls.keys.revokeAll` | `hoody boturls keys revoke <id> --all -y` |
-| `hoody boturls keys rotate` | write | Replace a key's secret (same id); the new secret is shown once | `api.botUrls.keys.rotate` | `hoody boturls keys rotate <id> <key_id> -y` |
+| `hoody boturls keys revoke` | destructive | Revoke a key for good | `api.botUrls.keys.revoke` | `hoody boturls keys revoke <id> <key_id>` |
+| `hoody boturls keys revoke` | destructive | Revoke every key of a Bot URL | `api.botUrls.keys.revokeAll` | `hoody boturls keys revoke <id> --all` |
+| `hoody boturls keys rotate` | write | Replace a key's secret (same id); the new secret is shown once | `api.botUrls.keys.rotate` | `hoody boturls keys rotate <id> <key_id>` |
 | `hoody boturls keys update` | write | Change a key's name, pause it, or set its IPv4 allowlist, expiry or notes | `api.botUrls.keys.update` | `hoody boturls keys update <id> <key_id> --name my-resource --files` |
 | `hoody boturls label suggest` | read | Suggest a free label for a new Bot URL (not reserved) | `api.botUrls.suggestLabel` | `hoody boturls label suggest` |
 | `hoody boturls list` | read | List your Bot URLs | `api.botUrls.list` | `hoody boturls list --limit 50` |
 | `hoody boturls models list` | read | List the Bot's model (its id is the label): a quick key check | `BotUrlClient.listModels` | `hoody boturls models list https://alice-bot.hoody.bot` |
-| `hoody boturls panic` | destructive | Turn a Bot URL off and revoke all its keys at once | `api.botUrls.panic` | `hoody boturls panic <id> -y` |
+| `hoody boturls panic` | destructive | Turn a Bot URL off and revoke all its keys at once | `api.botUrls.panic` | `hoody boturls panic <id>` |
 | `hoody boturls repoint` | write | Point a Bot URL at another Bot, keeping its label and keys | `api.botUrls.repoint` | `hoody boturls repoint <id> --computer-id <computer-id> --bot-realm <bot.realm> --bot-id <bot-id> --bot-uid 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
 | `hoody boturls status` | read | Whether the Bot is working on a turn, and its open delegates with their pending gates | `BotUrlClient.getStatus` | `hoody boturls status https://alice-bot.hoody.bot` |
 | `hoody boturls update` | write | Change a Bot URL's browser access, limits or on/off switch | `api.botUrls.update` | `hoody boturls update <id> --enabled --visitors-enabled` |
@@ -577,8 +604,8 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody computers create` | write | Create a new computer | `api.computers.create` | `hoody computers create --project <project> --server-id <server-id> --name my-resource --color '#ff0000'` |
 | `hoody computers default candidates list` | read | List your computers and whether each can become your default computer, with the reason when it cannot (sign-in session only) | `api.computers.listDefaultCandidates` | `hoody computers default candidates list` |
 | `hoody computers default set` | write | Make a computer your default computer, the one `hoody login` selects for you (sign-in session only; nothing on any server changes) | `api.computers.setDefault` | `hoody computers default set 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody computers delete` | destructive | Delete a computer | `api.computers.delete` | `hoody computers delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
-| `hoody computers env delete` | destructive | Delete a single environment variable | `api.computers.env.delete` | `hoody --computer <computer> computers env delete <key> -y` |
+| `hoody computers delete` | destructive | Delete a computer | `api.computers.delete` | `hoody computers delete 64f1a2b3c4d5e6f7a8b9c0d1` |
+| `hoody computers env delete` | destructive | Delete a single environment variable | `api.computers.env.delete` | `hoody --computer <computer> computers env delete <key>` |
 | `hoody computers env list` | read | List computer environment variables | `api.computers.env.list` | `hoody --computer <computer> computers env list` |
 | `hoody computers env set` | write | Set a single environment variable | `api.computers.env.set` | `hoody computers env set <key> --value hello` |
 | `hoody computers env update` | write | Bulk set computer environment variables | `api.computers.env.update` | `hoody computers env update --env APP_MODE=hello` |
@@ -588,26 +615,26 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody computers list` | read | Get all computers | `api.computers.list` | `hoody computers list --page 1 --limit 50` |
 | `hoody computers pause` | action | Pause a computer | `api.computers.pause` | `hoody computers pause 64f1a2b3c4d5e6f7a8b9c0d1 --timeout 120` |
 | `hoody computers proxy default set` | write | Update computer default proxy permission policy | `api.computers.proxy.setDefault` | `hoody computers proxy default set --if-match file:v42 --default allow` |
-| `hoody computers proxy disable` | write | Disable the proxy permissions of a computer | `api.computers.proxy.disable` | `hoody computers proxy disable --if-match file:v42` |
-| `hoody computers proxy enable` | write | Enable the proxy permissions of a computer | `api.computers.proxy.enable` | `hoody computers proxy enable --if-match file:v42` |
-| `hoody computers proxy groups delete` | destructive | Remove computer authentication group | `api.computers.proxy.deleteGroup` | `hoody computers proxy groups delete <group_name> --if-match file:v42 -y` |
+| `hoody computers proxy disable` | write | Switch off all web addresses of a computer: nobody can open them. Its access rules stay | `api.computers.proxy.disable` | `hoody computers proxy disable --if-match file:v42` |
+| `hoody computers proxy enable` | write | Switch the web addresses of a computer on, also when its project's are off. Its access rules stay as they were | `api.computers.proxy.enable` | `hoody computers proxy enable --if-match file:v42` |
+| `hoody computers proxy groups delete` | destructive | Remove computer authentication group | `api.computers.proxy.deleteGroup` | `hoody computers proxy groups delete <group_name> --if-match file:v42` |
 | `hoody computers proxy groups ip set` | write | Set IP authentication group (computer) | `api.computers.proxy.setIpGroup` | `hoody computers proxy groups ip set <group_name> --if-match file:v42 --range 192.0.2.0/24` |
 | `hoody computers proxy groups jwt set` | write | Set JWT authentication group (computer) | `api.computers.proxy.setJwtGroup` | `hoody computers proxy groups jwt set <group_name> --if-match file:v42 --secret k7Qx2Vb9Lm4Rz8Np3Hc6Wf1Jy5Ts0GaE4 --algorithm HS256 --sources header:Authorization --claims key=hello --header-authoritative` |
 | `hoody computers proxy groups list` | read | List computer proxy groups | `api.computers.proxy.listGroups` | `hoody computers proxy groups list` |
 | `hoody computers proxy groups password set` | write | Set password authentication group (computer) | `api.computers.proxy.setPasswordGroup` | `hoody computers proxy groups password set <group_name> --if-match file:v42 --auth-username alice --auth-password <password> --algorithm sha256 --salt <salt>` |
-| `hoody computers proxy groups permissions clear` | destructive | Remove all program permissions for a computer group | `api.computers.proxy.clearGroupPermissions` | `hoody computers proxy groups permissions clear <group_name> --if-match file:v42 -y` |
-| `hoody computers proxy groups permissions delete` | destructive | Remove a single program permission for a computer group | `api.computers.proxy.deleteGroupPermission` | `hoody computers proxy groups permissions delete <group_name> http --if-match file:v42 -y` |
+| `hoody computers proxy groups permissions clear` | destructive | Remove all program permissions for a computer group | `api.computers.proxy.clearGroupPermissions` | `hoody computers proxy groups permissions clear <group_name> --if-match file:v42` |
+| `hoody computers proxy groups permissions delete` | destructive | Remove a single program permission for a computer group | `api.computers.proxy.deleteGroupPermission` | `hoody computers proxy groups permissions delete <group_name> http --if-match file:v42` |
 | `hoody computers proxy groups permissions set` | write | Set computer group program permission | `api.computers.proxy.setGroupPermission` | `hoody computers proxy groups permissions set <group_name> http --if-match file:v42 --access 8080` |
 | `hoody computers proxy groups token set` | write | Set token authentication group (computer) | `api.computers.proxy.setTokenGroup` | `hoody computers proxy groups token set <group_name> --if-match file:v42 --header X-Api-Key --value <token>` |
-| `hoody computers proxy hooks clear` | destructive | Clear all hooks for a service | `api.computers.proxy.clearHooks` | `hoody computers proxy hooks clear <service> --if-match file:v42 -y` |
+| `hoody computers proxy hooks clear` | destructive | Clear all hooks for a service | `api.computers.proxy.clearHooks` | `hoody computers proxy hooks clear <service> --if-match file:v42` |
 | `hoody computers proxy hooks create` | write | Append or insert a new hook | `api.computers.proxy.createHook` | `hoody computers proxy hooks create <service> --if-match file:v42 --match-path /home/user/file.txt --match-headers key=hello --script-path /home/user/file.txt` |
-| `hoody computers proxy hooks delete` | destructive | Remove a hook | `api.computers.proxy.deleteHook` | `hoody computers proxy hooks delete <service> <hook_id> --if-match file:v42 -y` |
+| `hoody computers proxy hooks delete` | destructive | Remove a hook | `api.computers.proxy.deleteHook` | `hoody computers proxy hooks delete <service> <hook_id> --if-match file:v42` |
 | `hoody computers proxy hooks get` | read | Get a single hook by id | `api.computers.proxy.getHook` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy hooks get <service> <hook_id>` |
 | `hoody computers proxy hooks list` | read | List all proxy hooks for a computer | `api.computers.proxy.listHooks` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy hooks list` |
 | `hoody computers proxy hooks list` | read | List hooks for a specific service | `api.computers.proxy.listHooksByService` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy hooks list <service>` |
 | `hoody computers proxy hooks move` | write | Move a hook to a new position | `api.computers.proxy.moveHook` | `hoody computers proxy hooks move <service> <hook_id> --if-match file:v42 --position 10` |
 | `hoody computers proxy hooks set` | write | Replace a hook in place | `api.computers.proxy.setHook` | `hoody computers proxy hooks set <service> <hook_id> --if-match file:v42 --match-path /home/user/file.txt --match-headers key=hello --script-path /home/user/file.txt` |
-| `hoody computers proxy permissions delete` | destructive | Delete computer proxy permissions | `api.computers.proxy.deletePermissions` | `hoody computers proxy permissions delete --if-match file:v42 -y` |
+| `hoody computers proxy permissions delete` | destructive | Remove all access rules, hooks and the on/off setting of a computer: its project's rules apply then, and without any, everyone with its address gets in, also if its addresses were off | `api.computers.proxy.deletePermissions` | `hoody computers proxy permissions delete --if-match file:v42` |
 | `hoody computers proxy permissions effective get` | read | Get the proxy permissions that apply to a computer, its project's included | `api.computers.proxy.getEffectivePermissions` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy permissions effective get` |
 | `hoody computers proxy permissions get` | read | Get computer proxy permissions | `api.computers.proxy.getPermissions` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy permissions get` |
 | `hoody computers proxy permissions set` | write | Replace computer proxy permissions JSON | `api.computers.proxy.setPermissions` | `hoody computers proxy permissions set --if-match file:v42 --project 64f1a2b3c4d5e6f7a8b9c0d1 --groups 'key={"type":"jwt","algorithm":"HS256","secret":"<32+ character key>","sources":["header:Authorization"]}' --permissions 'key={}' --default allow --hooks 'key=[]'` |
@@ -632,22 +659,22 @@ At the end tell the person: the address, what was paid, when it renews and for h
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
-| `hoody domains authcode get` | read | Show the transfer code (auth code) that moves a domain to another registrar (shown once; sends you a security email) | `api.domains.getAuthCode` | `hoody domains authcode get example.com --current-password <current-password> --otp-code <otp-code> --with-secret -y` |
-| `hoody domains autorenew disable` | destructive | Turn off automatic renewal for a domain (it expires at the end of its term unless you renew it) | `api.domains.disableAutoRenew` | `hoody domains autorenew disable example.com -y` |
-| `hoody domains autorenew enable` | destructive | Turn on automatic renewal for a domain (charged from your wallet before it expires) | `api.domains.enableAutoRenew` | `hoody domains autorenew enable example.com --renew-lead-days 10 -y` |
+| `hoody domains authcode get` | read | Show the transfer code (auth code) that moves a domain to another registrar (shown once; sends you a security email) | `api.domains.getAuthCode` | `hoody domains authcode get example.com --current-password <current-password> --otp-code <otp-code> --with-secret` |
+| `hoody domains autorenew disable` | destructive | Turn off automatic renewal for a domain (it expires at the end of its term unless you renew it) | `api.domains.disableAutoRenew` | `hoody domains autorenew disable example.com` |
+| `hoody domains autorenew enable` | destructive | Turn on automatic renewal for a domain (charged from your wallet before it expires) | `api.domains.enableAutoRenew` | `hoody domains autorenew enable example.com --renew-lead-days 10` |
 | `hoody domains check` | read | Check whether names can be registered (up to 10, separated by commas) | `api.domains.check` | `hoody domains check example.com,example.dev` |
 | `hoody domains contacts create` | write | Save a contact to register domains with | `api.domains.contacts.create` | `hoody domains contacts create --label Me --is-default --first-name Ada --last-name Byron --email ada@example.com --phone +1.4165550123 --address1 '1 Example Street' --city Toronto --state ON --postal-code 'M5V 2T6' --country CA` |
 | `hoody domains contacts default set` | write | Make a contact the one registrations use by default | `api.domains.contacts.setDefault` | `hoody domains contacts default set 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody domains contacts delete` | destructive | Delete a saved contact | `api.domains.contacts.delete` | `hoody domains contacts delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody domains contacts delete` | destructive | Delete a saved contact | `api.domains.contacts.delete` | `hoody domains contacts delete 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody domains contacts get` | read | Show one saved contact | `api.domains.contacts.get` | `hoody domains contacts get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody domains contacts list` | read | List your saved contacts | `api.domains.contacts.list` | `hoody domains contacts list` |
 | `hoody domains contacts update` | write | Change a saved contact | `api.domains.contacts.update` | `hoody domains contacts update 64f1a2b3c4d5e6f7a8b9c0d1 --label Me --is-default` |
 | `hoody domains dns create` | write | Add a DNS record | `api.domains.dns.create` | `hoody domains dns create example.com --type A --name www --value 192.0.2.10 --ttl 3600` |
-| `hoody domains dns delete` | destructive | Delete a DNS record | `api.domains.dns.delete` | `hoody domains dns delete example.com 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody domains dns delete` | destructive | Delete a DNS record | `api.domains.dns.delete` | `hoody domains dns delete example.com 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody domains dns export` | read | Export the DNS records as a zone file | `api.domains.dns.export` | `hoody domains dns export example.com` |
 | `hoody domains dns get` | read | Show one DNS record | `api.domains.dns.get` | `hoody domains dns get example.com 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody domains dns list` | read | List the DNS records of a domain | `api.domains.dns.list` | `hoody domains dns list example.com` |
-| `hoody domains dns set` | write | Replace all your DNS records of a domain with a given list (needs --if-match) | `api.domains.dns.set` | `hoody domains dns set example.com --if-match zone:v7 --records type=A,name=www,value=192.0.2.10 -y` |
+| `hoody domains dns set` | write | Replace all your DNS records of a domain with a given list (needs --if-match) | `api.domains.dns.set` | `hoody domains dns set example.com --if-match zone:v7 --records type=A,name=www,value=192.0.2.10` |
 | `hoody domains dns status` | read | Show the DNS version of a domain and whether it is live | `api.domains.dns.getStatus` | `hoody domains dns status example.com` |
 | `hoody domains dns types` | read | List the DNS record types a domain's DNS serves (some domains' DNS serves A, CNAME, MX and TXT only) | `api.domains.get` | `hoody domains dns types example.com` |
 | `hoody domains dns update` | write | Change a DNS record | `api.domains.dns.update` | `hoody domains dns update example.com 64f1a2b3c4d5e6f7a8b9c0d1 --type A --name www` |
@@ -655,38 +682,38 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody domains limits get` | read | Show your domain limits and what is used now | `api.domains.getLimits` | `hoody domains limits get` |
 | `hoody domains list` | read | List your domains | `api.domains.list` | `hoody domains list --limit 50 --status pending` |
 | `hoody domains nameservers get` | read | Show whether Hoody DNS or your own nameservers serve a domain | `api.domains.getNameservers` | `hoody domains nameservers get example.com` |
-| `hoody domains nameservers set` | write | Move the DNS of a domain to your own nameservers (--nameserver, 2 to 13; some domains take at most 6), or back to Hoody DNS (--hoody) | `api.domains.setNameservers` | `hoody domains nameservers set example.com --nameserver ns1.example.net,ns2.example.net -y` |
-| `hoody domains nameservers set` | write | Move the DNS of a domain back to Hoody DNS | `api.domains.setNameservers` | `hoody domains nameservers set example.com --hoody -y` |
+| `hoody domains nameservers set` | write | Move the DNS of a domain to your own nameservers (--nameserver, 2 to 13; some domains take at most 6), or back to Hoody DNS (--hoody) | `api.domains.setNameservers` | `hoody domains nameservers set example.com --nameserver ns1.example.net,ns2.example.net` |
+| `hoody domains nameservers set` | write | Move the DNS of a domain back to Hoody DNS | `api.domains.setNameservers` | `hoody domains nameservers set example.com --hoody` |
 | `hoody domains orders get` | read | Show one domain order | `api.domains.orders.get` | `hoody domains orders get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody domains orders list` | read | List your domain orders | `api.domains.orders.list` | `hoody domains orders list --limit 50 --domain example.com` |
-| `hoody domains point` | write | Point a domain at a port of a computer (www serves it; where offered, the domain itself redirects to www) | `api.domains.point` | `hoody domains point example.com --computer-id 64f1a2b3c4d5e6f7a8b9c0d1 --port 3000 --program http -y` |
+| `hoody domains point` | write | Point a domain at a port of a computer (www serves it; where offered, the domain itself redirects to www) | `api.domains.point` | `hoody domains point example.com --computer-id 64f1a2b3c4d5e6f7a8b9c0d1 --port 3000 --program http` |
 | `hoody domains quote` | read | Price a registration or renewal before buying | `api.domains.quote` | `hoody domains quote example.com --action register --years 1` |
-| `hoody domains register` | write | Register a domain name and charge your wallet | `api.domains.register` | `hoody domains register example.com --years 1 --registration-mode own_name --accept-registration-agreement --idempotency-key order-example-com-0001 --max-charge-cents 9500 -y` |
+| `hoody domains register` | write | Register a domain name and charge your wallet | `api.domains.register` | `hoody domains register example.com --years 1 --registration-mode own_name --accept-registration-agreement --idempotency-key order-example-com-0001 --max-charge-cents 9500` |
 | `hoody domains registrant get` | read | Show the owner (registrant) of a domain | `api.domains.getRegistrant` | `hoody domains registrant get example.com` |
 | `hoody domains registrant update` | write | Change the address and phone of a domain's owner (changing the legal owner is not available yet) | `api.domains.updateRegistrant` | `hoody domains registrant update example.com --contact-phone +1.4165550123` |
-| `hoody domains renew` | write | Renew a domain now and charge your wallet | `api.domains.renew` | `hoody domains renew example.com --years 1 --expected-expires-at 2099-01-01T00:00:00Z --idempotency-key order-example-com-0001 --max-charge-cents 9500 --until-done -y` |
+| `hoody domains renew` | write | Renew a domain now and charge your wallet | `api.domains.renew` | `hoody domains renew example.com --years 1 --expected-expires-at 2099-01-01T00:00:00Z --idempotency-key order-example-com-0001 --max-charge-cents 9500 --until-done` |
 | `hoody domains tlds get` | read | Show one TLD: prices, terms and registration modes | `api.domains.tlds.get` | `hoody domains tlds get com` |
 | `hoody domains tlds list` | read | List the TLDs you can register, with prices | `api.domains.tlds.list` | `hoody domains tlds list` |
-| `hoody domains transfercode cancel` | destructive | Cancel the open transfer code request of a domain (while it can still be cancelled) | `api.domains.cancelTransferCodeRequest` | `hoody domains transfercode cancel example.com --withdraw-sent -y` |
-| `hoody domains transfercode request` | write | Request the transfer code of a domain whose code is sent on request: Hoody emails it to the owner's address (usually within 1-2 business days, always within 5 days; sends you a security email) | `api.domains.requestTransferCode` | `hoody domains transfercode request example.com --current-password <current-password> --otp-code <otp-code> -y` |
+| `hoody domains transfercode cancel` | destructive | Cancel the open transfer code request of a domain (while it can still be cancelled) | `api.domains.cancelTransferCodeRequest` | `hoody domains transfercode cancel example.com --withdraw-sent` |
+| `hoody domains transfercode request` | write | Request the transfer code of a domain whose code is sent on request: Hoody emails it to the owner's address (usually within 1-2 business days, always within 5 days; sends you a security email) | `api.domains.requestTransferCode` | `hoody domains transfercode request example.com --current-password <current-password> --otp-code <otp-code>` |
 | `hoody domains transfercode status` | read | Show the newest transfer code request of a domain whose code is sent on request (`hoody domains get <domain>` shows how its code is released) | `api.domains.get` | `hoody domains transfercode status example.com` |
-| `hoody domains transferlock disable` | destructive | Turn off the transfer lock of a domain, so it can be moved to another registrar (sends you a security email) | `api.domains.disableTransferLock` | `hoody domains transferlock disable example.com -y` |
+| `hoody domains transferlock disable` | destructive | Turn off the transfer lock of a domain, so it can be moved to another registrar (sends you a security email) | `api.domains.disableTransferLock` | `hoody domains transferlock disable example.com` |
 | `hoody domains transferlock enable` | write | Turn on the transfer lock of a domain (it cannot be moved to another registrar while it is on) | `api.domains.enableTransferLock` | `hoody domains transferlock enable example.com` |
-| `hoody domains unpoint` | destructive | Stop pointing a domain at a computer | `api.domains.unpoint` | `hoody domains unpoint example.com -y` |
+| `hoody domains unpoint` | destructive | Stop pointing a domain at a computer | `api.domains.unpoint` | `hoody domains unpoint example.com` |
 | `hoody domains verification get` | read | Show whether the owner email of a domain is confirmed | `api.domains.getVerification` | `hoody domains verification get example.com` |
 | `hoody domains verification send` | action | Send the owner email confirmation of a domain again | `api.domains.sendVerification` | `hoody domains verification send example.com` |
-| `hoody domains whoisprivacy disable` | destructive | Turn off WHOIS privacy for a domain (the owner's contact details may then be shown in public WHOIS; sends you a security email) | `api.domains.disableWhoisPrivacy` | `hoody domains whoisprivacy disable example.com -y` |
+| `hoody domains whoisprivacy disable` | destructive | Turn off WHOIS privacy for a domain (the owner's contact details may then be shown in public WHOIS; sends you a security email) | `api.domains.disableWhoisPrivacy` | `hoody domains whoisprivacy disable example.com` |
 | `hoody domains whoisprivacy enable` | write | Turn on WHOIS privacy for a domain (the owner's contact details are kept private) | `api.domains.enableWhoisPrivacy` | `hoody domains whoisprivacy enable example.com` |
 
 ### `hoody events` (7) — Account and computer events
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
-| `hoody events clear` | destructive | Bulk delete events | `api.events.clear` | `hoody events clear --event-type computer.creating --resource-type computer -y` |
-| `hoody events delete` | destructive | Delete a single event | `api.events.delete` | `hoody events delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody events clear` | destructive | Bulk delete events | `api.events.clear` | `hoody events clear --event-type computer.creating --resource-type computer` |
+| `hoody events delete` | destructive | Delete a single event | `api.events.delete` | `hoody events delete 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody events get` | read | Get event details by ID | `api.events.get` | `hoody events get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody events list` | read | List event history | `api.events.list` | `hoody events list --limit 100 --offset 0` |
-| `hoody events purge` | destructive | Cleanup old events | `api.events.purge` | `hoody events purge --retention-days 30 -y` |
+| `hoody events purge` | destructive | Cleanup old events | `api.events.purge` | `hoody events purge --retention-days 30` |
 | `hoody events stats` | read | Get event statistics | `api.events.getStats` | `hoody events stats --start-date 2026-01-01T00:00:00Z --end-date 2026-01-01T00:00:00Z` |
 | `hoody events stream` | read | Stream events as NDJSON, one event per line, until interrupted (--once exits after the first match) | `events.stream` | `hoody events stream --event-type 'computer.*' --project-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 
@@ -695,21 +722,21 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
 | `hoody firewall egress create` | write | Add Egress Rule | `api.firewall.egress.create` | `hoody firewall egress create --action allow --protocol tcp --description 'My description' --destination 192.0.2.0/24 --state enabled` |
-| `hoody firewall egress delete` | destructive | Remove Egress Rule(s) | `api.firewall.egress.delete` | `hoody firewall egress delete --all --action allow -y` |
+| `hoody firewall egress delete` | destructive | Remove Egress Rule(s) | `api.firewall.egress.delete` | `hoody firewall egress delete --action allow` |
 | `hoody firewall egress disable` | action | Disable an egress firewall rule | `api.firewall.egress.disable` | `hoody firewall egress disable --action allow --protocol tcp` |
 | `hoody firewall egress enable` | action | Enable an egress firewall rule | `api.firewall.egress.enable` | `hoody firewall egress enable --action allow --protocol tcp` |
 | `hoody firewall ingress create` | write | Add Ingress Rule | `api.firewall.ingress.create` | `hoody firewall ingress create --action allow --protocol tcp --description 'My description' --source 192.0.2.0/24 --state enabled` |
-| `hoody firewall ingress delete` | destructive | Remove Ingress Rule(s) | `api.firewall.ingress.delete` | `hoody firewall ingress delete --all --action allow -y` |
+| `hoody firewall ingress delete` | destructive | Remove Ingress Rule(s) | `api.firewall.ingress.delete` | `hoody firewall ingress delete --action allow` |
 | `hoody firewall ingress disable` | action | Disable an ingress firewall rule | `api.firewall.ingress.disable` | `hoody firewall ingress disable --action allow --protocol tcp` |
 | `hoody firewall ingress enable` | action | Enable an ingress firewall rule | `api.firewall.ingress.enable` | `hoody firewall ingress enable --action allow --protocol tcp` |
-| `hoody firewall reset` | destructive | Reset computer firewall | `api.firewall.reset` | `hoody --computer <computer> firewall reset -y` |
+| `hoody firewall reset` | destructive | Reset computer firewall | `api.firewall.reset` | `hoody --computer <computer> firewall reset` |
 | `hoody firewall rules list` | read | List computer firewall rules | `api.firewall.listRules` | `hoody firewall rules list` |
 
 ### `hoody images` (7) — Computer image marketplace (list, buy, rate, import, icon)
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
-| `hoody images buy` | write | Purchase image | `api.images.buy` | `hoody images buy 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody images buy` | write | Purchase image | `api.images.buy` | `hoody images buy 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody images get` | read | Get public image details | `api.images.getPublic` | `hoody images get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody images icon get` | read | Get image icon | `api.images.getIcon` | `hoody images icon get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody images import` | write | Import free image | `api.images.import` | `hoody images import 64f1a2b3c4d5e6f7a8b9c0d1` |
@@ -744,7 +771,7 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody mail account update` | write | Change account mail settings | `api.mail.account.update` | `hoody mail account update --default-mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail addresses check` | read | Check whether an address is available | `api.mail.addresses.check` | `hoody mail addresses check --local-part <local_part> --domain-kind base --platform-domain-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail addresses create` | write | Add an alias or a throwaway address | `api.mail.addresses.create` | `hoody mail addresses create --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --kind alias --local-part <local_part> --domain-kind base --platform-domain-id 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody mail addresses delete` | destructive | Delete an address for good (it is never issued again) | `api.mail.addresses.delete` | `hoody mail addresses delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail addresses delete` | destructive | Delete an address for good (it is never issued again) | `api.mail.addresses.delete` | `hoody mail addresses delete 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail addresses list` | read | List addresses | `api.mail.addresses.list` | `hoody mail addresses list --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --kind primary` |
 | `hoody mail addresses update` | write | Change an address | `api.mail.addresses.update` | `hoody mail addresses update 64f1a2b3c4d5e6f7a8b9c0d1 --state active --expires-at 4102444800` |
 | `hoody mail aifilter get` | read | Read the AI filter of a mailbox | `api.mail.aiFilter.get` | `hoody mail aifilter get --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1` |
@@ -759,45 +786,45 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody mail domains get` | read | Get one of your email domains | `api.mail.domains.get` | `hoody mail domains get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail domains list` | read | List your own email domains | `api.mail.domains.list` | `hoody mail domains list --state pending_proof --sort name` |
 | `hoody mail domains offered list` | read | Email domains offered to the account | `api.mail.domains.listOffered` | `hoody mail domains offered list` |
-| `hoody mail domains remove` | destructive | Remove a domain | `api.mail.domains.remove` | `hoody mail domains remove 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail domains remove` | destructive | Remove a domain | `api.mail.domains.remove` | `hoody mail domains remove 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail domains update` | write | Change a domain (catch-all, realms) | `api.mail.domains.update` | `hoody mail domains update 64f1a2b3c4d5e6f7a8b9c0d1 --catch-all-enabled --catch-all-mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail exports create` | write | Export a mailbox (mbox) | `api.mail.exports.create` | `hoody mail exports create --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --folder inbox --since 1750000000` |
-| `hoody mail exports delete` | destructive | Cancel or remove an export | `api.mail.exports.delete` | `hoody mail exports delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail exports delete` | destructive | Cancel or remove an export | `api.mail.exports.delete` | `hoody mail exports delete 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail exports download` | read | Download an export | `api.mail.exports.download` | `hoody mail exports download 64f1a2b3c4d5e6f7a8b9c0d1 --out-file ./export.mbox` |
 | `hoody mail exports get` | read | Read an export | `api.mail.exports.get` | `hoody mail exports get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail exports list` | read | List exports of a mailbox | `api.mail.exports.list` | `hoody mail exports list --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail forwarding destinations add` | write | Add a forwarding address (a confirmation is sent to it) | `api.mail.forwarding.destinations.add` | `hoody mail forwarding destinations add --address <address>` |
 | `hoody mail forwarding destinations confirmation resend` | action | Send the confirmation again | `api.mail.forwarding.destinations.resendConfirmation` | `hoody mail forwarding destinations confirmation resend 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail forwarding destinations list` | read | List forwarding addresses | `api.mail.forwarding.destinations.list` | `hoody mail forwarding destinations list` |
-| `hoody mail forwarding destinations remove` | destructive | Remove a forwarding address | `api.mail.forwarding.destinations.remove` | `hoody mail forwarding destinations remove 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail forwarding destinations remove` | destructive | Remove a forwarding address | `api.mail.forwarding.destinations.remove` | `hoody mail forwarding destinations remove 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail forwarding destinations resume` | action | Resume a paused forwarding address | `api.mail.forwarding.destinations.resume` | `hoody mail forwarding destinations resume 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail forwarding rules create` | write | Create a forwarding rule | `api.mail.forwarding.rules.create` | `hoody mail forwarding rules create --source-kind mailbox --source-id 64f1a2b3c4d5e6f7a8b9c0d1 --destination-ids <destination_ids> --mode keep_copy --filter passed_checks` |
-| `hoody mail forwarding rules delete` | destructive | Delete a forwarding rule | `api.mail.forwarding.rules.delete` | `hoody mail forwarding rules delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail forwarding rules delete` | destructive | Delete a forwarding rule | `api.mail.forwarding.rules.delete` | `hoody mail forwarding rules delete 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail forwarding rules list` | read | List forwarding rules | `api.mail.forwarding.rules.list` | `hoody mail forwarding rules list --source-kind mailbox --source-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail forwarding rules update` | write | Change a forwarding rule | `api.mail.forwarding.rules.update` | `hoody mail forwarding rules update 64f1a2b3c4d5e6f7a8b9c0d1 --state active --mode keep_copy` |
 | `hoody mail hooks create` | write | Create a mail webhook (the secret is shown once) | `api.mail.hooks.create` | `hoody mail hooks create --kind incoming --target-kind external --url https://example.com --timeout-ms 5000 --with-secret` |
-| `hoody mail hooks delete` | destructive | Delete a mail webhook | `api.mail.hooks.delete` | `hoody mail hooks delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail hooks delete` | destructive | Delete a mail webhook | `api.mail.hooks.delete` | `hoody mail hooks delete 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail hooks deliveries list` | read | List webhook deliveries (no bodies) | `api.mail.hooks.listDeliveries` | `hoody mail hooks deliveries list 64f1a2b3c4d5e6f7a8b9c0d1 --result ok --delivery-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail hooks get` | read | Read a mail webhook | `api.mail.hooks.get` | `hoody mail hooks get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail hooks list` | read | List mail webhooks | `api.mail.hooks.list` | `hoody mail hooks list` |
-| `hoody mail hooks secret rotate` | action | Rotate a webhook secret (the old one stays valid 24 h) | `api.mail.hooks.rotateSecret` | `hoody mail hooks secret rotate 64f1a2b3c4d5e6f7a8b9c0d1 --with-secret -y` |
+| `hoody mail hooks secret rotate` | action | Rotate a webhook secret (the old one stays valid 24 h) | `api.mail.hooks.rotateSecret` | `hoody mail hooks secret rotate 64f1a2b3c4d5e6f7a8b9c0d1 --with-secret` |
 | `hoody mail hooks test` | action | Send a test delivery to a webhook | `api.mail.hooks.test` | `hoody mail hooks test 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail hooks update` | write | Change a mail webhook | `api.mail.hooks.update` | `hoody mail hooks update 64f1a2b3c4d5e6f7a8b9c0d1 --state active --timeout-ms 500` |
 | `hoody mail mailboxes checkfrom` | read | Check whether this mailbox can send from a name | `api.mail.mailboxes.checkFrom` | `hoody mail mailboxes checkfrom 64f1a2b3c4d5e6f7a8b9c0d1 --local-part <local_part> --domain-kind subdomain` |
 | `hoody mail mailboxes create` | write | Create a mailbox | `api.mail.mailboxes.create` | `hoody mail mailboxes create --local-part <local_part> --domain-kind base --platform-domain-id 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody mail mailboxes delete` | destructive | Delete a mailbox (restorable for 7 days) | `api.mail.mailboxes.delete` | `hoody mail mailboxes delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail mailboxes delete` | destructive | Delete a mailbox (restorable for 7 days) | `api.mail.mailboxes.delete` | `hoody mail mailboxes delete 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail mailboxes get` | read | Get a mailbox | `api.mail.mailboxes.get` | `hoody mail mailboxes get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail mailboxes list` | read | List mailboxes you own or that are shared with you | `api.mail.mailboxes.list` | `hoody mail mailboxes list --domain-id 64f1a2b3c4d5e6f7a8b9c0d1 --shared with_me` |
 | `hoody mail mailboxes restore` | action | Restore a deleted mailbox | `api.mail.mailboxes.restore` | `hoody mail mailboxes restore 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail mailboxes update` | write | Change a mailbox | `api.mail.mailboxes.update` | `hoody mail mailboxes update 64f1a2b3c4d5e6f7a8b9c0d1 --trash-days 10 --plus-addressing` |
 | `hoody mail messages attachments download` | read | Download an attachment | `api.mail.messages.attachments.download` | `hoody mail messages attachments download --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --message-id <mid> --attachment-id <aid> --out-file ./attachment.bin` |
 | `hoody mail messages batch update` | write | Change many messages | `api.mail.messages.updateMany` | `hoody mail messages batch update --action read --items mailbox_id=64f1a2b3c4d5e6f7a8b9c0d1,message_id=1` |
-| `hoody mail messages delete` | destructive | Move a message to Trash, or delete it forever from Trash | `api.mail.messages.delete` | `hoody mail messages delete --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --message-id <mid> -y` |
+| `hoody mail messages delete` | destructive | Move a message to Trash, or delete it forever from Trash | `api.mail.messages.delete` | `hoody mail messages delete --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --message-id <mid>` |
 | `hoody mail messages download` | read | Download a message (.eml) | `api.mail.messages.download` | `hoody mail messages download --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --message-id <mid> --out-file ./message.eml` |
-| `hoody mail messages forward` | action | Forward a message once (original attached) | `api.mail.messages.forward` | `hoody mail messages forward --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --message-id <mid> --idempotency-key <idempotency_key> --to user@example.com --text Hello --from-address-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail messages forward` | action | Forward a message once (original attached) | `api.mail.messages.forward` | `hoody mail messages forward --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --message-id <mid> --idempotency-key <idempotency_key> --to user@example.com --text Hello --from-address-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail messages get` | read | Read a message | `api.mail.messages.get` | `hoody mail messages get --include headers --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --message-id <mid> --with-body` |
 | `hoody mail messages list` | read | List messages | `api.mail.messages.list` | `hoody mail messages list --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --folder inbox` |
-| `hoody mail messages reply` | action | Reply to a message | `api.mail.messages.reply` | `hoody mail messages reply --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --message-id <mid> --idempotency-key <idempotency_key> --reply-all --reply-to-all --text Hello -y` |
+| `hoody mail messages reply` | action | Reply to a message | `api.mail.messages.reply` | `hoody mail messages reply --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --message-id <mid> --idempotency-key <idempotency_key> --reply-all --reply-to-all --text Hello` |
 | `hoody mail messages report` | action | Report a message | `api.mail.messages.report` | `hoody mail messages report --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --message-id <mid> --kind spam` |
 | `hoody mail messages restore` | action | Restore a message from Trash | `api.mail.messages.restore` | `hoody mail messages restore --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --message-id <mid>` |
 | `hoody mail messages update` | write | Mark, flag or move a message | `api.mail.messages.update` | `hoody mail messages update --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --message-id <mid> --read --flagged` |
@@ -805,31 +832,31 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody mail optouts add` | write | Stop sending to a recipient from this mailbox | `api.mail.optouts.add` | `hoody mail optouts add --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --address <address>` |
 | `hoody mail optouts check` | read | Check whether a recipient opted out | `api.mail.optouts.check` | `hoody mail optouts check --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --address <address>` |
 | `hoody mail optouts list` | read | List recipients who opted out of this mailbox | `api.mail.optouts.list` | `hoody mail optouts list --limit 10 --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody mail optouts remove` | destructive | Remove an opt-out you added | `api.mail.optouts.remove` | `hoody mail optouts remove --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --optout-id <oid> -y` |
+| `hoody mail optouts remove` | destructive | Remove an opt-out you added | `api.mail.optouts.remove` | `hoody mail optouts remove --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --optout-id <oid>` |
 | `hoody mail pgpkeys add` | write | Add a public PGP key to an address | `api.mail.pgpKeys.add` | `hoody mail pgpkeys add --address-id 64f1a2b3c4d5e6f7a8b9c0d1 --armored <armored>` |
 | `hoody mail pgpkeys list` | read | List public PGP keys of a mailbox | `api.mail.pgpKeys.list` | `hoody mail pgpkeys list --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody mail pgpkeys remove` | destructive | Remove a public PGP key | `api.mail.pgpKeys.remove` | `hoody mail pgpkeys remove 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail pgpkeys remove` | destructive | Remove a public PGP key | `api.mail.pgpKeys.remove` | `hoody mail pgpkeys remove 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail pgpkeys update` | write | Publish or unpublish a key through WKD | `api.mail.pgpKeys.update` | `hoody mail pgpkeys update 64f1a2b3c4d5e6f7a8b9c0d1 --wkd-published` |
 | `hoody mail plans list` | read | Email limits of each plan (mailboxes, addresses, custom domains, sending, storage, how long mail is kept) and which kind of purchase gets which plan | `api.mail.plans.list` | `hoody mail plans list` |
 | `hoody mail requests get` | read | Look up the result of an earlier create by its Idempotency-Key | `api.mail.requests.get` | `hoody mail requests get --route <route> --key <key>` |
-| `hoody mail send` | action | Send a message | `api.mail.send` | `hoody mail send --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --idempotency-key <idempotency_key> --from-address-id 64f1a2b3c4d5e6f7a8b9c0d1 --to user@example.com --subject <subject> --text Hello --include-signature -y` |
+| `hoody mail send` | action | Send a message | `api.mail.send` | `hoody mail send --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --idempotency-key <idempotency_key> --from-address-id 64f1a2b3c4d5e6f7a8b9c0d1 --to user@example.com --subject <subject> --text Hello --include-signature` |
 | `hoody mail senderrules add` | write | Add a sender block or allow rule | `api.mail.senderRules.add` | `hoody mail senderrules add --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --list block --match address --value spam@example.com` |
 | `hoody mail senderrules list` | read | List sender block and allow rules | `api.mail.senderRules.list` | `hoody mail senderrules list --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --list block` |
-| `hoody mail senderrules remove` | destructive | Remove a sender rule | `api.mail.senderRules.remove` | `hoody mail senderrules remove 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
-| `hoody mail sends cancel` | action | Cancel a queued or deferred send | `api.mail.sends.cancel` | `hoody mail sends cancel 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail senderrules remove` | destructive | Remove a sender rule | `api.mail.senderRules.remove` | `hoody mail senderrules remove 64f1a2b3c4d5e6f7a8b9c0d1` |
+| `hoody mail sends cancel` | action | Cancel a queued or deferred send | `api.mail.sends.cancel` | `hoody mail sends cancel 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail sends get` | read | Read a send and each recipient’s delivery status | `api.mail.sends.get` | `hoody mail sends get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail sends keys get` | read | Find a send by its Idempotency-Key | `api.mail.sends.getByKey` | `hoody mail sends keys get --key <key> --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail sends list` | read | List sent messages and their delivery state | `api.mail.sends.list` | `hoody mail sends list --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --state submitting` |
 | `hoody mail subdomain check` | read | Check whether a subdomain is available | `api.mail.subdomain.check` | `hoody mail subdomain check --label my-label --platform-domain-id 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody mail subdomain delete` | destructive | Delete the account subdomain | `api.mail.subdomain.delete` | `hoody mail subdomain delete -y` |
+| `hoody mail subdomain delete` | destructive | Delete the account subdomain | `api.mail.subdomain.delete` | `hoody mail subdomain delete` |
 | `hoody mail subdomain set` | write | Claim or rename the account subdomain | `api.mail.subdomain.set` | `hoody mail subdomain set --label my-label --platform-domain-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail summary get` | read | Unread counts and mail state for the Hub | `api.mail.getSummary` | `hoody mail summary get` |
 | `hoody mail tags list` | read | List the plus-addressing tags of a mailbox | `api.mail.tags.list` | `hoody mail tags list --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --limit 200` |
 | `hoody mail threads get` | read | Read a conversation | `api.mail.threads.get` | `hoody mail threads get --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --thread-id <tid> --with-body` |
 | `hoody mail threads list` | read | List conversations | `api.mail.threads.list` | `hoody mail threads list --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --folder inbox` |
-| `hoody mail trash clear` | destructive | Empty Trash: delete every message in it for good | `api.mail.trash.clear` | `hoody mail trash clear --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail trash clear` | destructive | Empty Trash: delete every message in it for good | `api.mail.trash.clear` | `hoody mail trash clear --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail uploads create` | write | Stage an attachment for sending | `api.mail.uploads.create` | `hoody mail uploads create --filename <filename> --content-type application/octet-stream --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --input ./local-file` |
-| `hoody mail uploads delete` | destructive | Remove a staged attachment | `api.mail.uploads.delete` | `hoody mail uploads delete --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --upload-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody mail uploads delete` | destructive | Remove a staged attachment | `api.mail.uploads.delete` | `hoody mail uploads delete --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1 --upload-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail uploads list` | read | List the attachments staged on a mailbox | `api.mail.uploads.list` | `hoody mail uploads list --mailbox-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody mail usage get` | read | Mail limits and usage | `api.mail.getUsage` | `hoody mail usage get` |
 
@@ -846,10 +873,10 @@ At the end tell the person: the address, what was paid, when it renews and for h
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
-| `hoody network delete` | destructive | Remove computer network configuration | `api.network.delete` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 network delete -y` |
+| `hoody network delete` | destructive | Remove computer network configuration | `api.network.delete` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 network delete` |
 | `hoody network get` | read | Get computer network configuration | `api.network.get` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 network get` |
 | `hoody network start` | action | Start computer network proxy/blocking | `api.network.start` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 network start` |
-| `hoody network stop` | action | Stop computer network proxy/blocking | `api.network.stop` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 network stop -y` |
+| `hoody network stop` | action | Stop computer network proxy/blocking | `api.network.stop` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 network stop` |
 | `hoody network update` | write | Update computer network configuration | `api.network.update` | `hoody network update --type socks5 --proxy-url socks5://proxy.example.com:1080 --region eu-west-1` |
 
 ### `hoody pools` (11) — Pool management and invitations
@@ -857,14 +884,14 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
 | `hoody pools create` | write | Create pool | `api.pools.create` | `hoody pools create --name my-resource --description 'My description' --settings key=hello` |
-| `hoody pools delete` | destructive | Delete pool | `api.pools.delete` | `hoody pools delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody pools delete` | destructive | Delete pool | `api.pools.delete` | `hoody pools delete 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody pools get` | read | Get pool details | `api.pools.get` | `hoody pools get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody pools invitations accept` | action | Accept invitation | `api.pools.invitations.accept` | `hoody pools invitations accept 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody pools invitations list` | read | List pending invitations | `api.pools.invitations.list` | `hoody pools invitations list` |
 | `hoody pools invitations reject` | action | Reject invitation | `api.pools.invitations.reject` | `hoody pools invitations reject 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody pools list` | read | List user pools | `api.pools.list` | `hoody pools list` |
 | `hoody pools members invite` | write | Invite member | `api.pools.members.invite` | `hoody pools members invite 64f1a2b3c4d5e6f7a8b9c0d1 --username alice --role admin` |
-| `hoody pools members remove` | destructive | Remove member | `api.pools.members.remove` | `hoody pools members remove 64f1a2b3c4d5e6f7a8b9c0d1 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody pools members remove` | destructive | Remove member | `api.pools.members.remove` | `hoody pools members remove 64f1a2b3c4d5e6f7a8b9c0d1 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody pools members role set` | write | Update member role | `api.pools.members.setRole` | `hoody pools members role set 64f1a2b3c4d5e6f7a8b9c0d1 64f1a2b3c4d5e6f7a8b9c0d1 --role admin` |
 | `hoody pools update` | write | Update pool | `api.pools.update` | `hoody pools update 64f1a2b3c4d5e6f7a8b9c0d1 --name my-resource --description 'My description'` |
 
@@ -874,25 +901,25 @@ At the end tell the person: the address, what was paid, when it renews and for h
 |---|---|---|---|---|
 | `hoody projects computers list` | read | List the computers of a project, also of one that is shared with you | `api.computers.listByProject` | `hoody projects computers list <id> --page 1 --limit 50` |
 | `hoody projects create` | write | Create a new project | `api.projects.create` | `hoody projects create --alias Production --color '#ff0000' --max-computers 10` |
-| `hoody projects delete` | destructive | Delete project | `api.projects.delete` | `hoody projects delete 64f1a2b3c4d5e6f7a8b9c0d1 --include-deleted-items --delete-computers -y` |
+| `hoody projects delete` | destructive | Delete a project. One that still has computers is refused, unless you add --delete-computers, which deletes them too | `api.projects.delete` | `hoody projects delete 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody projects get` | read | Get project by ID | `api.projects.get` | `hoody projects get 64f1a2b3c4d5e6f7a8b9c0d1 --include-permissions` |
 | `hoody projects list` | read | List all projects | `api.projects.list` | `hoody projects list --page 1 --limit 10` |
 | `hoody projects permissions add` | write | Grant project access | `api.projects.permissions.add` | `hoody projects permissions add --project 64f1a2b3c4d5e6f7a8b9c0d1 --user-id 64f1a2b3c4d5e6f7a8b9c0d1 --permission-level read` |
 | `hoody projects permissions list` | read | List project permissions | `api.projects.permissions.list` | `hoody projects permissions list --page 1 --limit 10 --project 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody projects permissions remove` | destructive | Revoke project access | `api.projects.permissions.remove` | `hoody projects permissions remove 64f1a2b3c4d5e6f7a8b9c0d1 --project 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody projects permissions remove` | destructive | Revoke project access | `api.projects.permissions.remove` | `hoody projects permissions remove 64f1a2b3c4d5e6f7a8b9c0d1 --project 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody projects permissions update` | write | Update project permission | `api.projects.permissions.update` | `hoody projects permissions update 64f1a2b3c4d5e6f7a8b9c0d1 --project 64f1a2b3c4d5e6f7a8b9c0d1 --permission-level read` |
 | `hoody projects proxy default set` | write | Update project default proxy permission policy | `api.projects.proxy.setDefault` | `hoody projects proxy default set --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --default allow` |
-| `hoody projects proxy disable` | write | Disable the proxy permissions of a project | `api.projects.proxy.disable` | `hoody projects proxy disable --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42` |
-| `hoody projects proxy enable` | write | Enable the proxy permissions of a project | `api.projects.proxy.enable` | `hoody projects proxy enable --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42` |
-| `hoody projects proxy groups delete` | destructive | Remove project authentication group | `api.projects.proxy.deleteGroup` | `hoody projects proxy groups delete <group_name> --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 -y` |
+| `hoody projects proxy disable` | write | Switch off all web addresses of a project's computers, except where a computer has its own on/off setting. The access rules stay | `api.projects.proxy.disable` | `hoody projects proxy disable --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42` |
+| `hoody projects proxy enable` | write | Switch the web addresses of a project's computers on again, except where a computer has its own on/off setting | `api.projects.proxy.enable` | `hoody projects proxy enable --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42` |
+| `hoody projects proxy groups delete` | destructive | Remove project authentication group | `api.projects.proxy.deleteGroup` | `hoody projects proxy groups delete <group_name> --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42` |
 | `hoody projects proxy groups ip set` | write | Set IP authentication group (project) | `api.projects.proxy.setIpGroup` | `hoody projects proxy groups ip set <group_name> --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --range 192.0.2.0/24` |
 | `hoody projects proxy groups jwt set` | write | Set JWT authentication group (project) | `api.projects.proxy.setJwtGroup` | `hoody projects proxy groups jwt set <group_name> --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --secret k7Qx2Vb9Lm4Rz8Np3Hc6Wf1Jy5Ts0GaE4 --algorithm HS256 --sources header:Authorization --claims key=hello --header-authoritative` |
 | `hoody projects proxy groups password set` | write | Set password authentication group (project) | `api.projects.proxy.setPasswordGroup` | `hoody projects proxy groups password set <group_name> --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --auth-username alice --auth-password <password> --algorithm sha256 --salt <salt>` |
-| `hoody projects proxy groups permissions clear` | destructive | Remove all program permissions for a project group | `api.projects.proxy.clearGroupPermissions` | `hoody projects proxy groups permissions clear <group_name> --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 -y` |
-| `hoody projects proxy groups permissions delete` | destructive | Remove a single program permission for a project group | `api.projects.proxy.deleteGroupPermission` | `hoody projects proxy groups permissions delete <group_name> http --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 -y` |
+| `hoody projects proxy groups permissions clear` | destructive | Remove all program permissions for a project group | `api.projects.proxy.clearGroupPermissions` | `hoody projects proxy groups permissions clear <group_name> --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42` |
+| `hoody projects proxy groups permissions delete` | destructive | Remove a single program permission for a project group | `api.projects.proxy.deleteGroupPermission` | `hoody projects proxy groups permissions delete <group_name> http --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42` |
 | `hoody projects proxy groups permissions set` | write | Set project group program permission | `api.projects.proxy.setGroupPermission` | `hoody projects proxy groups permissions set <group_name> http --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --access 8080` |
 | `hoody projects proxy groups token set` | write | Set token authentication group (project) | `api.projects.proxy.setTokenGroup` | `hoody projects proxy groups token set <group_name> --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --header X-Api-Key --value <token>` |
-| `hoody projects proxy permissions delete` | destructive | Delete project proxy permissions | `api.projects.proxy.deletePermissions` | `hoody projects proxy permissions delete --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 -y` |
+| `hoody projects proxy permissions delete` | destructive | Remove all access rules of a project, its on/off setting too: every computer in it opens to everyone with its address, unless the computer's own default is deny or its own addresses are off | `api.projects.proxy.deletePermissions` | `hoody projects proxy permissions delete --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42` |
 | `hoody projects proxy permissions get` | read | Get project proxy permissions | `api.projects.proxy.getPermissions` | `hoody projects proxy permissions get --project 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody projects proxy permissions set` | write | Replace project proxy permissions JSON | `api.projects.proxy.setPermissions` | `hoody projects proxy permissions set --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --groups 'key={"type":"jwt","algorithm":"HS256","secret":"<32+ character key>","sources":["header:Authorization"]}' --permissions 'key={}' --default allow --enable-proxy` |
 | `hoody projects proxy usage get` | read | Get proxied-usage documents for every computer in a project | `api.projects.proxy.getUsage` | `hoody projects proxy usage get --from <from> --to <to> --project 64f1a2b3c4d5e6f7a8b9c0d1` |
@@ -906,7 +933,7 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody proxy aliases create` | write | Create a new proxy alias | `api.proxy.aliases.create` | `hoody proxy aliases create --computer-id 64f1a2b3c4d5e6f7a8b9c0d1 --program <program> --target-path /home/user/file.txt --expires-at 2099-01-01T00:00:00Z` |
 | `hoody proxy aliases customdomains check` | action | Check HTTPS of a custom domain again | `api.proxy.aliases.customDomains.check` | `hoody proxy aliases customdomains check 64f1a2b3c4d5e6f7a8b9c0d1 --domain example.com` |
 | `hoody proxy aliases customdomains list` | read | List the HTTPS state of an alias's custom domains | `api.proxy.aliases.customDomains.list` | `hoody proxy aliases customdomains list 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody proxy aliases delete` | destructive | Delete proxy alias | `api.proxy.aliases.delete` | `hoody proxy aliases delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody proxy aliases delete` | destructive | Delete proxy alias | `api.proxy.aliases.delete` | `hoody proxy aliases delete 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody proxy aliases disable` | write | Disable a proxy alias | `api.proxy.aliases.disable` | `hoody proxy aliases disable 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody proxy aliases enable` | write | Enable a proxy alias | `api.proxy.aliases.enable` | `hoody proxy aliases enable 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody proxy aliases get` | read | Get proxy alias by ID | `api.proxy.aliases.get` | `hoody proxy aliases get 64f1a2b3c4d5e6f7a8b9c0d1` |
@@ -925,46 +952,46 @@ At the end tell the person: the address, what was paid, when it renews and for h
 |---|---|---|---|---|
 | `hoody referrals codes check` | read | Check whether a custom referral code follows the rules and is still free (reserves nothing) | `api.referrals.codes.check` | `hoody referrals codes check <code>` |
 | `hoody referrals codes create` | write | Create a custom referral code (at most 3 at a time, 10 in total) | `api.referrals.codes.create` | `hoody referrals codes create my-code` |
-| `hoody referrals codes release` | destructive | Release a custom referral code for good: its links stop working and it is never given out again | `api.referrals.codes.release` | `hoody referrals codes release <code> -y` |
+| `hoody referrals codes release` | destructive | Release a custom referral code for good: its links stop working and it is never given out again | `api.referrals.codes.release` | `hoody referrals codes release <code>` |
 | `hoody referrals get` | read | Show your referral program status: codes, links, level, banded counts and Referral credit | `api.referrals.get` | `hoody referrals get` |
-| `hoody referrals join` | write | Join the referral program and get your first code (accounts that paid for a server plan) | `api.referrals.join` | `hoody referrals join -y` |
+| `hoody referrals join` | write | Join the referral program and get your first code (accounts that paid for a server plan) | `api.referrals.join` | `hoody referrals join` |
 
 ### `hoody servers` (32) — Server rental marketplace, rentals, and remote commands
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
-| `hoody servers autorenew disable` | destructive | Turn off auto-renew for a dedicated server rental | `api.servers.disableAutoRenew` | `hoody servers autorenew disable 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
-| `hoody servers autorenew enable` | write | Turn on auto-renew for a dedicated server rental | `api.servers.enableAutoRenew` | `hoody servers autorenew enable 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody servers autorenew disable` | destructive | Turn off auto-renew for a dedicated server rental | `api.servers.disableAutoRenew` | `hoody servers autorenew disable 64f1a2b3c4d5e6f7a8b9c0d1` |
+| `hoody servers autorenew enable` | write | Turn on auto-renew for a dedicated server rental | `api.servers.enableAutoRenew` | `hoody servers autorenew enable 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody servers commands list` | read | Get available commands | `api.servers.listCommands` | `hoody servers commands list 64f1a2b3c4d5e6f7a8b9c0d1 --category general --risk-level low` |
 | `hoody servers commands run` | action | Execute server command | `api.servers.runCommand` | `hoody servers commands run 64f1a2b3c4d5e6f7a8b9c0d1 --command-id 64f1a2b3c4d5e6f7a8b9c0d1 --parameters @parameters.json --wait` |
-| `hoody servers extend` | write | Extend rental | `api.servers.extend` | `hoody servers extend 64f1a2b3c4d5e6f7a8b9c0d1 --expected-rental-end <expected_rental_end> --additional-days 10 --max-charge-cents 9500 -y` |
+| `hoody servers extend` | write | Extend rental | `api.servers.extend` | `hoody servers extend 64f1a2b3c4d5e6f7a8b9c0d1 --expected-rental-end <expected_rental_end> --additional-days 10 --max-charge-cents 9500` |
 | `hoody servers get` | read | Get server details | `api.servers.get` | `hoody servers get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody servers jobs get` | read | Show the status of a paid subserver operation | `api.servers.getJob` | `hoody servers jobs get <id>` |
 | `hoody servers list` | read | List user servers | `api.servers.list` | `hoody servers list` |
 | `hoody servers marketplace list` | read | Browse rental marketplace | `api.servers.listMarketplace` | `hoody servers marketplace list --country US --region us-east` |
 | `hoody servers offers list` | read | List machines available to order | `api.servers.listOffers` | `hoody servers offers list --discounted-only --locale de` |
-| `hoody servers offers reserve` | write | Reserve an offer and charge your wallet immediately | `api.servers.reserveOffer` | `hoody servers offers reserve <id> --auto-renew --auto-renew-max-cents 10 --days 10 --max-charge-cents 9500 --idempotency-key <idempotency_key> -y` |
+| `hoody servers offers reserve` | write | Reserve an offer and charge your wallet immediately | `api.servers.reserveOffer` | `hoody servers offers reserve <id> --auto-renew --auto-renew-max-cents 10 --days 10 --max-charge-cents 9500 --idempotency-key <idempotency_key>` |
 | `hoody servers plans list` | read | List the paid subserver plans you can buy | `api.servers.plans.list` | `hoody servers plans list` |
 | `hoody servers plans quote` | read | Quote the price of a paid subserver plan | `api.servers.plans.quote` | `hoody servers plans quote <plan-id> --region eu-west-1 --term-months 1` |
 | `hoody servers plans regions list` | read | List the regions a paid subserver plan is sold in | `api.servers.plans.listRegions` | `hoody servers plans regions list <plan-id>` |
-| `hoody servers reboot` | action | Stop your running computers cleanly, then restart the server | `api.servers.rebootGraceful` | `hoody servers reboot 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
-| `hoody servers reboot` | destructive | Restart the server now, without stopping its computers first | `api.servers.rebootForced` | `hoody servers reboot 64f1a2b3c4d5e6f7a8b9c0d1 --force -y` |
+| `hoody servers reboot` | action | Stop your running computers cleanly, then restart the server | `api.servers.rebootGraceful` | `hoody servers reboot 64f1a2b3c4d5e6f7a8b9c0d1` |
+| `hoody servers reboot` | destructive | Restart the server now, without stopping its computers first | `api.servers.rebootForced` | `hoody servers reboot 64f1a2b3c4d5e6f7a8b9c0d1 --force` |
 | `hoody servers regions list` | read | Get available server regions | `api.servers.listRegions` | `hoody servers regions list` |
 | `hoody servers rename` | write | Rename your server | `api.servers.rename` | `hoody servers rename 64f1a2b3c4d5e6f7a8b9c0d1 --display-name 'Denver Lab' --expected-version 102030405060708090a0b0c0` |
-| `hoody servers rent` | write | Rent server | `api.servers.rent` | `hoody servers rent 64f1a2b3c4d5e6f7a8b9c0d1 --pool-id 64f1a2b3c4d5e6f7a8b9c0d1 --rental-days 10 --max-charge-cents 9500 -y` |
+| `hoody servers rent` | write | Rent server | `api.servers.rent` | `hoody servers rent 64f1a2b3c4d5e6f7a8b9c0d1 --pool-id 64f1a2b3c4d5e6f7a8b9c0d1 --rental-days 10 --max-charge-cents 9500` |
 | `hoody servers reservations get` | read | Show one of your reservations | `api.servers.getReservation` | `hoody servers reservations get <id>` |
 | `hoody servers reservations list` | read | List your reservations | `api.servers.listReservations` | `hoody servers reservations list --limit 50 --offset 0` |
 | `hoody servers stats` | read | Live CPU, memory and disk usage of a rental | `api.servers.getStats` | `hoody servers stats 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody servers subscriptions autorenew disable` | destructive | Turn off auto-renew for a server subscription | `api.servers.subscriptions.disableAutoRenew` | `hoody servers subscriptions autorenew disable <id> -y` |
-| `hoody servers subscriptions autorenew enable` | write | Turn on auto-renew for a server subscription | `api.servers.subscriptions.enableAutoRenew` | `hoody servers subscriptions autorenew enable <id> -y` |
-| `hoody servers subscriptions billingterm set` | write | Choose the billing term the next renewal of a paid subserver bills (nothing is charged now) | `api.servers.subscriptions.setBillingTerm` | `hoody servers subscriptions billingterm set <id> --term-months 1 -y` |
-| `hoody servers subscriptions buy` | write | Buy a paid subserver and charge your wallet immediately | `api.servers.subscriptions.buy` | `hoody servers subscriptions buy --plan-id 64f1a2b3c4d5e6f7a8b9c0d1 --term-months 1 --idempotency-key <idempotency_key> --max-charge-cents 9500 -y` |
-| `hoody servers subscriptions cancel` | destructive | Cancel a paid subserver subscription (no refund; held after the paid period) | `api.servers.subscriptions.cancel` | `hoody servers subscriptions cancel <id> -y` |
+| `hoody servers subscriptions autorenew disable` | destructive | Turn off auto-renew for a server subscription | `api.servers.subscriptions.disableAutoRenew` | `hoody servers subscriptions autorenew disable <id>` |
+| `hoody servers subscriptions autorenew enable` | write | Turn on auto-renew for a server subscription | `api.servers.subscriptions.enableAutoRenew` | `hoody servers subscriptions autorenew enable <id>` |
+| `hoody servers subscriptions billingterm set` | write | Choose the billing term the next renewal of a paid subserver bills (nothing is charged now) | `api.servers.subscriptions.setBillingTerm` | `hoody servers subscriptions billingterm set <id> --term-months 1` |
+| `hoody servers subscriptions buy` | write | Buy a paid subserver and charge your wallet immediately | `api.servers.subscriptions.buy` | `hoody servers subscriptions buy --plan-id 64f1a2b3c4d5e6f7a8b9c0d1 --term-months 1 --idempotency-key <idempotency_key> --max-charge-cents 9500` |
+| `hoody servers subscriptions cancel` | destructive | Cancel a paid subserver subscription (no refund; held after the paid period) | `api.servers.subscriptions.cancel` | `hoody servers subscriptions cancel <id>` |
 | `hoody servers subscriptions get` | read | Show one of your paid subserver subscriptions | `api.servers.subscriptions.get` | `hoody servers subscriptions get <id>` |
 | `hoody servers subscriptions list` | read | List your paid subserver subscriptions | `api.servers.subscriptions.list` | `hoody servers subscriptions list --limit 50 --offset 0` |
-| `hoody servers subscriptions pay` | write | Pay a held subscription and resume it (charges one billing term, one month by default) | `api.servers.subscriptions.pay` | `hoody servers subscriptions pay <id> --term-months 1 --idempotency-key <idempotency_key> --max-charge-cents 9500 -y` |
+| `hoody servers subscriptions pay` | write | Pay a held subscription and resume it (charges one billing term, one month by default) | `api.servers.subscriptions.pay` | `hoody servers subscriptions pay <id> --term-months 1 --idempotency-key <idempotency_key> --max-charge-cents 9500` |
 | `hoody servers subscriptions quote` | read | Quote an upgrade, a payment or a billing term switch of a subscription | `api.servers.subscriptions.quote` | `hoody servers subscriptions quote <id> --action upgrade --plan-id <plan-id>` |
-| `hoody servers subscriptions upgrade` | write | Upgrade a paid subserver and charge the difference | `api.servers.subscriptions.upgrade` | `hoody servers subscriptions upgrade <id> --plan-id 64f1a2b3c4d5e6f7a8b9c0d1 --idempotency-key <idempotency_key> --max-charge-cents 9500 -y` |
+| `hoody servers subscriptions upgrade` | write | Upgrade a paid subserver and charge the difference | `api.servers.subscriptions.upgrade` | `hoody servers subscriptions upgrade <id> --plan-id 64f1a2b3c4d5e6f7a8b9c0d1 --idempotency-key <idempotency_key> --max-charge-cents 9500` |
 
 ### `hoody snapshots` (5) — Computer snapshots
 
@@ -972,9 +999,9 @@ At the end tell the person: the address, what was paid, when it renews and for h
 |---|---|---|---|---|
 | `hoody snapshots alias set` | write | Update snapshot alias | `api.snapshots.setAlias` | `hoody snapshots alias set my-resource --expected-created-at 2025-01-15T10:30:00.000Z --alias my-resource` |
 | `hoody snapshots create` | write | Create computer snapshot | `api.snapshots.create` | `hoody snapshots create --alias my-resource --expiry 10` |
-| `hoody snapshots delete` | destructive | Delete computer snapshot | `api.snapshots.delete` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 snapshots delete my-resource -y` |
+| `hoody snapshots delete` | destructive | Delete computer snapshot | `api.snapshots.delete` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 snapshots delete my-resource` |
 | `hoody snapshots list` | read | Get computer snapshots | `api.snapshots.list` | `hoody snapshots list` |
-| `hoody snapshots restore` | action | Restore computer from snapshot | `api.snapshots.restore` | `hoody snapshots restore my-resource --expected-created-at 2025-01-15T10:30:00.000Z -y` |
+| `hoody snapshots restore` | action | Restore computer from snapshot | `api.snapshots.restore` | `hoody snapshots restore my-resource --expected-created-at 2025-01-15T10:30:00.000Z` |
 
 ### `hoody storage` (10) — Storage shares
 
@@ -986,7 +1013,7 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody storage incoming mount` | action | Mount an incoming share into the computer | `api.storage.incoming.mount` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 storage incoming mount 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody storage incoming unmount` | action | Unmount an incoming share from the computer | `api.storage.incoming.unmount` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 storage incoming unmount 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody storage shares create` | write | Create storage share | `api.storage.shares.create` | `hoody storage shares create --source-path /home/user/file.txt --target-computer 64f1a2b3c4d5e6f7a8b9c0d1 --mode readonly --alias my-resource` |
-| `hoody storage shares delete` | destructive | Delete storage share | `api.storage.shares.delete` | `hoody storage shares delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody storage shares delete` | destructive | Delete storage share | `api.storage.shares.delete` | `hoody storage shares delete 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody storage shares get` | read | Get storage share | `api.storage.shares.get` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 storage shares get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody storage shares list` | read | List all storage shares you have created, across all your computers | `api.storage.shares.list` | `hoody storage shares list` |
 | `hoody storage shares update` | write | Update storage share | `api.storage.shares.update` | `hoody storage shares update 64f1a2b3c4d5e6f7a8b9c0d1 --mode readonly --alias my-resource` |
@@ -996,7 +1023,7 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
 | `hoody support changes list` | read | Tickets changed since --since (start without it, then poll every 60 seconds with the returned next_since) | `api.support.tickets.listChanges` | `hoody support changes list --since 2026-01-01T00:00:00Z --limit 50` |
-| `hoody support close` | write | Close one of your tickets (a reply within 30 days reopens it) | `api.support.tickets.close` | `hoody support close 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody support close` | write | Close one of your tickets (a reply within 30 days reopens it) | `api.support.tickets.close` | `hoody support close 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody support create` | write | Open a support ticket; the message comes from --body or a UTF-8 text file (--body-file) | `api.support.tickets.create` | `hoody support create --subject "Computer will not start after resize" --category computers --body-file report.txt` |
 | `hoody support get` | read | Show one of your tickets with its messages: oldest first in a terminal; piped, in agent mode or with -o, newest first as the API returns them (reading the latest page marks it read) | `api.support.tickets.get` | `hoody support get 64f1a2b3c4d5e6f7a8b9c0d1 --before-seq 10 --limit 50` |
 | `hoody support keys get` | read | Check whether a create that sent this client_key was saved: shows the ticket and its first message (marks nothing read; not found means unknown, not refused) | `api.support.tickets.getByKey` | `hoody support keys get <client_key>` |
@@ -1021,8 +1048,8 @@ At the end tell the person: the address, what was paid, when it renews and for h
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
-| `hoody vault clear` | destructive | Clear the vault of the current realm | `api.vault.clear` | `hoody vault clear -y` |
-| `hoody vault delete` | destructive | Delete vault key | `api.vault.delete` | `hoody vault delete <key> -y` |
+| `hoody vault clear` | destructive | Clear the vault of the current realm | `api.vault.clear` | `hoody vault clear` |
+| `hoody vault delete` | destructive | Delete vault key | `api.vault.delete` | `hoody vault delete <key>` |
 | `hoody vault get` | read | Get vault key | `api.vault.get` | `hoody vault get <key> --if-missing empty` |
 | `hoody vault list` | read | List vault keys | `api.vault.list` | `hoody vault list --limit 1000` |
 | `hoody vault set` | write | Set vault key | `api.vault.set` | `hoody vault set <key> --value '{"api_key": "sk_test_123456", "encrypted": true}' --metadata @metadata.json` |
@@ -1038,19 +1065,19 @@ At the end tell the person: the address, what was paid, when it renews and for h
 | `hoody wallet billingprofile update` | write | Save or clear your billing details | `api.wallet.billingProfile.update` | `hoody wallet billingprofile update --expected-version 10 --clear --buyer-type individual` |
 | `hoody wallet credits fees list` | read | List AI credit fee history (platform fees charged on AI transfers) | `api.wallet.credits.listFees` | `hoody wallet credits fees list --page 1 --limit 20` |
 | `hoody wallet credits get` | read | Get AI balance (limit, usage, remaining) | `api.wallet.credits.get` | `hoody wallet credits get` |
-| `hoody wallet credits transfer` | write | Transfer from general balance to AI credits | `api.wallet.credits.transfer` | `hoody wallet credits transfer --amount 10.00 --expected-fee-bps <ai_credit_fee_bps> -y` |
+| `hoody wallet credits transfer` | write | Adding Hoody AI credits is not available yet; it is coming soon. | `api.wallet.credits.transfer` | `hoody wallet credits transfer --help` |
 | `hoody wallet invoices create` | action | Generate invoice for transaction | `api.wallet.invoices.create` | `hoody wallet invoices create 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet invoices download` | read | Download invoice PDF | `api.wallet.invoices.download` | `hoody wallet invoices download 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet invoices get` | read | Get invoice by ID | `api.wallet.invoices.get` | `hoody wallet invoices get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet invoices list` | read | Get all invoices | `api.wallet.invoices.list` | `hoody wallet invoices list --page 1 --limit 20` |
 | `hoody wallet invoices reissue` | write | Replace an invoice with one showing your billing details | `api.wallet.invoices.reissue` | `hoody wallet invoices reissue 64f1a2b3c4d5e6f7a8b9c0d1 --expected-profile-version 10` |
 | `hoody wallet payments availability get` | read | Which payment rails are available to this account right now | `api.wallet.payments.getAvailability` | `hoody wallet payments availability get` |
-| `hoody wallet payments card checkout create` | write | Start a card checkout to add funds (returns the checkout URL) | `api.wallet.payments.createCardCheckout` | `hoody wallet payments card checkout create --amount 25.00 -y` |
+| `hoody wallet payments card checkout create` | write | Start a card checkout to add funds (returns the checkout URL) | `api.wallet.payments.createCardCheckout` | `hoody wallet payments card checkout create --amount 25.00` |
 | `hoody wallet payments card intents get` | read | Get one card payment intent | `api.wallet.payments.getCardIntent` | `hoody wallet payments card intents get 665f1f77bcf86cd799439011` |
 | `hoody wallet payments card intents list` | read | List your card payment intents | `api.wallet.payments.listCardIntents` | `hoody wallet payments card intents list --limit 20 --offset 0` |
 | `hoody wallet payments crypto intents get` | read | Get one crypto payment intent | `api.wallet.payments.getCryptoIntent` | `hoody wallet payments crypto intents get 665f1f77bcf86cd799439012` |
 | `hoody wallet payments crypto intents list` | read | List your crypto payment intents | `api.wallet.payments.listCryptoIntents` | `hoody wallet payments crypto intents list --limit 20 --offset 0` |
-| `hoody wallet payments crypto invoices create` | write | Create a crypto payment invoice to add funds | `api.wallet.payments.createCryptoInvoice` | `hoody wallet payments crypto invoices create --amount 25.00 -y` |
+| `hoody wallet payments crypto invoices create` | write | Create a crypto payment invoice to add funds | `api.wallet.payments.createCryptoInvoice` | `hoody wallet payments crypto invoices create --amount 25.00` |
 | `hoody wallet transactions get` | read | Get transaction by ID | `api.wallet.getTransaction` | `hoody wallet transactions get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet transactions list` | read | List transactions | `api.wallet.listTransactions` | `hoody wallet transactions list --page 1 --limit 20` |
 

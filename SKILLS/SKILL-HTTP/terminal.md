@@ -1,4 +1,4 @@
-> _**HTTP skill · `terminal` namespace** · ~17,411 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `terminal` namespace** · ~17,636 tokens · hoody-sdk v1.0.11_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -74,7 +74,7 @@ Send it to the `terminal-0` host: on any other one the command turns that termin
 KIT="https://${P}-${C}-terminal-101.${N}.computers.hoody.com/api/v1/terminal"
 curl -sS --fail-with-body -X POST "$KIT/create" -H 'Content-Type: application/json' -d '{"terminal_id":"101","exclusive":true}' &&   # 409 SESSION_EXISTS: taken, use another number everywhere
 curl -sf -X POST "$KIT/write?terminal_id=101" -H 'Content-Type: application/json' -d '{"input":"cat"}' &&   # starts it; cat stands for your program; enter defaults to true
-curl -sf -X POST "$KIT/wait?terminal_id=101" -H 'Content-Type: application/json' -d '{"mode":"stable","debounce_ms":500,"timeout_ms":5000}' | jq -e .status &&
+curl -sf -X POST "$KIT/wait?terminal_id=101" -H 'Content-Type: application/json' -d '{"mode":"stable","debounce_ms":500,"timeout_ms":5000}' | jq -e '.status == "stable"' &&   # stops here on "timeout"
 curl -sf "$KIT/snapshot?terminal_id=101" | jq -er '.lines[]' &&   # the screen as text
 curl -sf -X POST "$KIT/press?terminal_id=101" -H 'Content-Type: application/json' -d '{"keys":["enter"]}' &&   # all names: GET /api/v1/terminal/keys
 curl -sf -X POST "$KIT/paste?terminal_id=101" -H 'Content-Type: application/json' -d '{"text":"some text"}'   # without Enter
@@ -239,7 +239,9 @@ curl -sf "$KIT/api/v1/terminal/result/$CID" | jq '{status, completion, exit_code
 
 An SSH session always answers `POST /api/v1/terminal/execute` asynchronously, even with `wait: true`: read `command_id` from the response and poll `GET /api/v1/terminal/result/{command_id}`. 
 
-**The identity of the other host is not checked** unless you give its key as `ssh_host_key` (base64 of `ssh-ed25519 AAAA…` without the comment and the line end): do that before you send a password over a network you do not trust.
+**With the keys the person already has on the computer** (`/home/user/.ssh`), no password: leave the password out and add `"user":"user"` to the create. ssh then runs as that account, with its keys, its SSH config and its known hosts. Left out, it runs as `root`, which doesn't find them.
+
+**Without that user, the identity of the other host is not checked** unless you give its key as `ssh_host_key` (base64 of `ssh-ed25519 AAAA…` without the comment and the line end). With that user and no key, a host seen for the first time is accepted and remembered, and one that shows another key later is refused. With the key, only that key is accepted, with or without the user. Give the key before you send a password over a network you do not trust.
 
 To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_user` and add `socks5_host` / `socks5_port` (plus `socks5_user` / `socks5_pass` if the proxy needs credentials); SOCKS5 fields without `ssh_host` and `ssh_user` are rejected. Common 400 config-error triggers: `ssh_user` without `ssh_host`, `socks5_port` out of range; `ssh_password` and `ssh_key` may be sent together (no mutual-exclusion error).
 
@@ -303,7 +305,7 @@ Never call `POST /api/v1/system/shutdown` / `POST /api/v1/system/reboot` to reco
 - `cwd` — Working directory for local bash sessions (ignored for SSH). In raw mode: the command's working directory, when the body has no cwd
 - `cwd_auto_create` — Auto-create cwd when the requested working directory does not exist yet. Applies when cwd is explicitly provided for a new or reset local session, and to a command run with mode raw. Enable with 'true', '1', or no value (default: false)
 - `shell` — Shell to use for local sessions: bash (case-insensitive), zsh, fish, sh, etc. (default: server startup command, only applies to new sessions or after reset)
-- `user` — System user to spawn shell as (requires su permissions, only applies to new sessions or after reset). In raw mode: the user the command runs as, when the body has no user
+- `user` — System user to spawn shell as (requires su permissions, only applies to new sessions or after reset). With ssh_host: the user ssh runs as, with the keys, config and known hosts of that user's home. In raw mode: the user the command runs as, when the body has no user
 - `cmd` — Base64-encoded command to execute automatically on spawn (executes once when the shell starts; ignored on an active session unless reset is true)
 - `env` — Environment variable in KEY=VALUE format (can be repeated for multiple variables, e.g., ?env=DEBUG=1&env=API_KEY=abc)
 - `skip_display_wait` — Skip waiting for Hoody Display readiness before executing command. By default, if a DISPLAY is configured, the request waits until the session's display server is ready, unless no X server holds the display and none can be started, or a wait for it already timed out on the same shell within the last 30 seconds. Commands of one terminal still run in arrival order, so a request with skip_display_wait=true runs after earlier ones still waiting (default: false)
@@ -436,7 +438,7 @@ Never call `POST /api/v1/system/shutdown` / `POST /api/v1/system/reboot` to reco
 - `cwd` — Working directory for new sessions
 - `cwd_auto_create` — Auto-create cwd when the requested working directory does not exist yet. Only applies when cwd is explicitly provided for a new local session. Enable with 'true', '1', or no value (default: false)
 - `shell` — Shell to use (bash, zsh, fish, tmux, ssh, etc.)
-- `user` — System user to spawn shell as (requires permissions)
+- `user` — System user to spawn shell as (requires permissions). With ssh_host: the user ssh runs as, with the keys, config and known hosts of that user's home
 - `cmd` — Base64-encoded command (ignored on a server without -W and by daemon-program terminals). It runs as soon as the terminal has received this connection's first settings; a connection that breaks before has run nothing and leaves nothing behind. With no shell running yet it is the first command of the shell this connection starts (of several connections waiting for the same start, only the one that starts the shell runs its own); on a shell that already runs it is typed into that shell on every connection that carries it, except from a readonly client, whose cmd is then ignored. It never runs in a shell that took the place of the one it was sent to (the terminal was reset, replaced or set up for another host or account before that): the client joins and its cmd is dropped
 - `env` — Environment variable KEY=VALUE (repeatable)
 - `display` — DISPLAY variable for X11 apps (auto-formats :N)
@@ -487,7 +489,7 @@ Never call `POST /api/v1/system/shutdown` / `POST /api/v1/system/reboot` to reco
   - `ephemeral` — Enable ephemeral session mode. … Ephemeral sessions are cleaned up after an idle timeout and have DISPLAY removed. null keeps the default, any other value that is not a boolean is refused with 400 VALIDATION_ERROR (default: false)
   - `display` — X11 display number (e.g., "1" or ":1"). Sets the DISPLAY env var and enables Hoody Display readiness waiting. The display is started if it is not running and reused if it is; it keeps running after the session is deleted (stop it with POST /api/v1/system/displays/{display}/stop).
   - `shell` — Shell to use (bash/zsh/fish/sh). Ignored for SSH sessions.
-  - `user` — System user to spawn the shell as. Ignored for SSH sessions.
+  - `user` — System user to spawn the shell as. With ssh_host: the user ssh runs as, so with the keys, the SSH config and the known hosts of that user's home; a server whose key is another than the one kept there is refused. …
   - `cwd` — Working directory for the terminal. Ignored for SSH sessions.
   - `startup_script` — Path to startup script to run
   - `welcome` — Show welcome message on startup (default: false)

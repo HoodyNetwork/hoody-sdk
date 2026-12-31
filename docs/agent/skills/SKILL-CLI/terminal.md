@@ -1,4 +1,4 @@
-> _**CLI skill · `terminal` namespace** · ~9,952 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `terminal` namespace** · ~10,157 tokens · hoody-sdk v1.0.11_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -71,7 +71,7 @@ Only for a command under 30 s; a longer one goes into a terminal of its own (wor
 ```bash
 hoody --computer "$C" terminal sessions create --terminal-id 101 --exclusive &&   # 409 SESSION_EXISTS: taken, use another number everywhere
 hoody --computer "$C" terminal sessions write 101 --input 'cat' --enter &&   # starts it; cat stands for your program
-hoody --computer "$C" terminal sessions wait 101 --mode stable --debounce-ms 500 --timeout-ms 5000 -o json | jq -e .status &&
+hoody --computer "$C" terminal sessions wait 101 --mode stable --debounce-ms 500 --timeout-ms 5000 -o json | jq -e '.status == "stable"' &&   # stops here on "timeout"
 hoody --computer "$C" terminal sessions snapshot get 101 -o json | jq -er '.lines[]' &&   # the screen as text
 hoody --computer "$C" terminal sessions keys press 101 --key enter &&   # all names: hoody terminal keys list
 hoody --computer "$C" terminal sessions paste 101 --text 'some text'   # without Enter
@@ -215,7 +215,9 @@ hoody --computer "$C" terminal commands run --terminal-id 11 --command 'hostname
 
 An SSH session always answers `hoody terminal commands run` asynchronously, even with `wait: true`: read `command_id` from the response and poll `hoody terminal commands get`. For an SSH session on another terminal, pass its number: `hoody --computer "$C" terminal commands get "$COMMAND_ID" --terminal-id 11`, with `$COMMAND_ID` holding the returned `command_id` (without `--terminal-id` the CLI asks terminal 1).
 
-**The identity of the other host is not checked** unless you give its key as `--ssh-host-key` (base64 of `ssh-ed25519 AAAA…` without the comment and the line end): do that before you send a password over a network you do not trust.
+**With the keys the person already has on the computer** (`/home/user/.ssh`), no password: leave the password out and add `--user user` to the create. ssh then runs as that account, with its keys, its SSH config and its known hosts. Left out, it runs as `root`, which doesn't find them.
+
+**Without that user, the identity of the other host is not checked** unless you give its key as `--ssh-host-key` (base64 of `ssh-ed25519 AAAA…` without the comment and the line end). With that user and no key, a host seen for the first time is accepted and remembered, and one that shows another key later is refused. With the key, only that key is accepted, with or without the user. Give the key before you send a password over a network you do not trust.
 
 To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_user` and add `socks5_host` / `socks5_port` (plus `socks5_user` / `socks5_pass` if the proxy needs credentials); SOCKS5 fields without `ssh_host` and `ssh_user` are rejected. Common 400 config-error triggers: `ssh_user` without `ssh_host`, `socks5_port` out of range; `ssh_password` and `ssh_key` may be sent together (no mutual-exclusion error).
 
@@ -249,6 +251,8 @@ Never call `hoody terminal system shutdown` / `hoody terminal system reboot` to 
 
 ## Reference
 
+Commands that ask before they act stand here without `-y`. Run like that by a script or an AI, they exit 1 and do nothing: that is wanted. Add `-y` once the person has said yes to exactly this step. Other `destructive` commands run at once from a script: get the yes first.
+
 ### `hoody terminal` (34) — Terminal sessions and execution
 
 | Command | Category | Summary | SDK Link | Example |
@@ -268,7 +272,7 @@ Never call `hoody terminal system shutdown` / `hoody terminal system reboot` to 
 | `hoody terminal processes signal` | write | Send signal to process(es) | `terminal.processes.signal` | `hoody terminal processes signal --pid <pid>` |
 | `hoody terminal sessions automation status` | read | Get per-session automation state | `terminal.sessions.getAutomationStatus` | `hoody terminal sessions automation status 1` |
 | `hoody terminal sessions create` | write | Create a terminal session | `terminal.sessions.create` | `hoody terminal sessions create --exclusive --ephemeral` |
-| `hoody terminal sessions delete` | destructive | Delete a terminal session | `terminal.sessions.delete` | `hoody terminal sessions delete 1 --incarnation 0123456789abcdef0123456789abcdef -y` |
+| `hoody terminal sessions delete` | destructive | Delete a terminal session | `terminal.sessions.delete` | `hoody terminal sessions delete 1 --incarnation 0123456789abcdef0123456789abcdef` |
 | `hoody terminal sessions keys press` | write | Send named key presses to terminal | `terminal.sessions.pressKeys` | `hoody terminal sessions keys press 1 --keys ctrl+c` |
 | `hoody terminal sessions list` | read | List all terminal sessions | `terminal.sessions.list` | `hoody terminal sessions list --history-limit 50` |
 | `hoody terminal sessions mouseevents send` | write | Send a cell-based mouse event to a terminal session | `terminal.sessions.sendMouseEvents` | `hoody terminal sessions mouseevents send 1 --event-type move --event-row 10 --event-col 10 --event-button 1` |
@@ -282,9 +286,9 @@ Never call `hoody terminal system shutdown` / `hoody terminal system reboot` to 
 | `hoody terminal sessions write` | write | Write input to terminal | `terminal.sessions.write` | `hoody terminal sessions write 1 --input <input> --enter` |
 | `hoody terminal system daemonprograms list` | read | Get daemon programs configuration | `terminal.system.listDaemonPrograms` | `hoody terminal system daemonprograms list` |
 | `hoody terminal system displays list` | read | Get display information | `terminal.system.listDisplays` | `hoody terminal system displays list` |
-| `hoody terminal system displays stop` | destructive | Stop an X display and everything drawing on it, including a display a deleted terminal session left running | `terminal.system.stopDisplay` | `hoody terminal system displays stop 1 -y` |
+| `hoody terminal system displays stop` | destructive | Stop an X display and everything drawing on it, including a display a deleted terminal session left running | `terminal.system.stopDisplay` | `hoody terminal system displays stop 1` |
 | `hoody terminal system ports list` | read | List all listening network ports | `terminal.system.listPorts` | `hoody terminal system ports list --protocol tcp --user root` |
-| `hoody terminal system reboot` | write | Reboot the system | `terminal.system.reboot` | `hoody terminal system reboot --delay 60 -y` |
-| `hoody terminal system shutdown` | write | Shutdown the system | `terminal.system.shutdown` | `hoody terminal system shutdown --delay 60 -y` |
+| `hoody terminal system reboot` | write | Reboot the system | `terminal.system.reboot` | `hoody terminal system reboot --delay 60` |
+| `hoody terminal system shutdown` | write | Shutdown the system | `terminal.system.shutdown` | `hoody terminal system shutdown --delay 60` |
 | `hoody terminal system stats` | read | Get system resources and statistics | `terminal.system.getStats` | `hoody terminal system stats` |
 

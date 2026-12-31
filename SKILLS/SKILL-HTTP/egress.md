@@ -1,4 +1,4 @@
-> _**HTTP skill · `egress` namespace** · ~2,509 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `egress` namespace** · ~2,592 tokens · hoody-sdk v1.0.11_
 
 # `egress` — the computer's outbound HTTP proxy
 
@@ -18,7 +18,7 @@ Showing a local service to the internet → `tunnel`. Blocking traffic → firew
 ## Prerequisites
 
 - A running computer; nothing to install or start. `GET /api/v1/egress/health` answers when it is there; a failure can also mean that it is overloaded.
-- **A local exit** also needs the computer's `tunnel` kit and an account login on the person's machine. Where access rules guard `tunnel` or `egress`, pass the credential to the helper; it is sent as a header, so with a rule that reads a query parameter turn the exit check off (the helper's verify option).
+- **A local exit** also needs the computer's `tunnel` kit and an account login on the person's machine. Where access rules guard `tunnel` or `egress`, pass the credential to `hoody egress local start` (`--kit-auth password --kit-user <name>`, or `--kit-auth token` or `jwt` with `--kit-token <value>`); it is sent as a header, so with a rule that reads a query parameter turn the exit check off (`--no-verify`).
 
 ## Capability URL
 
@@ -52,8 +52,8 @@ Run it on that machine (the laptop at home). **While it runs, anyone who has the
 
 It cannot be started over HTTP: use the CLI (`hoody egress local start`) or the SDK (`startLocalExit`) on that machine. `GET /api/v1/egress/upstream` then shows scheme `socks5h`, host `127.0.0.1`.
 
-- **Only the ports 80 and 443 and public addresses are reached.** More ports: the helper's port option. Never open private addresses or all ports (the helper's options for it) without access rules on `egress`: private addresses are the home network and the services on that machine, and others would get in.
-- **It refuses to start when an upstream is there** (`local exit: this computer already has an upstream`). Taking over (the helper's replace option) deletes that one with its password, and afterwards the computer goes back to its own address, not to the old proxy: only when the person says so.
+- **Only the ports 80 and 443 and public addresses are reached.** More ports: `hoody egress local start --allow-ports 80,443,22` (the list replaces the default). Never open private addresses or all ports (`--allow-private`, `--allow-ports "*"`) without access rules on `egress`: private addresses are the home network and the services on that machine, and others would get in.
+- **It refuses to start when an upstream is there** (`local exit: this computer already has an upstream`). Taking over (`--replace-upstream`) deletes that one with its password, and afterwards the computer goes back to its own address, not to the old proxy: only when the person says so.
 - **If it died without clearing up, every request through egress fails.** Read the upstream; only if it is `socks5h` on `127.0.0.1` and no other exit runs, disable it (workflow 1, Undo).
 
 ### 3. An upstream that ends by itself
@@ -82,7 +82,7 @@ curl -sSf -X POST "$EGRESS/api/v1/egress/upstream/renew?lease_id=$LEASE_ID"     
 - `400 Invalid upstream URL` (or another scheme), `Upstream destination not permitted` (not a public address), `Upstream unresolvable` (name not found in time, try again), `Invalid lease: give whole seconds from 5 to 3600`, `A lease needs an upstream URL`, `Missing or invalid lease_id`, `Failed to read body`, `Body must be UTF-8`.
 - `502 configured upstream proxy is unavailable`: see the first quirk. A 502 without a body while `state` is `active`: the upstream does not answer (wrong password, down, or a local exit that died), or the target cannot be reached.
 - `403 destination not permitted`: the target is not a public IPv4 address. Another client or a retry does not help.
-- `409 No upstream lease with this id is in force`: it ran out or was replaced; set the upstream again if it is still wanted.
+- `409 No upstream lease with this id is in force`: it ran out or was replaced. Look first which upstream is set now (`GET /api/v1/egress/upstream`): another one is somebody else's, and setting yours would replace it, so ask. Set yours again only when none is there and it is still wanted.
 - `404 {"error":"not found"}`: the request went to the proxy as if it were a website; use the address as a proxy. A `400` without text: an `https://` URL sent without `CONNECT`, a plain-text connection to the TLS port, or a broken request.
 - `405` wrong method (the health route: `Allow: GET, HEAD`), `411 Missing Content-Length`, `413 Body too large`, `408` headers too slow, `503` too many connections, `500 Failed to write config` or `Failed to read config` (the old setting stays).
 

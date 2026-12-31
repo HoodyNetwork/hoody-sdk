@@ -1,14 +1,14 @@
-> _**CLI skill · `notifications` namespace** · ~10,200 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `notifications` namespace** · ~10,235 tokens · hoody-sdk v1.0.11_
 
 # `notifications` — Trigger and consume desktop notifications inside a computer
 
 ## Purpose
 
-Two jobs in one namespace. First and most useful: **remotely inform the human operator** — an agent fires a notification from inside a computer and it pops on the user's phone, desktop, or smartwatch even when they're away from the session. Second: drive and read the computer's own desktop (`notify-send`) toasts on an X display. The user opens the kit's web page once on each device (see § Capability URL) and taps **Enable**; from then on new notifications arrive as real OS alerts on that device, even with the page closed. Delivery to devices is best-effort (bursts, connection gaps and browser limits can drop an alert), while recorded entries can also be read back over the HTTP API, subject to the configured retention (TTL), dismissals, and the history files still being there.
+Two jobs. First: **remotely inform the human operator** — an agent sends a notification from inside a computer and it pops up on the user's phone, desktop or smartwatch even when they're away. Second: drive and read the computer's own desktop (`notify-send`) toasts on an X display. The user opens the kit's web page once on each device (see § Capability URL) and taps **Enable**; from then on new notifications arrive as real OS alerts on that device, even with the page closed. Delivery to devices is best-effort (bursts, connection gaps and browser limits can drop an alert), while recorded entries can also be read back over the HTTP API, subject to the configured retention (TTL), dismissals, and the history files still being there.
 
 ## When to use
 
-- **Tell the human something happened while they're away** — "build finished", "a question waits in the chat", "deploy failed" — and have it reach their phone/desktop/smartwatch on any device where they enabled alerts on the kit page. This is the supported way for an agent to reach its operator out-of-band.
+- **Tell the human something happened while they're away** — "build finished", "a question waits in the chat", "deploy failed" — and have it reach their phone/desktop/smartwatch on any device where they enabled alerts on the kit page.
 - Surface progress or alerts from a long-running agent task as desktop toasts on a computer display (`:1`, `:2`, …).
 - Pull the notification log after a task; subscribe (WS/SSE) to react to new entries in real time.
 - Dismiss handled entries (or restore them); fetch a notification's icon.
@@ -16,10 +16,10 @@ Two jobs in one namespace. First and most useful: **remotely inform the human op
 ## When NOT to use
 
 - Status you'll read yourself in the same session → just read the command output (→ see `terminal` / `exec`); a notification is for reaching a human who isn't watching.
-- Account-level inbox, email, SMS, or verification mail → see `api` (the control-plane account inbox, unrelated to this kit).
+- Account-level inbox, email, SMS, or verification mail → see `api` (the account inbox, unrelated to this kit).
 - A question with buttons, or waiting for an answer: an alert has no buttons and returns no answer. Ask in the chat; an alert can only say that a question waits.
 - Cross-process or agent-to-agent message passing with no human and no display → see `pipe`.
-- Reacting to file changes rather than pushing a message to someone → see `watch`.
+- Reacting to file changes → see `watch`.
 - Managing the X display or windows themselves → see `display`.
 
 ## Prerequisites
@@ -101,7 +101,7 @@ Bring back what was dismissed for one display (what was dismissed without a disp
 - **The live stream.** `hoody notifications stream` takes `displays`: `"all"`, `"*"`, or a comma list of 1–5-digit IDs (each may carry a leading `:`). WS if `Upgrade`; else SSE (`connected`, 15 s `heartbeat`, `notification`, and `resync` when the subscriber fell behind; WS sends `resync` too). `displays` is required for SSE; a WS connection without it receives no notification messages until it subscribes (the Ping and `heartbeat` still arrive). Over WS the kit sends, once per heartbeat interval (default 30 s), a protocol Ping plus the same JSON `heartbeat` message (`{"type":"heartbeat","timestamp":…}`). WS clients send `{"type":"subscribe"|"unsubscribe","displays":[...]}`.
 - **Icons.** `hoody notifications list` → pick an entry with `has_icon: true` → take the last path segment of its `icon_url` as `iconId` → `hoody notifications icons get`. Honours `If-None-Match`/`If-Modified-Since`. At present no entry has an icon: the computer keeps the picture of an alert under a name this kit does not find, so `has_icon` is always `false`.
 - **How an alert reaches a device.** A display the kit cannot start answers `503`. The kit hands the alert to the display's `notify-send`; the entry then reaches the notification history, which the kit watches. The kit broadcasts each new row on its stream and attempts a Web Push to the enrolled devices whose display filter includes that display; a device in a failure cooldown, or past the push queue's capacity, is skipped, and a device that receives it shows an OS notification. It works in Android browsers, desktop Chrome, Edge and Firefox (while the browser app runs) and Safari on macOS 13 or later. For an alert that must not be missed, the notification history stays the source of truth: read it back.
-- **Enrolled devices.** In `hoody notifications push subscriptions list` each row has the device's push service, the page origin and its count of failed deliveries. `hoody notifications push test` (optional `subscriptionId`) sends a test alert, to one device or, without `subscriptionId`, to all, and reports `accepted` / `failed` / `removed` / `pending`; `accepted` means the push service took it, not that the device showed it. `hoody notifications push subscriptions delete` with a subscription `id` removes that device's push registration (only when the person asks for it: you cannot enroll it again), but the kit page enrolls the device again the next time it loads there with notification permission granted; to keep a device off, use **Turn off on this device** under **Alerts on this device** on the page. A device enrolls from the kit page, which registers the browser's own push subscription; there is no CLI command to enroll one. CLI: `hoody notifications push subscriptions list`, `hoody notifications push test [--subscription-id <id>]`, `hoody notifications push subscriptions delete <id> -y`.
+- **Enrolled devices.** In `hoody notifications push subscriptions list` each row has the device's push service, the page origin and its count of failed deliveries. `hoody notifications push test` (optional `subscriptionId`) sends a test alert, to one device or, without `subscriptionId`, to all, and reports `accepted` / `failed` / `removed` / `pending`; `accepted` means the push service took it, not that the device showed it. `hoody notifications push subscriptions delete` with a subscription `id` removes that device's push registration (only when the person asks for it: you cannot enroll it again), but the kit page enrolls the device again the next time it loads there with notification permission granted; to keep a device off, use **Turn off on this device** under **Alerts on this device** on the page. A device enrolls from the kit page, which registers the browser's own push subscription; there is no CLI command to enroll one. CLI: `hoody notifications push subscriptions list`, `hoody notifications push test [--subscription-id <id>]`, `hoody notifications push subscriptions delete <id>` (it asks first; `-y` only after the person's yes).
 - Kit slug is `n`; use `n-N` in kit URLs.
 - `dismiss.notificationIds` takes 1–1000 entries; non-integer ones are silently dropped (`[12,"13"]` dismisses only `12`; errors in Example 4). A scope holds at most 10,000 dismissed ids; a request past that is a `400` and changes nothing. `displayId` strips leading `:`.
 - `hoody notifications send` limits: `summary` ≤200 and `body` ≤1000 by default, `category` ≤50, `expire_time` 0–300000 ms (0: never expires); `urgency` ∈ `low|normal|critical`; `display` 1–40000.
@@ -285,6 +285,8 @@ A phone that mirrors notifications to a smartwatch shows them there too. The pag
 
 ## Reference
 
+Commands that ask before they act stand here without `-y`. Run like that by a script or an AI, they exit 1 and do nothing: that is wanted. Add `-y` once the person has said yes to exactly this step. Other `destructive` commands run at once from a script: get the yes first.
+
 ### `hoody notifications` (13) — Notifications
 
 | Command | Category | Summary | SDK Link | Example |
@@ -296,7 +298,7 @@ A phone that mirrors notifications to a smartwatch shows them there too. The pag
 | `hoody notifications metrics` | read | Prometheus-compatible metrics endpoint | `notifications.kit.getMetrics` | `hoody notifications metrics` |
 | `hoody notifications open` | action | Open the Notifications kit service in your browser |  | `hoody notifications open` |
 | `hoody notifications push publickey get` | read | Show the push public key (VAPID) a page subscribes with | `notifications.push.getPublicKey` | `hoody notifications push publickey get` |
-| `hoody notifications push subscriptions delete` | destructive | Stop push alerts to one subscribed device | `notifications.push.subscriptions.delete` | `hoody notifications push subscriptions delete q3F0b2tVc2VyQWdlbnQxMg -y` |
+| `hoody notifications push subscriptions delete` | destructive | Stop push alerts to one subscribed device | `notifications.push.subscriptions.delete` | `hoody notifications push subscriptions delete q3F0b2tVc2VyQWdlbnQxMg` |
 | `hoody notifications push subscriptions list` | read | List the devices subscribed to push alerts | `notifications.push.subscriptions.list` | `hoody notifications push subscriptions list` |
 | `hoody notifications push test` | action | Send a test push alert to one subscribed device, or to all | `notifications.push.test` | `hoody notifications push test --subscription-id q3F0b2tVc2VyQWdlbnQxMg` |
 | `hoody notifications restore` | destructive | Clear dismissed notifications | `notifications.restore` | `hoody notifications restore --display-id 1` |

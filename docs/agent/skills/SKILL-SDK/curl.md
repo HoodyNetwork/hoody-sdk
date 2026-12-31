@@ -1,4 +1,4 @@
-> _**SDK skill · `curl` namespace** · ~7,565 tokens · hoody-sdk v1.0.10_
+> _**SDK skill · `curl` namespace** · ~7,608 tokens · hoody-sdk v1.0.11_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 
@@ -47,10 +47,10 @@ console.log(r.data!.status_code, r.data!.body);
 The session id is a name you choose. The first call makes its cookie jar, and every call with the same id uses it.
 
 ```typescript
-const sid = `shop-${crypto.randomUUID()}`;
-await client.curl.run({ url: 'https://shop.example.com/login', method: 'POST',
-  form: { user: process.env.SHOP_USER!, pass: process.env.SHOP_PASS! }, session_id: sid, response: 'json' });
-const orders = await client.curl.run({ url: 'https://shop.example.com/orders', session_id: sid, response: 'json' });
+const sid = `app-${crypto.randomUUID()}`;
+await client.curl.run({ url: 'https://app.example.com/login', method: 'POST',
+  form: { user: process.env.APP_USER!, pass: process.env.APP_PASS! }, session_id: sid, response: 'json' });
+const orders = await client.curl.run({ url: 'https://app.example.com/orders', session_id: sid, response: 'json' });
 await client.curl.sessions.delete(sid);      // when done: the jar holds the live login (sessions.listCookies(sid) shows it)
 ```
 
@@ -61,7 +61,7 @@ The login page again instead of the data means that the login failed. If the for
 ```typescript
 const { job_id: jid } = (await client.curl.run({ url: 'https://example.com/big.iso', mode: 'async', save: true, save_path: 'big.iso', timeout: 7200 })).data;
 for (;;) {
-  const job = (await client.curl.jobs.list({ limit: 200 })).data.items.find((j) => j.id === jid);
+  const job = (await client.curl.jobs.list()).data.items.find((j) => j.id === jid);      // no limit: newer jobs would push it out
   if (job?.status === 'completed') break;
   if (!job || job.status === 'failed' || job.status === 'cancelled') throw new Error(`job: ${job?.status}`);
   await new Promise((r) => setTimeout(r, 5000));
@@ -351,8 +351,12 @@ client.curl.jobs.getResult(id: string)
 #### `list` — List all async jobs
 
 ```typescript
-client.curl.jobs.list(options?: { page?: number; limit?: number })
+client.curl.jobs.list(options?: { page?: number; limit?: number; schedule_id?: string })
 ```
+
+| Parameter | In | Description |
+|---|---|---|
+| `schedule_id` | query | Only the jobs made by this schedule (optional) |
 
 **HTTP:** `GET /api/v1/curl/jobs`
 **CLI:** `hoody curl jobs list`

@@ -1,4 +1,4 @@
-> _**CLI skill · `curl` namespace** · ~3,983 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `curl` namespace** · ~4,048 tokens · hoody-sdk v1.0.11_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 
@@ -46,10 +46,10 @@ hoody curl run --url https://api.example.com/items --method POST --json '{"name"
 The session id is a name you choose. The first call makes its cookie jar, and every call with the same id uses it.
 
 ```bash
-SID="shop-$(openssl rand -hex 4)"
-hoody curl run --url https://shop.example.com/login --method POST --form user="$SHOP_USER" --form pass="$SHOP_PASS" \
+SID="app-$(openssl rand -hex 4)"
+hoody curl run --url https://app.example.com/login --method POST --form user="$APP_USER" --form pass="$APP_PASS" \
   --session-id "$SID" --response json -o json | jq .status_code
-hoody curl run --url https://shop.example.com/orders --session-id "$SID" --response json -o json | jq -r '.status_code, .body'
+hoody curl run --url https://app.example.com/orders --session-id "$SID" --response json -o json | jq -r '.status_code, .body'
 hoody curl sessions delete "$SID" -y      # when done: the jar holds the live login (`hoody curl sessions cookies list "$SID"` shows it)
 ```
 
@@ -76,7 +76,7 @@ A POST goes the same way, with the method and JSON body of workflow 1. Retries a
 SID=$(hoody curl schedules create --cron '0 0 7 * * *' --request-url https://example.com/ping --request-job-name morning-ping -o json \
   | jq -er 'select(.message == "Schedule created") | .schedule_id') || exit 1      # every day at 07:00 UTC; stops when the same one was there before: leave that alone
 hoody curl schedules get "$SID"                  # next_run
-hoody curl jobs list --limit 50 -o json | jq -c '.items[] | select(.name == "morning-ping") | {id, status, created_at}'      # what ran
+hoody curl jobs list -o json | jq -c --arg s "$SID" '.items[] | select(.schedule_id == $s) | {id, status, created_at}'      # what ran
 # pause (--enabled goes on): hoody curl schedules update "$SID" --no-enabled
 # for good: hoody curl schedules delete "$SID" -y
 ```
@@ -138,6 +138,8 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 
 ## Reference
 
+Commands that ask before they act stand here without `-y`. Run like that by a script or an AI, they exit 1 and do nothing: that is wanted. Add `-y` once the person has said yes to exactly this step. Other `destructive` commands run at once from a script: get the yes first.
+
 ### `hoody curl` (21) — cURL jobs and schedules
 
 | Command | Category | Summary | SDK Link | Example |
@@ -152,15 +154,15 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 | `hoody curl metrics` | read | Prometheus metrics | `curl.kit.getMetrics` | `hoody curl metrics` |
 | `hoody curl run` | action | Execute HTTP request with full cURL capabilities | `curl.run` | `hoody curl run --compressed --connect-timeout 10 --url https://example.com` |
 | `hoody curl schedules create` | write | Create a recurring scheduled job | `curl.schedules.create` | `hoody curl schedules create --cron '0 0 * * * *' --enabled --request-compressed --request-url https://example.com` |
-| `hoody curl schedules delete` | destructive | Delete a schedule | `curl.schedules.delete` | `hoody curl schedules delete 770e8400-e29b-41d4-a716-446655440000 -y` |
+| `hoody curl schedules delete` | destructive | Delete a schedule | `curl.schedules.delete` | `hoody curl schedules delete 770e8400-e29b-41d4-a716-446655440000` |
 | `hoody curl schedules get` | read | Get schedule details | `curl.schedules.get` | `hoody curl schedules get 770e8400-e29b-41d4-a716-446655440000` |
 | `hoody curl schedules list` | read | List all scheduled jobs | `curl.schedules.list` | `hoody curl schedules list --page 1 --limit 50` |
 | `hoody curl schedules update` | write | Change a schedule's cron expression, enabled state or request. Omitted fields keep their stored value; passing any request flag, such as --request-url, replaces the whole stored request | `curl.schedules.update` | `hoody curl schedules update 770e8400-e29b-41d4-a716-446655440000 --cron '0 */5 * * * *' --enabled` |
 | `hoody curl sessions cookies list` | read | Get session cookies only | `curl.sessions.listCookies` | `hoody curl sessions cookies list user-session-123` |
-| `hoody curl sessions delete` | destructive | Delete a session | `curl.sessions.delete` | `hoody curl sessions delete user-session-123 -y` |
+| `hoody curl sessions delete` | destructive | Delete a session | `curl.sessions.delete` | `hoody curl sessions delete user-session-123` |
 | `hoody curl sessions get` | read | Get session details | `curl.sessions.get` | `hoody curl sessions get user-session-123` |
 | `hoody curl sessions list` | read | List all cookie sessions | `curl.sessions.list` | `hoody curl sessions list --page 1 --limit 50` |
-| `hoody curl storage delete` | destructive | Delete a saved file | `curl.storage.delete` | `hoody curl storage delete by-job/550e8400-e29b-41d4-a716-446655440000/report.pdf -y` |
+| `hoody curl storage delete` | destructive | Delete a saved file | `curl.storage.delete` | `hoody curl storage delete by-job/550e8400-e29b-41d4-a716-446655440000/report.pdf` |
 | `hoody curl storage get` | read | Download a saved file | `curl.storage.get` | `hoody curl storage get by-job/550e8400-e29b-41d4-a716-446655440000/report.pdf` |
 | `hoody curl storage list` | read | List all saved downloads | `curl.storage.list` | `hoody curl storage list --page 1 --limit 50` |
 

@@ -1,4 +1,4 @@
-> _**SDK skill · `display` namespace** · ~15,909 tokens · hoody-sdk v1.0.10_
+> _**SDK skill · `display` namespace** · ~16,420 tokens · hoody-sdk v1.0.11_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 
@@ -50,8 +50,29 @@ console.log(`https://${P}-${C}-display-10.${N}.computers.hoody.com`); // the lin
 - **Whoever has the link sees the screen, clicks, types and reads the clipboard:** give it only to people the person named.
 - The `region` is there because a display that no viewer has opened yet is 8192x4096: scaled down as a whole, the window is very small in it. When the window is not in that part, `windows.getGeometry` says where it is (workflow 3 finds its id), or look at the whole screen once with `maxWidth: 1600` in place of the `region`.
 - One program, one number: each display then has its own link and its own pictures and input. Put programs on one display only when they shall be seen together.
-- A whole desktop instead of one program: open the `desktop-N` URL (`SKILL-SDK.md § Desktop alias`).
+- A whole desktop instead of one program: see "Open a program on "desktop 1"" below.
 - To end what you started: find the pid of the program you started (check its `user` and `ppid`: the person may have one open too) with `client.terminal.processes.list({ filter: 'gimp' })`, signal that pid with `client.terminal.processes.signal({ pid, signal: 'SIGTERM' })`, then `client.terminal.sessions.delete('10', undefined, term)` and `client.terminal.system.stopDisplay(10)`. Unsaved work in the program is lost. The last step ends every program on that display: only when nothing else uses it. Signal the pid, never the name: a name reaches every such program on the computer.
+
+### Open a program on "desktop 1"
+
+Desktop N is display and terminal `1600 + N`: desktop 1 is **1601**, never display 1. The first call starts the desktop, or leaves a running one as it is.
+
+```typescript
+const desk = { serviceIndex: 1601 }, onDesk = { displayId: 1601 };
+await client.terminal.sessions.create({ terminal_id: '1601', display: '1601', desktop: true, desktop_env: 'xfce' }, desk);
+const up = await client.display.windows.wait({ condition: 'window-present', match: 'class', pattern: 'xfce4-panel|mate-panel', timeoutMs: 25000 }, onDesk);
+if (!up.data!.success) throw new Error('the desktop is not up yet');
+await client.terminal.commands.run({ command: 'soffice --calc /home/user/table.ods &', wait: true }, { terminal_id: '1601' }, desk);
+const open = await client.display.windows.wait({ condition: 'window-present', match: 'name', pattern: 'table\\.ods', timeoutMs: 25000 }, onDesk);
+if (!open.data!.success) throw new Error('no window yet');
+console.log(`https://${P}-${C}-desktop-1.${N}.computers.hoody.com`); // the link for the person
+```
+
+- Never start a screen of your own for it (`Xvfb`, `startxfce4`).
+- Never delete terminal 1601 or stop display 1601 to tidy up: that closes programs the person may be using, and unsaved work is lost. End only the program you started, by its pid.
+- The desktop doesn't come up, and the first call said `already_active`? Its screen was stopped, or terminal 1601 was started without a desktop. With `display_ready: false`, delete terminal 1601 and run the first call again. Otherwise ask the person first: programs may be running there.
+- Say that it is open on desktop 1 only when the last wait answered `true`. Otherwise say that it is not, and what you did try.
+- No window? Take a screenshot of display 1601: the program may be asking something first. Or it was already open on another screen and opened the file there (LibreOffice does).
 
 ### 2. See, act, see again
 
@@ -144,7 +165,7 @@ await client.display.keyboard.press({ keys: ['ctrl+v'] }, on10); // into the win
 
 - `400 NO_DISPLAY_CONTEXT` — supply `?displayId=N` or `*-display-N.*`.
 - `503 DISPLAY_NOT_AVAILABLE` — the X server for that `displayId` is unreachable.
-- `500 SCREENSHOT_FAILED` — the picture could not be taken or converted; `details.message` says which. If only the smaller or converted image failed, ask for the PNG without a size, quality or format option. `503 COMMAND_DEADLINE_EXCEEDED` on a screenshot: others of a large screen were still being converted, ask again.
+- `500 SCREENSHOT_FAILED` — the picture could not be taken or converted; `details.message` says which. If only the smaller or converted image failed, ask for the PNG without a size, quality or format option. If it timed out (`details.help` says so), try again in a few seconds; if it happens again, open the display once in a browser, which makes its screen smaller. `503 COMMAND_DEADLINE_EXCEEDED` on a screenshot: others of a large screen were still being converted, ask again.
 - `404 SCREENSHOT_NOT_FOUND` on `screenshots.get` or `screenshots.getLatest` — no stored capture has that timestamp, or none is stored yet on that display. Take a new one with `screenshots.capture`: `screenshots.getLatest` returns the latest stored image and takes none.
 - `409 WINDOW_NOT_VIEWABLE` — nothing was clicked or typed: no viewable window at the point, or none with keyboard focus (Quirks).
 - `404 WINDOW_NOT_FOUND` — the window is gone (on restore: or not managed by the window manager); search for it again.
@@ -232,9 +253,9 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 **Services** (the ones the notes and examples above call most come first):
 
+- `client.display.windows`: close, focus, get, getActive, getGeometry, getTitle, list, minimize, move, raise, resize, restore, search, stream, wait
 - `client.display.input`: act, actMany, click, drag, reset, select, type, wait
 - `client.display.screenshots`: capture, get, getLatest, list, save
-- `client.display.windows`: close, focus, get, getActive, getGeometry, getTitle, list, minimize, move, raise, resize, restore, search, stream, wait
 - `client.display`: get, getGeometry
 - `client.display.clipboard`: get, set
 - `client.display.keyboard`: down, press, type, up
@@ -247,209 +268,6 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 | Parameter | In | Description |
 |---|---|---|
 | `displayId` | query | Display ID to use (overrides the `*-display-N.*` hostname pattern). Valid range: 1-999999 |
-
-### `client.display.input` (8) — Mouse, keyboard, and window control operations
-
-#### `act` — Execute one action with optional screenshot
-
-```typescript
-client.display.input.act(data: DisplayInputActRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `ActBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/act`
-**CLI:** `hoody display input act --action <action>`
-
----
-
-#### `actMany` — Execute a sequence of actions
-
-```typescript
-client.display.input.actMany(data: DisplayInputActManyRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `BatchBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/batch`
-**CLI:** `hoody display input batch act --actions <actions>`
-
----
-
-#### `click` — Move cursor and click
-
-```typescript
-client.display.input.click(data: DisplayInputClickRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `ClickAtBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/click-at`
-**CLI:** `hoody display input click --x <x> --y <y>`
-
----
-
-#### `drag` — Drag from one position to another
-
-```typescript
-client.display.input.drag(data: DisplayInputDragRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `DragBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/drag`
-**CLI:** `hoody display input drag --start-x <start-x> --start-y <start-y> --end-x <end-x> --end-y <end-y>`
-
----
-
-#### `reset` — Emergency release all inputs
-
-```typescript
-client.display.input.reset(data?: DisplayInputResetRequest, options?: { displayId?: number })
-```
-
-**HTTP:** `POST /api/v1/display/input/reset`
-**CLI:** `hoody display input reset`
-
----
-
-#### `select` — Select a range via click + shift-click
-
-```typescript
-client.display.input.select(data: DisplayInputSelectRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `SelectBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/select`
-**CLI:** `hoody display input select --x <x> --y <y> --end-x <end-x> --end-y <end-y>`
-
----
-
-#### `type` — Move, click, and type in one operation
-
-```typescript
-client.display.input.type(data: DisplayInputTypeRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `TypeAtBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/type-at`
-**CLI:** `hoody display input type --x <x> --y <y> --text <text>`
-
----
-
-#### `wait` — Wait for a duration with optional screenshot
-
-```typescript
-client.display.input.wait(data: DisplayInputWaitRequest, options?: { displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `WaitBody` under Body schemas. |
-
-**HTTP:** `POST /api/v1/display/input/wait`
-**CLI:** `hoody display input wait --ms <ms>`
-
----
-
-### `client.display.screenshots` (5) — Screenshot capture and retrieval operations
-
-**Shared parameters of `client.display.screenshots`:**
-
-| Parameter | In | Description |
-|---|---|---|
-| `base64` | query | Return base64-encoded JSON response instead of binary image. Useful for AI agents and systems that can't handle binary data. Accepted values: `true`, `1`, `` (empty) - Return base64 JSON; `false`, `0` - Return binary (default) |
-
-#### `capture` — Capture a new screenshot
-
-```typescript
-client.display.screenshots.capture(options: { displayId?: number; metadata: true })  // → Promise<DisplayScreenshotsCaptureResponse>
-client.display.screenshots.capture(options?: { base64?: boolean; displayId?: number; region?: string; cursor?: boolean; maxWidth?: number; maxHeight?: number; format?: "png" | "jpeg" | "webp"; quality?: number; captureContext?: boolean; metadata?: false })  // → Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext } }>
-client.display.screenshots.capture(options?: { base64?: boolean; displayId?: number; region?: string; cursor?: boolean; maxWidth?: number; maxHeight?: number; format?: "png" | "jpeg" | "webp"; quality?: number; captureContext?: boolean; metadata?: boolean })  // → Promise<DisplayScreenshotsCaptureResponse> | Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext } }>
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `region` | query | Crop the returned image to `x1,y1,x2,y2`. Minimum 10x10 px, maximum 65535 on each axis, `x2 > x1` and `y2 > y1`; anything else, an empty `region` or one given twice included, is a 400. A capture spans the whole screen, so these are screen coordinates: the same ones `POST /api/v1/display/input/click-at` takes and `GET /api/v1/display/input/display-geometry` describes. The cropped image starts at `x1,y1`: its pixel (x, y) is screen point (x1 + x, y1 + y), unless `maxWidth` or `maxHeight` made it smaller (see the screenshot route). The region must lie inside the captured screen (`x2` at most its width, `y2` at most its height): one that does not is a 400 `VALIDATION_ERROR` naming the screen size. That check needs the capture, so it comes after the display was started. |
-| `cursor` | query | Include the pointer position in the response. Only has an effect on the base64 JSON form, which gains a `cursor` object; a binary PNG response has nowhere to put it. Accepted values: `true`, `1`, `` (empty). Anything else is off. |
-| `maxWidth` | query | Fit the image inside this width, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged. |
-| `maxHeight` | query | Fit the image inside this height, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged. |
-| `format` | query | Image format of the answer: `png` (the stored format), `jpeg` or `webp`, lowercase. Transparent areas are white in a JPEG. A very large screen needs `maxWidth` with `webp`. |
-| `quality` | query | Quality of a `jpeg` or `webp` image, 1-100 (default 80). Only with `format` jpeg or webp; with any other format it is a 400. |
-| `captureContext` | query | Report when the capture ran and where the pointer was (`capture`, or the `X-Hoody-Capture` header of a binary answer). Accepted values: `true`, `1`, `` (empty) for on, `false`, `0` for off; anything else, or the parameter given twice, is a 400. |
-| `metadata` | option | Answer the screenshot metadata instead of the image. |
-
-**Returns:** see each form above  |  **HTTP:** `GET /api/v1/display/screenshot` (with `metadata: true`: `GET /api/v1/display/screenshot/info`)
-**CLI:** `hoody display screenshots capture`
-
----
-
-#### `get` — Retrieve a specific screenshot by timestamp
-
-```typescript
-client.display.screenshots.get(timestamp: string, options?: { base64?: boolean; displayId?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `timestamp` | path | The screenshot to return. Any of these names it: Unix time in seconds (`1749541160`), with or without a fraction (`1749541160.5`). Unix time in milliseconds, microseconds or nanoseconds (`1749541160123`); the unit is read from the number of whole digits after any leading zeros (12 or more is milliseconds, 15 or more microseconds, 18 or more nanoseconds). A number that equals a stored `timestamp` exactly, as written, matches that screenshot first. A date and time, such as the `timestamp_human` field (`2025-06-10T07:39:20+00:00`): an ISO 8601 calendar date written with dashes (`2025-06-10T07:39:20Z`, with an offset or none, or `2025-06-10` alone), an RFC 2822 date (`Tue, 10 Jun 2025 07:39:20 GMT`), or a date such as `06/10/2025 07:39:20`. A date with no zone is read as UTC. ISO 8601 week and ordinal dates and the form without dashes are not accepted. A date first matches the screenshot whose `timestamp_human` is that second, then one whose `timestamp` is: `timestamp_human` is when the file was written, which can be a few seconds after `timestamp`, so one second can name two different screenshots. Unix time matches `timestamp` only. The screenshot's file name from `full.path` or `thumbnail.path` (`1749541160.4242.17.png`), or the whole path, URL-encoded. This names exactly that screenshot, even when another was taken in the same second. The `.png` can be left off a name in three parts (`1749541160.4242.17`); an older single-number name (`1749541160.png`) needs it, as without it the value is Unix time. `latest` (or `newest`): the newest stored screenshot. Times are matched to the second. Two screenshots taken in the same second share a timestamp: Unix time returns the newer one (after any exact match as written), a date the first one whose `timestamp_human` is that second (which can be the older). Use the file name to pick a screenshot exactly. Anything else is a 400 `VALIDATION_ERROR`. |
-
-**Returns:** `Promise<ApiResponse<ArrayBuffer> | DisplayScreenshotsGetResponse>` — the response Content-Type picks the branch, always under `.data`: JSON gives the parsed value, a binary type (or a non-text body sent as an attachment) an `ArrayBuffer`, and any other type, such as an HTML or plain-text body, a string, which the declared type does not list (narrow it before use)  |  **HTTP:** `GET /api/v1/display/screenshot/{timestamp}`
-**CLI:** `hoody display screenshots get <timestamp>`
-
----
-
-#### `getLatest` — Retrieve the most recent screenshot
-
-```typescript
-client.display.screenshots.getLatest(options: { displayId?: number; metadata: true })  // → Promise<DisplayScreenshotsGetLatestResponse>
-client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: number; metadata?: false })  // → Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: Base64ImageData; cursor?: { x: number; y: number } } }>
-client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: number; metadata?: boolean })  // → Promise<DisplayScreenshotsGetLatestResponse> | Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: Base64ImageData; cursor?: { x: number; y: number } } }>
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `metadata` | option | Answer the latest screenshot metadata instead of the image. |
-
-**Returns:** see each form above  |  **HTTP:** `GET /api/v1/display/screenshot/last` (with `metadata: true`: `GET /api/v1/display/screenshot/last/info`)
-**CLI:** `hoody display screenshots latest get`
-
----
-
-#### `list` — List all available screenshots
-
-```typescript
-client.display.screenshots.list(options?: { displayId?: number })
-```
-
-**HTTP:** `GET /api/v1/display/screenshots`
-**CLI:** `hoody display screenshots list`
-
----
-
-#### `save` — Capture a display screenshot and save it to the computer filesystem.
-
-```typescript
-client.display.screenshots.save(path?: string, options?: Omit<SaveScreenshotOptions, 'source' | 'path'>)
-```
-
-**Returns:** `Promise<SaveScreenshotResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
-
----
 
 ### `client.display.windows` (15) — Window management operations
 
@@ -661,6 +479,209 @@ client.display.windows.wait(data: DisplayWindowsWaitRequest, options?: { display
 
 **HTTP:** `POST /api/v1/display/input/wait-until`
 **CLI:** `hoody display windows wait --condition <condition>`
+
+---
+
+### `client.display.input` (8) — Mouse, keyboard, and window control operations
+
+#### `act` — Execute one action with optional screenshot
+
+```typescript
+client.display.input.act(data: DisplayInputActRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `ActBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/act`
+**CLI:** `hoody display input act --action <action>`
+
+---
+
+#### `actMany` — Execute a sequence of actions
+
+```typescript
+client.display.input.actMany(data: DisplayInputActManyRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `BatchBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/batch`
+**CLI:** `hoody display input batch act --actions <actions>`
+
+---
+
+#### `click` — Move cursor and click
+
+```typescript
+client.display.input.click(data: DisplayInputClickRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `ClickAtBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/click-at`
+**CLI:** `hoody display input click --x <x> --y <y>`
+
+---
+
+#### `drag` — Drag from one position to another
+
+```typescript
+client.display.input.drag(data: DisplayInputDragRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `DragBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/drag`
+**CLI:** `hoody display input drag --start-x <start-x> --start-y <start-y> --end-x <end-x> --end-y <end-y>`
+
+---
+
+#### `reset` — Emergency release all inputs
+
+```typescript
+client.display.input.reset(data?: DisplayInputResetRequest, options?: { displayId?: number })
+```
+
+**HTTP:** `POST /api/v1/display/input/reset`
+**CLI:** `hoody display input reset`
+
+---
+
+#### `select` — Select a range via click + shift-click
+
+```typescript
+client.display.input.select(data: DisplayInputSelectRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `SelectBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/select`
+**CLI:** `hoody display input select --x <x> --y <y> --end-x <end-x> --end-y <end-y>`
+
+---
+
+#### `type` — Move, click, and type in one operation
+
+```typescript
+client.display.input.type(data: DisplayInputTypeRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `TypeAtBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/type-at`
+**CLI:** `hoody display input type --x <x> --y <y> --text <text>`
+
+---
+
+#### `wait` — Wait for a duration with optional screenshot
+
+```typescript
+client.display.input.wait(data: DisplayInputWaitRequest, options?: { displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `WaitBody` under Body schemas. |
+
+**HTTP:** `POST /api/v1/display/input/wait`
+**CLI:** `hoody display input wait --ms <ms>`
+
+---
+
+### `client.display.screenshots` (5) — Screenshot capture and retrieval operations
+
+**Shared parameters of `client.display.screenshots`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `base64` | query | Return base64-encoded JSON response instead of binary image. Useful for AI agents and systems that can't handle binary data. Accepted values: `true`, `1`, `` (empty) - Return base64 JSON; `false`, `0` - Return binary (default) |
+
+#### `capture` — Capture a new screenshot
+
+```typescript
+client.display.screenshots.capture(options: { displayId?: number; metadata: true })  // → Promise<DisplayScreenshotsCaptureResponse>
+client.display.screenshots.capture(options?: { base64?: boolean; displayId?: number; region?: string; cursor?: boolean; maxWidth?: number; maxHeight?: number; format?: "png" | "jpeg" | "webp"; quality?: number; captureContext?: boolean; metadata?: false })  // → Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext } }>
+client.display.screenshots.capture(options?: { base64?: boolean; displayId?: number; region?: string; cursor?: boolean; maxWidth?: number; maxHeight?: number; format?: "png" | "jpeg" | "webp"; quality?: number; captureContext?: boolean; metadata?: boolean })  // → Promise<DisplayScreenshotsCaptureResponse> | Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext } }>
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `region` | query | Crop the returned image to `x1,y1,x2,y2`. Minimum 10x10 px, maximum 65535 on each axis, `x2 > x1` and `y2 > y1`; anything else, an empty `region` or one given twice included, is a 400. A capture spans the whole screen, so these are screen coordinates: the same ones `POST /api/v1/display/input/click-at` takes and `GET /api/v1/display/input/display-geometry` describes. The cropped image starts at `x1,y1`: its pixel (x, y) is screen point (x1 + x, y1 + y), unless `maxWidth` or `maxHeight` made it smaller (see the screenshot route). The region must lie inside the captured screen (`x2` at most its width, `y2` at most its height): one that does not is a 400 `VALIDATION_ERROR` naming the screen size. That check needs the capture, so it comes after the display was started. |
+| `cursor` | query | Include the pointer position in the response. Only has an effect on the base64 JSON form, which gains a `cursor` object; a binary PNG response has nowhere to put it. Accepted values: `true`, `1`, `` (empty). Anything else is off. |
+| `maxWidth` | query | Fit the image inside this width, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged. |
+| `maxHeight` | query | Fit the image inside this height, in pixels (1-16383, digits only, given once). The image keeps its aspect ratio and is never enlarged. |
+| `format` | query | Image format of the answer: `png` (the stored format), `jpeg` or `webp`, lowercase. Transparent areas are white in a JPEG. A very large screen needs `maxWidth` with `webp`. |
+| `quality` | query | Quality of a `jpeg` or `webp` image, 1-100 (default 80). Only with `format` jpeg or webp; with any other format it is a 400. |
+| `captureContext` | query | Report when the capture ran and where the pointer was (`capture`, or the `X-Hoody-Capture` header of a binary answer). Accepted values: `true`, `1`, `` (empty) for on, `false`, `0` for off; anything else, or the parameter given twice, is a 400. |
+| `metadata` | option | Answer the screenshot metadata instead of the image. |
+
+**Returns:** see each form above  |  **HTTP:** `GET /api/v1/display/screenshot` (with `metadata: true`: `GET /api/v1/display/screenshot/info`)
+**CLI:** `hoody display screenshots capture`
+
+---
+
+#### `get` — Retrieve a specific screenshot by timestamp
+
+```typescript
+client.display.screenshots.get(timestamp: string, options?: { base64?: boolean; displayId?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `timestamp` | path | The screenshot to return. Any of these names it: Unix time in seconds (`1749541160`), with or without a fraction (`1749541160.5`). Unix time in milliseconds, microseconds or nanoseconds (`1749541160123`); the unit is read from the number of whole digits after any leading zeros (12 or more is milliseconds, 15 or more microseconds, 18 or more nanoseconds). A number that equals a stored `timestamp` exactly, as written, matches that screenshot first. A date and time, such as the `timestamp_human` field (`2025-06-10T07:39:20+00:00`): an ISO 8601 calendar date written with dashes (`2025-06-10T07:39:20Z`, with an offset or none, or `2025-06-10` alone), an RFC 2822 date (`Tue, 10 Jun 2025 07:39:20 GMT`), or a date such as `06/10/2025 07:39:20`. A date with no zone is read as UTC. ISO 8601 week and ordinal dates and the form without dashes are not accepted. A date first matches the screenshot whose `timestamp_human` is that second, then one whose `timestamp` is: `timestamp_human` is when the file was written, which can be a few seconds after `timestamp`, so one second can name two different screenshots. Unix time matches `timestamp` only. The screenshot's file name from `full.path` or `thumbnail.path` (`1749541160.4242.17.png`), or the whole path, URL-encoded. This names exactly that screenshot, even when another was taken in the same second. The `.png` can be left off a name in three parts (`1749541160.4242.17`); an older single-number name (`1749541160.png`) needs it, as without it the value is Unix time. `latest` (or `newest`): the newest stored screenshot. Times are matched to the second. Two screenshots taken in the same second share a timestamp: Unix time returns the newer one (after any exact match as written), a date the first one whose `timestamp_human` is that second (which can be the older). Use the file name to pick a screenshot exactly. Anything else is a 400 `VALIDATION_ERROR`. |
+
+**Returns:** `Promise<ApiResponse<ArrayBuffer> | DisplayScreenshotsGetResponse>` — the response Content-Type picks the branch, always under `.data`: JSON gives the parsed value, a binary type (or a non-text body sent as an attachment) an `ArrayBuffer`, and any other type, such as an HTML or plain-text body, a string, which the declared type does not list (narrow it before use)  |  **HTTP:** `GET /api/v1/display/screenshot/{timestamp}`
+**CLI:** `hoody display screenshots get <timestamp>`
+
+---
+
+#### `getLatest` — Retrieve the most recent screenshot
+
+```typescript
+client.display.screenshots.getLatest(options: { displayId?: number; metadata: true })  // → Promise<DisplayScreenshotsGetLatestResponse>
+client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: number; metadata?: false })  // → Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: Base64ImageData; cursor?: { x: number; y: number } } }>
+client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: number; metadata?: boolean })  // → Promise<DisplayScreenshotsGetLatestResponse> | Promise<ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: Base64ImageData; cursor?: { x: number; y: number } } }>
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `metadata` | option | Answer the latest screenshot metadata instead of the image. |
+
+**Returns:** see each form above  |  **HTTP:** `GET /api/v1/display/screenshot/last` (with `metadata: true`: `GET /api/v1/display/screenshot/last/info`)
+**CLI:** `hoody display screenshots latest get`
+
+---
+
+#### `list` — List all available screenshots
+
+```typescript
+client.display.screenshots.list(options?: { displayId?: number })
+```
+
+**HTTP:** `GET /api/v1/display/screenshots`
+**CLI:** `hoody display screenshots list`
+
+---
+
+#### `save` — Capture a display screenshot and save it to the computer filesystem.
+
+```typescript
+client.display.screenshots.save(path?: string, options?: Omit<SaveScreenshotOptions, 'source' | 'path'>)
+```
+
+**Returns:** `Promise<SaveScreenshotResult>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
 
 ---
 

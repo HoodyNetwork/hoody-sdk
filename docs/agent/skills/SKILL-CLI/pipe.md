@@ -1,4 +1,4 @@
-> _**CLI skill · `pipe` namespace** · ~5,124 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `pipe` namespace** · ~5,248 tokens · hoody-sdk v1.0.11_
 
 # `pipe` — Zero-storage streaming HTTP transfers
 
@@ -37,11 +37,13 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 **Whoever can reach the pipe URL and knows the name can take the data, send in your place or watch.** Use a new random name for every transfer, never a word like `backup`. For private data put a password on the pipe URL first (`SKILL-CLI.md § Proxy URLs`, "How to gate").
 
+**With a password on the pipe URL,** every process that contacts the pipe needs `HOODY_KIT_AUTH=password`, `HOODY_KIT_USER` and `HOODY_KIT_PASSWORD` in its environment, on both sides, the commands in the two terminals below too. Read the password from a private file on each machine, never write it into `--command`. A printed link does not sign anybody in: the person who opens it is asked for the password.
+
 ```bash
 # 1. Where you are signed in; B is the id of the receiving computer
 NAME="transfer-$(openssl rand -hex 8)"; KIT=$(hoody --computer "$B" pipe url get "$NAME" | cut -d/ -f1-3); echo "NAME=$NAME KIT=$KIT"
-# 2. On the receiving computer, with those two values (no sign-in needed). It waits for the sender.
-OUT=/data/big.img; [ ! -e "$OUT" ] && hoody pipe receive "$NAME" --pipe-url "$KIT" --wait 600 --sha256 --out-file "$OUT.part" && mv -n "$OUT.part" "$OUT"
+# 2. On the receiving computer, with those two values (no account sign-in needed; a pipe with a password needs that). It waits for the sender.
+OUT=/data/big.img; [ ! -e "$OUT" ] && [ ! -e "$OUT.part" ] && hoody pipe receive "$NAME" --pipe-url "$KIT" --wait 600 --sha256 --out-file "$OUT.part" && mv -n "$OUT.part" "$OUT"
 # 3. On the sending computer, within those 10 minutes
 hoody pipe send "$NAME" /data/big.img --pipe-url "$KIT" --wait 600 --sha256
 ```
@@ -58,7 +60,7 @@ F=/data/big.img; T=1400; NAME="transfer-$(openssl rand -hex 8)"      # T: a term
 KIT=$(hoody --computer "$B" pipe url get "$NAME" | cut -d/ -f1-3); [ -n "$KIT" ] || exit 1
 for X in "$B" "$A"; do hoody --computer "$X" terminal sessions create --terminal-id $T --exclusive --user root --shell /bin/bash || exit 1; done
 run() { hoody --computer "$1" terminal commands run --terminal-id $T --timeout 86400 --no-wait --command "$2" -o json | jq -er .command_id; }
-RB=$(run "$B" "mkdir -p $(dirname "$F") && [ ! -e $F ] && hoody pipe receive $NAME --pipe-url $KIT --wait 600 --sha256 --out-file $F.part && mv -n $F.part $F") || exit 1
+RB=$(run "$B" "mkdir -p $(dirname "$F") && [ ! -e $F ] && [ ! -e $F.part ] && hoody pipe receive $NAME --pipe-url $KIT --wait 600 --sha256 --out-file $F.part && mv -n $F.part $F") || exit 1
 RA=$(run "$A" "hoody pipe send $NAME $F --pipe-url $KIT --wait 600 --sha256") || exit 1
 result() { until R=$(hoody --computer "$1" terminal commands get "$2" --terminal-id $T -o json) && ! jq -e '.status == "queued" or .status == "running"' <<<"$R" >/dev/null; do sleep 10; done; jq '{status, exit_code, stdout}' <<<"$R"; [ "$(jq .exit_code <<<"$R")" = 0 ]; }
 result "$A" "$RA"; result "$B" "$RB" && echo "INTACT on B: $F"      # B is the one that counts: it checked the sum

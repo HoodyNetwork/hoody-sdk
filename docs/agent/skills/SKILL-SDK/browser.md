@@ -1,4 +1,4 @@
-> _**SDK skill · `browser` namespace** · ~43,131 tokens · hoody-sdk v1.0.10_
+> _**SDK skill · `browser` namespace** · ~43,536 tokens · hoody-sdk v1.0.11_
 
 # `browser` — Per-computer Chromium or Firefox instances, one per slot
 
@@ -42,7 +42,7 @@ import { writeFileSync } from 'node:fs';
 const slot = { serviceIndex: 4 };
 const empty = await client.browser.instances.get({ start: false }, slot).then(() => false, (e: any) => e.status === 404);
 if (!empty) throw new Error('slot 4 is in use or did not answer 404: take another number');
-const gen = (await client.browser.instances.start({ showBrowser: false }, slot)).data?.instanceGeneration;
+const gen = (await client.browser.instances.start({ showBrowser: false, exclusive: true }, slot)).data?.instanceGeneration;
 if (!gen) throw new Error('start returned no instanceGeneration: stop here');
 try {
   await client.browser.page.navigate({ url: 'https://example.com', instanceGeneration: gen }, undefined, slot);
@@ -59,7 +59,7 @@ Keep only the reads you need, or use `page.getHtml`, `page.getMarkdown` or `page
 
 - **A page you built: two pictures, phone and desktop.** Start with `viewport: '{"width":390,"height":844}'`, take the first, make it wide with `viewport.set` and `{ viewport: { width: 1440, height: 900 } }`, take the second. Look at both yourself: nothing cut off, nothing on top of something else, no scrolling sideways.
 - Leave the stop out to keep working in the same browser: it ends by itself after 1 h without use. Stopping loses its tabs, cookies and logins, so stop only a browser you started.
-- On a slot that already runs one, `instances.start` hands that browser back and applies none of your options. When `stealth` differs it answers 409 `INSTANCE_BACKEND_MISMATCH`, and an omitted one counts as on: on a browser started with `stealth: false` or `browser: 'firefox'`, repeat that option. For other options take another slot.
+- On a slot that already runs one, `instances.start` hands that browser back and applies none of your options. When `stealth` differs it answers 409 `INSTANCE_BACKEND_MISMATCH`, and an omitted one counts as on: on a browser started with `stealth: false` or `browser: 'firefox'`, repeat that option. For other options take another slot. With `exclusive: true` the start answers 409 `INSTANCE_EXISTS` instead and changes nothing, so a browser you get is yours. An older browser service ignores it without a word: always look first too, as above.
 - `page.navigate` opens a new tab each time, unless you name a `tabId` or add `onlyIfNotExists: true` (reuses a tab already on that URL). A `url` on `page.captureScreenshot`, `page.exportPdf` or `page.getMarkdown` replaces the page in the active tab.
 - No display (503 `DISPLAY_UNAVAILABLE`, or 400 `display is required`): start headless, as above.
 
@@ -90,13 +90,13 @@ In the block of workflow 1, add `stealth: false` to the start and put these in p
 ```typescript
   const logs = await client.browser.logs.listConsole({ instanceGeneration: gen, type: 'error' }, slot); // without type: everything
   const requests = await client.browser.logs.listNetwork({ instanceGeneration: gen }, slot);
-  const title = await client.browser.page.evaluate({ script: 'document.title' }, { instanceGeneration: gen }, slot); // { result: … }
+  const title = await client.browser.page.evaluate({ script: 'document.title' }, { instanceGeneration: gen }, slot); // title.data.result
 ```
 
 - `page.evaluate`: a script may take 30 s at most (504 `TIMEOUT`, `details.phase` `evaluate`).
 - `logs.listConsole` and `logs.listNetwork` each keep the last 500 entries. `since` (ISO time) filters; page with `limit` and `after: nextCursor`. `clear: true` empties the log for every reader.
 - **Read the JSON a page got instead of reading it off the page.** Find the request with `logs.listNetwork` (`resourceType: 'xhr,fetch'`, `urlPrefix`), then read it by its `requestId` with `network.requests.get` and `body: 'response'`. Nothing is sent to the site. Do it at once: the browser drops bodies soon, and then the answer is 410 `BODY_UNAVAILABLE`. Bodies are not masked and can hold secrets: never print them whole for the person.
-- `network.rules.add` blocks requests, answers them itself or changes their headers; `network.conditions.set` takes the browser offline or slows it down. Both hold for every tab until they are removed (`network.rules.clear`, `reset: true`) or the browser stops: remove them after a test.
+- `network.rules.add` blocks requests, answers them itself or changes their headers; `network.conditions.set` takes the browser offline or slows it down. Both hold for every tab until they are removed (`network.rules.clear`, `reset: true`) or the browser stops: remove them after a test. If others use this browser, give your own context (`contextId`) both when you set and when you remove: without it you change every tab, and removing takes away the others' rules and slowdowns too.
 - `performance.get` says how fast the page in a tab loaded and why it is slow. With `reload: true` it loads the page again: what was typed there and not saved is lost.
 
 ### 4. Hand a step to a person (login, CAPTCHA)
@@ -107,7 +107,7 @@ Opens the page in a browser with a window on an empty slot and prints the link f
 const slot = { serviceIndex: 4 };
 const empty = await client.browser.instances.get({ start: false }, slot).then(() => false, (e: any) => e.status === 404);
 if (!empty) throw new Error('slot 4 is in use or did not answer 404: take another number');
-const gen = (await client.browser.instances.start({ useRemoteDebuggingPort: false }, slot)).data?.instanceGeneration;
+const gen = (await client.browser.instances.start({ useRemoteDebuggingPort: false, exclusive: true }, slot)).data?.instanceGeneration;
 if (!gen) throw new Error('start returned no instanceGeneration: stop here');
 await client.browser.page.navigate({ url: 'https://example.com/login', instanceGeneration: gen }, undefined, slot);
 const h = (await client.browser.handoff.start({ instanceGeneration: gen, reason: 'verification', private: true, expiresInMs: 1800000 }, undefined, slot)).data!;
@@ -131,7 +131,7 @@ await client.browser.page.getSnapshot({ instanceGeneration: gen, mode: 'interact
 
 For a website project or business research, **offer** the user a recorded browser of its own that they can watch. Start it when they agree, not unprompted.
 
-1. Start it with a window on an empty slot, e.g. 2: `client.browser.instances.start({}, { serviceIndex: 2 })`. Add the identity the project needs: an egress proxy (`proxyServer`, `proxyUsername`, `proxyPassword`, `proxyBypass`), `userAgent`, `viewport`, `locale`, `geolocation`, extensions.
+1. Start it with a window on an empty slot, e.g. 2: `client.browser.instances.start({}, { serviceIndex: 2 })`. Chromium's window opens at 1920×1080. Add the identity the project needs: an egress proxy (`proxyServer`, `proxyUsername`, `proxyPassword`, `proxyBypass`), `userAgent`, `viewport`, `locale`, `geolocation`, extensions.
 2. Give the user `https://{P}-{C}-browser-2.{N}.computers.hoody.com/?view=display&start=false`, the live view. Whoever can open that host watches and controls the browser, its logins included: if that is too open, restrict it first (workflow 2, step 1). Keep `start=false`: without it the link starts a browser with default options on an empty slot, and only `instances.stop` and a new start bring yours. That loses what the person opened there: ask first. Without the whole query the link is a dashboard: the same view plus tabs, captures, history and logs.
 3. `instances.getDevtoolsUrls` gives a second link, a live DevTools inspector. It is full control of the browser: only for someone you would give the browser to.
 4. What the user or you open there goes into the slot's history (top-level navigations, best effort, kept 30 days) and survives the browser. Read it with `history.list` (`since`, `domain`, `limit`; Example 3). `history.clear` cannot be undone and has no domain filter: with `before` it deletes every older entry of the slot, without it ALL of the slot's history. Say what goes and wait for the yes.
@@ -216,7 +216,7 @@ The file holds the cookies and what the sites stored: whoever has it is signed i
 
 ```typescript
 import { readFile, writeFile } from 'node:fs/promises';
-const url = 'https://{P}-{C}-browser-4.{N}.computers.hoody.com/api/v1/browser/storage-state?start=false';   // 4 is the slot
+const url = `https://${P}-${C}-browser-4.${N}.computers.hoody.com/api/v1/browser/storage-state?start=false`;   // 4 is the slot; P, C, N: project id, computer id, server name
 const saved = await fetch(url);
 if (!saved.ok) throw new Error(`not saved: ${saved.status}`);
 const state = (await saved.json()) as { cookies: { domain: string }[] };
@@ -239,8 +239,8 @@ For "Test my app like a new visitor" take an empty slot (workflow 1), so no sign
 - The `browser-X` hostname selects the instance: the proxy derives `browser_port` and `display` from it and overrides caller-supplied values. A `browser_id` (or another instance selector in the query or JSON body) that names a different instance is refused with 400 `INSTANCE_SELECTOR_CONFLICT`, `details.field` naming it, and nothing runs: leave it out or call that instance's own host. Choose the slot by passing `{ serviceIndex: X }` as the template-vars argument, e.g. `page.navigate({ url }, {}, { serviceIndex: 2 })` (default 1). A `browser_id` option on methods that have one picks the `browser-X` host too; `viewport.get`, `viewport.set` and `kit.*` have none. If you pass both, they must name the same slot; otherwise the SDK throws a `ValidationError` before sending a request.
 - **Many calls start a browser with default options when none runs on the slot**, unless you pass `start: false` or an `instanceGeneration`. So `instances.get({ start: false })` and `tabs.list({ start: false })` only look at what runs there (404: nothing). `page.getSnapshot`, `page.act`, `page.wait`, `instances.stop`, `instances.shutdown`, `instances.getDevtoolsUrls` and `viewport.get`/`viewport.set` never start one, nor do the history, health and metrics calls.
 - A later start with a different `allowedOrigins`, `checkpointId` or `defaultMotion` is refused with 409 `REQUIRES_RESTART`; every other difference except `stealth` is ignored without a word.
-- `instances.restart` keeps the options the browser was started with unless you send new ones, but it is a new browser: tabs, cookies and logins are lost.
-- **End a browser only with `instances.stop` and the generation its start gave you** (`expectedGeneration: gen`; check first that `gen` is not empty). A 409 means that yours is gone or was replaced: leave the slot alone. Stopping deletes the profile: tabs, cookies and logins are gone, history stays. A browser that was killed can leave its profile, cookies included, on the computer until a later start removes it.
+- `instances.restart` keeps the options the browser was started with unless you send new ones, but it is a new browser: tabs, cookies and logins are lost, except those of a browser started with a checkpoint (`checkpointId`), which keeps its logins.
+- **End a browser only with `instances.stop` and the generation its start gave you** (`expectedGeneration: gen`; check first that `gen` is not empty). A 409 means that yours is gone or was replaced: leave the slot alone. Stopping deletes the profile: tabs, cookies and logins are gone, history stays; the logins of a checkpoint stay for the next start with it. A browser that was killed can leave its profile, cookies included, on the computer until a later start removes it.
 - `instances.stop` waits a bounded time for the end and answers 200 even when it did not see it: the slot then refuses a start with 502 `INSTANCE_QUARANTINED` for a while. `instances.shutdown` does not wait and has no guard: do not use it.
 - `stealth: true` is ignored on Firefox: the stealth engine is Chromium-only.
 - Extensions need a headful instance and run on a persistent profile.
@@ -273,7 +273,7 @@ Branch on the code, not on the message.
 - `INSTANCE_CHANGED` 409 — the `instanceGeneration` sent no longer matches the running instance (`details.expected` is null when no instance exists); re-read `instances.get`.
 - `INSTANCE_SELECTOR_CONFLICT` 400 — an instance selector (`details.field`, such as `browser_id`) is malformed or names another instance than the `browser-X` host; nothing ran (see Quirks).
 - `TIMEOUT` 504 from `page.getSnapshot`, `page.act` or `page.wait` — the call spent its own budget (default 10000 ms, max 30000). `details.phase` says where; `details.outcome` `not-started` means nothing was sent. For `page.wait` this is how a condition that never held is reported, without `details.outcome`. `page.act` and `page.wait` take `timeoutMs` in the body object, but `page.getSnapshot` takes the budget as the option `operationTimeoutMs` (its `timeoutMs` option is the client's request timeout).
-- `TIMEOUT` 504 with `details.outcome` `unknown` — the request passed the service's own deadline (600 s by default) and the work was not cancelled: with `details.phase` `launch` the instance may still come up (check `instances.get` with `start: false`), with `proxy` or `server` the call may already have taken effect. Look before you repeat it. A 408 means the request's body never arrived in full.
+- `TIMEOUT` 504 with `details.outcome` `unknown` and any `details.phase` but `navigation` (next line) — the request passed the service's own deadline (600 s by default) and the work was not cancelled: with `details.phase` `launch` the instance may still come up (check `instances.get` with `start: false`), with `proxy` or `server` the call may already have taken effect. Look before you repeat it. A 408 means the request's body never arrived in full.
 - `TIMEOUT` 504 with `details.phase` `navigation` from `page.navigate`, or from a screenshot, PDF or markdown call that carries a URL — the site did not answer or finish within 30 s, the most there is. A page that had not arrived does not arrive later, and the tab keeps the page it had: do not read it as the new one, call again. When only the page's files are slow, `page.navigate` with `waitUntil: 'domcontentloaded'` does not wait for them.
 - `STALE_SNAPSHOT` 409 — a newer snapshot or a navigation replaced the ref's snapshot, or its iframe loaded a new document or was removed (`details.reason` `frame-navigated` or `frame-gone`); take a new snapshot. When `details.outcome` is present, read it before repeating an action.
 - `TAB_BUSY` 409 — another operation holds that tab (`page.act`, `page.getSnapshot`, `page.navigate`, `tabs.close`, or a screenshot, PDF or markdown call that carries a URL); `details.op` names it; wait for it. `page.wait` never holds the tab.
@@ -301,7 +301,7 @@ Branch on the code, not on the message.
 
 ### 1. Authenticated scrape — set session cookie, browse, extract, clear
 
-**Goal:** read a page behind a login with a session cookie you were given, then clear the cookie jar and stop that browser. Use a slot nothing else uses: the check refuses a slot that already has an instance, but not one started there at the same moment. The cookie value is a login: read it without echo and keep it out of command lines and source (in a shell that exports every assignment, `set -a`, run `set +a` first).
+**Goal:** read a page behind a login with a session cookie you were given, then clear the cookie jar and stop that browser. Use a slot nothing else uses: the check refuses a slot that already has an instance, but not one started there at the same moment (`exclusive: true` refuses that too, unless the browser service is an older one). The cookie value is a login: read it without echo and keep it out of command lines and source (in a shell that exports every assignment, `set -a`, run `set +a` first).
 
 Each cookie needs `name`, `value`, and either an absolute http(s) `url` or both `domain` and `path`, never `url` together with one of them (400 `VALIDATION_ERROR` names the field). Optional: `httpOnly`, `secure` (with `url` leave it out, or it must match the scheme), `sameSite` (`Strict|Lax|None`), `expires` (Unix seconds, -1 = session). `client.browser.cookies.list(g, slot)` reads them back with their values: do not print a login.
 
@@ -310,7 +310,7 @@ const slot = { serviceIndex: 2 }; // _templateVars: routes every call to browser
 // Only on an empty slot (404): start on a running slot makes no new instance (it hands that one back, or refuses).
 const free = await client.browser.instances.get({ start: false }, slot).then(() => false, (e: any) => e.status === 404);
 if (!free) throw new Error('slot 2 is in use or did not answer 404: use a free slot');
-const gen = (await client.browser.instances.start({ showBrowser: false, stealth: false, useRemoteDebuggingPort: false }, slot)).data?.instanceGeneration;
+const gen = (await client.browser.instances.start({ showBrowser: false, stealth: false, useRemoteDebuggingPort: false, exclusive: true }, slot)).data?.instanceGeneration;
 if (!gen) throw new Error('start returned no instanceGeneration: stop here');
 const g = { instanceGeneration: gen }; // every call below acts only on that instance
 try {
@@ -329,12 +329,12 @@ try {
 
 ### 2. `page.navigate` with explicit viewport, locale, and User-Agent
 
-**Goal:** look like a phone in France to a site that answers by place or device. These settings apply only when `instances.start` creates the instance, so use an empty slot.
+**Goal:** look like a phone in France to a site that answers by place or device. These settings apply only when `instances.start` creates the instance, so use an empty slot: look first that nothing runs on slot 3, as in workflow 1 (an older browser service ignores the exclusive option below).
 
 ```typescript
 const slot = { serviceIndex: 3 }; // _templateVars: routes every call to browser-3
 await client.browser.instances.start({
-  showBrowser: false, stealth: true,
+  showBrowser: false, stealth: true, exclusive: true,
   viewport: '{"width":390,"height":844}', locale: 'fr-FR', timezoneId: 'Europe/Paris',
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
   geolocation: '{"latitude":48.8566,"longitude":2.3522,"accuracy":20}',
@@ -377,11 +377,11 @@ module.exports = async (req, res) => {
     .then(() => true, (e) => { if (e.status === 404) return false; throw e; });
   if (busy) throw new Error('browser slot 5 is in use');
 
-  const gen = (await hoody.browser.instances.start({ showBrowser: false }, slot)).data.instanceGeneration;
+  const gen = (await hoody.browser.instances.start({ showBrowser: false, exclusive: true }, slot)).data.instanceGeneration;
   try {
     await hoody.browser.page.navigate({ url: 'https://example.com', instanceGeneration: gen }, undefined, slot);
     const shot = await hoody.browser.page.captureScreenshot({ instanceGeneration: gen, fullPage: true, format: 'base64' }, slot);
-    const file = `/home/user/page-shots/${new Date().toISOString().slice(0, 10)}.png`; // full path: this runs as root
+    const file = `/home/user/page-shots/${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.png`; // full path: this runs as root; the time keeps an earlier picture of the day
     fs.mkdirSync('/home/user/page-shots', { recursive: true });
     fs.writeFileSync(file, Buffer.from(shot.data.data, 'base64'));
     res.json({ file });
@@ -753,7 +753,7 @@ client.browser.instances.getDevtoolsUrls(options?: { browser_id?: string; start?
 client.browser.instances.launch(data?: BrowserInstancesLaunchRequest, options?: { browser_id?: string; shareKey?: string })
 ```
 
-**Body:** `{ chromiumVersion: string, fingerprintId: string, useRemoteDebuggingPort: bool, remoteDebuggingPort: int, remoteDebuggingAddress: string, extensions: string[], extensionsDir: string, extensionsStoreIds: string[], proxyServer: string, proxyUsername: string, proxyPassword: string, proxyBypass: string, enableQuic: bool, enableDnsOverHttps: bool, dnsOverHttpsUrl: string, display: int | string, showBrowser: bool, sessionName: string, timezoneId: string, locale: string, userAgent: string, viewport: { width: int, height: int, deviceScaleFactor: number, screenWidth: int, screenHeight: int }|null, noViewport: bool, geolocation: { latitude: number, longitude: number, accuracy: number }, launchArguments: string[], browser: "chromium" | "firefox", firefoxVersion: string, firefoxExecutablePath: string, showDevtools: bool, userProfile: object, isMobile: bool, hasTouch: bool, colorScheme: "light" | "dark" | "no-preference", reducedMotion: "reduce" | "no-preference", forcedColors: "active" | "none", permissions: string[], webrtcPolicy: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp", expectedGeneration: string, stealth: bool, iframe: bool, iframe_url: string, maximize_new_windows: bool, extraHTTPHeaders: { [key: string]: string }, allowedOrigins: string[], checkpointId: string, defaultMotion: "instant" | "smooth", attach: { port*: int, key*: string } }`
+**Body:** `{ chromiumVersion: string, fingerprintId: string, useRemoteDebuggingPort: bool, remoteDebuggingPort: int, remoteDebuggingAddress: string, extensions: string[], extensionsDir: string, extensionsStoreIds: string[], proxyServer: string, proxyUsername: string, proxyPassword: string, proxyBypass: string, enableQuic: bool, enableDnsOverHttps: bool, dnsOverHttpsUrl: string, display: int | string, showBrowser: bool, sessionName: string, timezoneId: string, locale: string, userAgent: string, viewport: { width: int, height: int, deviceScaleFactor: number, screenWidth: int, screenHeight: int }|null, noViewport: bool, geolocation: { latitude: number, longitude: number, accuracy: number }, launchArguments: string[], browser: "chromium" | "firefox", firefoxVersion: string, firefoxExecutablePath: string, showDevtools: bool, userProfile: object, isMobile: bool, hasTouch: bool, colorScheme: "light" | "dark" | "no-preference", reducedMotion: "reduce" | "no-preference", forcedColors: "active" | "none", permissions: string[], webrtcPolicy: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp", expectedGeneration: string, exclusive: bool, stealth: bool, iframe: bool, iframe_url: string, maximize_new_windows: bool, extraHTTPHeaders: { [key: string]: string }, allowedOrigins: string[], checkpointId: string, defaultMotion: "instant" | "smooth", attach: { port*: int, key*: string } }`
 
 **HTTP:** `POST /api/v1/browser/start`
 **CLI:** `hoody browser launch`
@@ -845,7 +845,7 @@ client.browser.instances.shutdown(options?: { browser_id?: string; shareKey?: st
 #### `start` — Create or retrieve browser instance
 
 ```typescript
-client.browser.instances.start(options?: { browser_id?: string; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; allowedOrigins?: string[]; checkpointId?: string; defaultMotion?: "instant" | "smooth"; shareKey?: string })
+client.browser.instances.start(options?: { browser_id?: string; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; exclusive?: boolean; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; allowedOrigins?: string[]; checkpointId?: string; defaultMotion?: "instant" | "smooth"; shareKey?: string })
 ```
 
 | Parameter | In | Description |
@@ -860,6 +860,7 @@ client.browser.instances.start(options?: { browser_id?: string; chromiumVersion?
 | `noViewport` | query | Set to `true` to disable fixed-viewport emulation (alias for `viewport=null`). The page then resizes with the browser window instead of being pinned to an emulated resolution. Cannot be combined with a fixed `viewport` object. |
 | `browser` | query | Browser engine to use (`chromium` or `firefox`). The raw HTTP query also accepts `chrome` as an alias of `chromium`; the SDK and the CLI accept only `chromium` and `firefox`. Fixed for the life of the instance. |
 | `showDevtools` | query | Whether to open DevTools for every tab on launch (headful Chromium only) |
+| `exclusive` | query | Only start a new browser. When one already runs, starts or restarts at the address, whoever started it, the answer is `409 INSTANCE_EXISTS` and nothing is started or changed; one that is stopping is waited for. Of several such starts sent at the same moment only one succeeds, so a `200` means that this request started the browser. Default `false`: a running browser is returned. Any value but `true` or `false`, a repeated query key, or `expectedGeneration` beside `true` is `400 VALIDATION_ERROR`. |
 | `stealth` | query | Launch Chromium in stealth mode using Patchright (anti-detection patches). Only applies to `browser=chromium`. Ignored for Firefox. Defaults to `true`. Bare `?stealth` is treated as `true`. |
 | `iframe` | query | The bare `/` URL serves the instance status page. Open `/?view=display` for the full-page display; if no display address can be resolved, the status page is returned. |
 | `iframe_url` | query | Explicit URL for the display iframe. If not provided, the URL is auto-detected from the Host header subdomain pattern. |

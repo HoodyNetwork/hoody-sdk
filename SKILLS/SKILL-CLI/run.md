@@ -1,4 +1,4 @@
-> _**CLI skill · `run` namespace** · ~7,567 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `run` namespace** · ~7,682 tokens · hoody-sdk v1.0.11_
 
 # `run` — open an app by its name, or get the command that starts it
 
@@ -53,7 +53,7 @@ hoody run status '8001:<incarnation>:<command_id>' -c "$C"     # later, with the
 ```bash
 hoody run ripgrep -c "$C"                          # prints the command of the best match on stdout, starts nothing
 hoody --computer "$C" run search --app ripgrep -o json \
-  | jq '.items[]|{candidate_id, title, version, provider, kind}'       # all matches, best first
+  | jq '.items[]|{candidate_id, title, version, provider, kind}'       # the best 25 matches, best first; more: next page below
 hoody --computer "$C" run resolve --app ripgrep --pick id --candidate-id '<candidate_id>' -o json | jq -r .shell_command   # one of them
 ```
 
@@ -96,6 +96,7 @@ Every error body is `{ "error": "<text>", "code": "<code>", "status": <HTTP stat
 - `409 SET_EXPIRED`: an index pick (`pick_index`) names a `set_id` that is unknown or older than 300 s and is not the freshly resolved set; search again and pick against the new `set_id`. An id pick (`candidate_id`) does not get this error: it falls back to the fresh set, since `candidate_id` is content-addressed.
 - `403 POLICY_DENIED: …`: the effective policy does not permit the selected candidate.
 - `409 CURSOR_SET_EXPIRED` (`cursor set expired`): `search/paged` only; start again without a cursor.
+- `hoody run sources sync` goes on after a failure: its job ends in `error` and names the sources that failed, the others are synced. Repeat only the failed ones.
 - A single source such as `nix` or `pkgx` that fails or is missing does not fail the request: the search continues with the other sources and can return an empty list (a pick against it then gives `400 NO_CANDIDATES`). An error the source reports is recorded in its diagnostics (`GET /api/v1/run/sources/{source_id}/diagnostics`), and can also appear in the response `warnings`, for example as `SOURCE_FAILED` for a source error or `SOURCE_TIMEOUT` for a source timeout. A missing pkgx tool is treated as an empty successful result, so it produces no warning and the diagnostics can show no error. `502 SOURCE_RESOLUTION_FAILED` is reserved for a resolution that fails as a whole.
 - `404 JOB_NOT_FOUND` (`job not found`): the job id is unknown or its TTL ran out (see example 7).
 
@@ -282,6 +283,8 @@ Warning: A recipe template field set under `overrides` outside `allowed_override
 
 ## Reference
 
+Commands that ask before they act stand here without `-y`. Run like that by a script or an AI, they exit 1 and do nothing: that is wanted. Add `-y` once the person has said yes to exactly this step. Other `destructive` commands run at once from a script: get the yes first.
+
 ### `hoody run` (32) — Application resolution across multiple package sources (Hoody Run)
 
 | Command | Category | Summary | SDK Link | Example |
@@ -295,12 +298,12 @@ Warning: A recipe template field set under `overrides` outside `allowed_override
 | `hoody run jobs search start` | action | Start a background search job and return its handle | `run.jobs.startSearch` | `hoody run jobs search start --app firefox --os linux --kind gui` |
 | `hoody run open` | action | Open the Run kit results page for an app in your browser |  | `hoody run open --app APP` |
 | `hoody run profiles create` | write | Create a profile | `run.profiles.create` | `hoody run profiles create --name demo-profile --description 'Default profile (inherits global sources)' --defaults-os linux` |
-| `hoody run profiles delete` | destructive | Delete a profile | `run.profiles.delete` | `hoody run profiles delete demo-profile -y` |
+| `hoody run profiles delete` | destructive | Delete a profile | `run.profiles.delete` | `hoody run profiles delete demo-profile` |
 | `hoody run profiles list` | read | List profiles | `run.profiles.list` | `hoody run profiles list` |
 | `hoody run profiles update` | write | Update a profile | `run.profiles.update` | `hoody run profiles update demo-profile --description 'Default profile (inherits global sources)' --defaults-os linux` |
 | `hoody run profiles use` | write | Make a profile the active one | `run.profiles.use` | `hoody run profiles use demo-profile` |
 | `hoody run recipes create` | write | Save a launch recipe | `run.recipes.create` | `hoody run recipes create --name my-resource --description 'My description' --app firefox` |
-| `hoody run recipes delete` | destructive | Delete a saved recipe | `run.recipes.delete` | `hoody run recipes delete my-resource -y` |
+| `hoody run recipes delete` | destructive | Delete a saved recipe | `run.recipes.delete` | `hoody run recipes delete my-resource` |
 | `hoody run recipes get` | read | Show a saved recipe | `run.recipes.get` | `hoody run recipes get my-resource` |
 | `hoody run recipes list` | read | List saved launch recipes | `run.recipes.list` | `hoody run recipes list` |
 | `hoody run recipes resolve` | action | Resolve a saved recipe to a shell command | `run.recipes.resolve` | `hoody run recipes resolve my-resource` |
@@ -310,7 +313,7 @@ Warning: A recipe template field set under `overrides` outside `allowed_override
 | `hoody run resolve` | action | Resolve an app by path to an exact shell command |  | `hoody run resolve <path> --os linux --kind gui` |
 | `hoody run search` | read | Search candidates page by page with a cursor | `run.search` | `hoody run search --app firefox --os linux --kind gui` |
 | `hoody run sources create` | write | Add a package source | `run.sources.create` | `hoody run sources create --source-id demo-nix --enabled --priority 100 --provider nix --source-type nix-pkgs --pin-url https://example.com --source-config flake=nixpkgs` |
-| `hoody run sources delete` | destructive | Remove a package source | `run.sources.delete` | `hoody run sources delete abc-123 -y` |
+| `hoody run sources delete` | destructive | Remove a package source | `run.sources.delete` | `hoody run sources delete abc-123` |
 | `hoody run sources diagnostics get` | read | Show runtime health for a source: last error, last search latency, last sync job | `run.sources.getDiagnostics` | `hoody run sources diagnostics get abc-123` |
 | `hoody run sources list` | read | List configured package sources | `run.sources.list` | `hoody run sources list` |
 | `hoody run sources sync` | action | Sync one source and return the job | `run.sources.sync` | `hoody run sources sync abc-123` |

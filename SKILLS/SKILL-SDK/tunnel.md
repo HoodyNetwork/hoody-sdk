@@ -1,4 +1,4 @@
-> _**SDK skill · `tunnel` namespace** · ~3,910 tokens · hoody-sdk v1.0.10_
+> _**SDK skill · `tunnel` namespace** · ~3,922 tokens · hoody-sdk v1.0.11_
 
 # `tunnel` — reverse tunnels for HTTP/WS/TCP via computer relay
 
@@ -63,7 +63,7 @@ const { sessions } = (await box.tunnel.sessions.list()).data!;      // sessionId
 // await box.tunnel.sessions.close(sid);
 ```
 
-The answer to a close is `202`: it has begun. List again before you use the port. A session whose machine dropped off stands only in the bindings list, for up to 60 seconds, and can be closed the same way. `peerAddr` is the machine's public address, which several sessions can share: choose by session id and port.
+The answer to a close is `202`: it has begun. List again before you use the port. A session whose machine dropped off stands only in the bindings list, for up to 60 seconds, and can be closed the same way. `peerAddr` does not tell you the machine: it can be a proxy's address, and several sessions can share it. Choose by session id and port.
 
 ### 4. Health and numbers
 
@@ -72,7 +72,7 @@ The answer to a close is `202`: it has begun. List again before you use the port
 ## Quirks & gotchas
 
 - **A dropped connection is not picked up by itself**: `keepTunnelAlive` does it, for up to 60 seconds (`resumeWindowMs`); by hand: `resumeTunnelExpose` / `resumeTunnelPull` with `sessionId`. Meanwhile visitors get `503` with `Retry-After: 5`; new connections to a PULL port are refused. A clean end frees the port at once.
-- **Ports.** `0` or none takes a free one; 1–79 are refused; 80–1023 work on Hoody computers.
+- **Ports.** `0` takes a free one (`computerPort` must be there); 1–79 are refused; 80–1023 work on Hoody computers.
 - **Taking over a port** (`takeover: true`) cuts off the visitors of the tunnel that has it, and exists for EXPOSE only. The driver that lost it gets `{ bindId, reason }` in `TunnelSession.onBindRevoked`; `reason` is free text, and the notice can be lost.
 - **HTTP/1.1, WebSocket and TCP only, no UDP.**
 - **At the stream limit** (`activeStreams` = `maxStreams`) a visitor gets `503`, `Retry-After: 1` and `max streams exceeded`; a PULL connection is just dropped.

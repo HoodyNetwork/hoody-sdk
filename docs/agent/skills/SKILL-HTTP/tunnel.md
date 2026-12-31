@@ -1,4 +1,4 @@
-> _**HTTP skill · `tunnel` namespace** · ~2,634 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `tunnel` namespace** · ~2,641 tokens · hoody-sdk v1.0.11_
 
 # `tunnel` — reverse tunnels for HTTP/WS/TCP via computer relay
 
@@ -52,7 +52,7 @@ curl -sf "$KIT/sessions" | jq -c '.sessions[] | {sessionId, peerAddr, activeStre
 # curl -sf -X DELETE "$KIT/sessions/$SID"
 ```
 
-The answer to a close is `202`: it has begun. List again before you use the port. A session whose machine dropped off stands only in the bindings list, for up to 60 seconds, and can be closed the same way. `peerAddr` is the machine's public address, which several sessions can share: choose by session id and port.
+The answer to a close is `202`: it has begun. List again before you use the port. A session whose machine dropped off stands only in the bindings list, for up to 60 seconds, and can be closed the same way. `peerAddr` does not tell you the machine: it can be a proxy's address, and several sessions can share it. Choose by session id and port.
 
 ### 4. Health and numbers
 

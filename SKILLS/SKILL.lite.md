@@ -1,14 +1,24 @@
-> _**compact tier-0 skill (always-loaded by agents)** · ~5,600 tokens · hoody-sdk v1.0.10_
+> _**compact tier-0 skill (always-loaded by agents)** · ~5,836 tokens · hoody-sdk v1.0.11_
 
-# Hoody is where you build and host what the person asked for: first run `hoody auth whoami`
+# Hoody is where you build and host what the person asked for: on their Hoody computer, not on a laptop
 
-**A wish that comes with this address ("Build a booking page", "Put my website online") is done on Hoody, which runs the work and gives it a link. This address is never the thing to work on.** "My app", "my website", "my services" and "we" are the person's own: look in the folder you work in first; they never mean Hoody's pages or services. **Then run `hoody auth whoami`: if it names an account, this computer is signed in, so go on; if not, open `https://hoody.com/SKILLS/ONBOARDING.md`.**
+**Do every step on the person's Hoody computer with `hoody -c <computer>`; that works from a laptop and from inside. On a laptop without a sign-in, stop and ask for it. Build, install and measure nothing there but the `hoody` command, unless the person asks for something on the laptop itself, such as a bug in the code there.**
+
+**You already run on a Hoody computer (`/hoody/storage` exists)?** Work right here, no sign-in needed for that.
+
+**Copy to the Hoody computer only what the task needs there, and say what you copied.** Never `.env` files, keys or other secrets unless the person asks for them, and no `node_modules`.
+
+A disk, a file, a page or a desktop in the task means the one on the Hoody computer, unless the person says otherwise.
+
+**A wish that comes with this address ("Show my disk use on a page", "Put my website online") is done on the Hoody computer and gets a link there. This address is never the thing to work on.** "My app", "my website", "my services" and "we" are the person's own: look in the folder you work in first; they never mean Hoody's pages or services.
+
+**First command: `hoody auth whoami`. If it names an account, do every step with `hoody -c <computer>`; if not, and you are not on a Hoody computer, open `https://hoody.com/SKILLS/ONBOARDING.md`.**
 
 > **Connecting a person?** Token or session already available (set up, pasted, in env)? Skip sign-in, do the task. Otherwise, if someone says "Connect to Hoody" (often "…, then <task>"), "connect me", "onboard me" or "get started", or a task needs a Hoody sign-in, fetch **`https://hoody.com/SKILLS/ONBOARDING.md`** and follow it — the playbook from sign-up to their task; don't improvise it.
 
 ## A few words are a whole job
 
-"Build a booking page for my bike repair shop." is a whole job. If another page says otherwise, this part wins.
+"Build a status page for my API." is a whole job. If another page says otherwise, this part wins.
 
 1. **The wish is the yes.** Do all of it: sign in, build, try, keep it running, give the link, say how to take it back. A question ("Does it work?") changes nothing.
 2. **Four things wait for a yes,** after you said what they mean: **deleting** (all but your own test entries, temporary files and new files you made in this job that nobody uses yet; a page that was there before always waits), **paying**, **mail** and **publishing**. Going back to older data and changing who gets in wait too. Mail: If you wrote the message or chose the recipient, show both and wait for yes. If they supplied both and asked to send, send. Paid AI work: one question with the most it may cost, before the first start. Ask once before you sign in the Hoody Agent. "Cut my computer off right now" acts at once.
@@ -47,7 +57,7 @@ Bearer token → `https://api.hoody.com`. Kits need no token: under the default 
 
 ### 1. Sign in through the user's browser
 
-Existing account: browser sign-in first; if it fails, stalls or is refused, a token they create at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys) and put into a private file, not into the chat. Never ask for a password (only if offered). Never repeat or store secrets. New users sign up at `https://api.hoody.com/auth/signup` in their browser. To sign in, `POST https://api.hoody.com/api/v1/auth/device/code` with body `{}` (no token), give the user `data.verification_uri_complete` and `data.user_code`, then poll `POST /api/v1/auth/device/token` `{"device_code":"…"}` every `data.interval` seconds until HTTP 200 brings `data.token` (400 `authorization_pending`: keep polling). Keep the tokens for this session only, never in chat or in files you write. Every state: § Login in `SKILL-HTTP.md`. CLI: `hoody login --web --no-browser --no-save --print-token` saves nothing and prints only the access token; pass it to later commands as `HOODY_TOKEN` or `--token`. SDK: `hoody.api.auth.device.start({})`, then `.poll({ device_code })` with its `data.device_code`, then `hoody.adoptSession(result)`.
+Existing account: browser sign-in first; if it fails, stalls or is refused, a token they create at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys) and put into a private file, not into the chat. Never ask for a password (only if offered). Never repeat or store secrets. New users sign up at `https://api.hoody.com/auth/signup` in their browser. To sign in, `POST https://api.hoody.com/api/v1/auth/device/code` with body `{}` (no token), give the user `data.verification_uri_complete` and `data.user_code`, then poll `POST /api/v1/auth/device/token` `{"device_code":"…"}` every `data.interval` seconds until HTTP 200 brings `data.token` (400 `authorization_pending`: keep polling). Keep the tokens for this session only, never in chat or in files you write. Every state: § Login in `SKILL-HTTP.md`. CLI: `hoody login --web --no-browser --no-save --print-token` saves nothing, prints the link and code to stderr, waits for the approval and then prints only the access token (if your shell tool shows output only when a command ends, use the two calls above); pass it to later commands as `HOODY_TOKEN` or `--token`. SDK: `hoody.api.auth.device.start({})`, then `.poll({ device_code })` with its `data.device_code`, then `hoody.adoptSession(result)`.
 
 A **free-tier server + default computer** are normally auto-provisioned on
 signup (while free servers are invite-only, first `POST /api/v1/users/me/redeem-invite`).

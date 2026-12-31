@@ -1,4 +1,4 @@
-> _**HTTP skill · `run` namespace** · ~11,747 tokens · hoody-sdk v1.0.10_
+> _**HTTP skill · `run` namespace** · ~11,797 tokens · hoody-sdk v1.0.11_
 
 # `run` — open an app by its name, or get the command that starts it
 
@@ -61,7 +61,7 @@ KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"
 curl -sS "$KIT/api/v1/run/resolve" -H 'Content-Type: application/json' \
   -d '{"app":"ripgrep","pick":"first"}' | jq -r .shell_command                     # the command of the best match
 curl -sS "$KIT/api/v1/run/search/paged" -H 'Content-Type: application/json' -d '{"selector":{"app":"ripgrep"}}' \
-  | jq '.items[]|{candidate_id, title, version, provider, kind}'       # all matches, best first
+  | jq '.items[]|{candidate_id, title, version, provider, kind}'       # the best 25 matches, best first; more: next page below
 curl -sS "$KIT/api/v1/run/resolve" -H 'Content-Type: application/json' \
   -d '{"app":"ripgrep","pick":"id","candidate_id":"<candidate_id>"}' | jq -r .shell_command   # one of them
 ```
@@ -101,6 +101,7 @@ Every error body is `{ "error": "<text>", "code": "<code>", "status": <HTTP stat
 - `409 SET_EXPIRED`: an index pick (`pick_index`) names a `set_id` that is unknown or older than 300 s and is not the freshly resolved set; search again and pick against the new `set_id`. An id pick (`candidate_id`) does not get this error: it falls back to the fresh set, since `candidate_id` is content-addressed.
 - `403 POLICY_DENIED: …`: the effective policy does not permit the selected candidate.
 - `409 CURSOR_SET_EXPIRED` (`cursor set expired`): `search/paged` only; start again without a cursor.
+- `POST /api/v1/run/sources/sync` goes on after a failure: its job ends in `error` and names the sources that failed, the others are synced. Repeat only the failed ones.
 - A single source such as `nix` or `pkgx` that fails or is missing does not fail the request: the search continues with the other sources and can return an empty list (a pick against it then gives `400 NO_CANDIDATES`). An error the source reports is recorded in its diagnostics (`GET /api/v1/run/sources/{source_id}/diagnostics`), and can also appear in the response `warnings`, for example as `SOURCE_FAILED` for a source error or `SOURCE_TIMEOUT` for a source timeout. A missing pkgx tool is treated as an empty successful result, so it produces no warning and the diagnostics can show no error. `502 SOURCE_RESOLUTION_FAILED` is reserved for a resolution that fails as a whole.
 - `404 JOB_NOT_FOUND` (`job not found`): the job id is unknown or its TTL ran out (see example 7).
 

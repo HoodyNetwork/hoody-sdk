@@ -1,4 +1,4 @@
-> _**CLI skill · `exec` namespace** · ~16,858 tokens · hoody-sdk v1.0.10_
+> _**CLI skill · `exec` namespace** · ~16,919 tokens · hoody-sdk v1.0.11_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 
@@ -119,7 +119,7 @@ CODE=$(cat <<'JS'
 // @schedule-timeout 10m
 // @description Every night at 03:00 UTC: packs /home/user/projects into /home/user/backups
 const source = '/home/user/projects';   // full paths: ~ and $HOME are not /home/user here
-const file = '/home/user/backups/projects-' + new Date().toISOString().slice(0, 10) + '.tgz';
+const file = '/home/user/backups/projects-' + new Date().toISOString().slice(0, 19).replaceAll(':', '-') + '.tgz';   // with the time: a second run replaces nothing
 const part = file + '.part';
 try {
   await $`install -d -o user -g user /home/user/backups`;
@@ -221,7 +221,7 @@ curl -sS -X POST "$(hoody --computer "$C" exec open --path /webhook --url)" -H '
 - **Other shapes of a script.** Code at the top level with a `return` is the normal one; `module.exports = async (req, res) => …` and many `export default` forms work too. A script may also export one function per HTTP method (`export async function GET(request)`, `POST`, …; the first argument is a Web `Request`): `HEAD` falls back to `GET`, `OPTIONS` is answered automatically, and any other method without an export answers 405 with `Allow`.
 - **Reads redact secrets.** `hoody exec scripts read` replaces the values of `// @token` and `// @ai-key` lines with `[REDACTED]`. Writing that content back keeps the stored secret for each placeholder; a placeholder with no stored secret to restore is refused.
 - `req.rawBody` (workflow 4) needs no directive. A script that declares `// @rawBody` (or `// @rawBody true`) gets neither `req.body` nor `req.rawBody`: `req` stays the raw request stream, and you read it yourself. `// @rawBody false` is the normal parsing; with any other text after `// @rawBody` the line is ignored. `GET` and `HEAD` bodies are never read.
-- `hoody exec scripts delete <path>` asks before it deletes; pass `-y` when no one is at the terminal. With `--keep-copy` the answer names the kept copy in `kept.version`, and for 30 days a `POST` to `"${URL%/feedback}/api/v1/exec/scripts/restore"` with `{"path":"<path>","version":"<kept.version>","ifRevision":null}` (no command for it; `URL` as in workflow 1) puts it back; a file over 1 MiB, or no room left for copies, refuses the delete with 409. Without a copy the file is gone.
+- `hoody exec scripts delete <path>` asks before it deletes; pass `-y` when no one is at the terminal. With `--keep-copy -o json` the answer names the kept copy in `kept.version`, and for 30 days `hoody --computer "$C" exec scripts restore <path> <kept.version> --if-revision null` puts it back; a file over 1 MiB, or no room left for copies, refuses the delete with 409. Without a copy the file is gone.
 - `hoody exec scripts write` creates missing directories and validates by default (`--no-create-dirs` and `--no-validate` turn that off). `.md`/`.yaml`/`.env`/any other non-`.ts`/`.js`/`.json` extension skip; `.json` JSON.parse; only `.ts`/`.js` full pipeline.
 - Call a script at its bare path (`POST /greeting`), NOT `/api/v1/exec/...`. The CLI mounts every script as a subcommand of `hoody exec`, named by its route with `/` written `-` (`/admin/users` is `admin-users`; a route parameter is a positional argument). A script without an `.openapi.json` sidecar takes `--method` (default `GET`), `--query-param key=value`, `--header 'Name: value'` and `--body <json|@file.json>`; one with a sidecar takes its declared fields as flags (and `-<method>` is appended to the name when it declares several methods). A script named like a built-in subcommand (`logs`, `scripts`, `stats`, …) or a reserved word such as `admin` or `internal` is not mounted: call its URL. The list is cached for 5 minutes; `hoody exec scripts write`, `hoody exec scripts move` and `hoody exec scripts delete` drop the cache, and `--refresh-scripts` re-reads it.
 - `hoody computers proxy services list` returning `[]` is normal (it lists only services named in proxy permission rules or hooks).
@@ -474,13 +474,15 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 
 ## Reference
 
+Commands that ask before they act stand here without `-y`. Run like that by a script or an AI, they exit 1 and do nothing: that is wanted. Add `-y` once the person has said yes to exactly this step. Other `destructive` commands run at once from a script: get the yes first.
+
 ### `hoody exec` (71) — Script execution and templates
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
 | `hoody exec cache clear` | destructive | Clear Cache | `exec.cache.clear` | `hoody exec cache clear --hostname default --clear-vm` |
 | `hoody exec health` | read | Health Check | `exec.kit.getHealth` | `hoody exec health` |
-| `hoody exec logs clear` | destructive | Clear Logs | `exec.logs.clear` | `hoody exec logs clear --file access/access.log -y` |
+| `hoody exec logs clear` | destructive | Clear Logs | `exec.logs.clear` | `hoody exec logs clear --file access/access.log` |
 | `hoody exec logs get` | read | Read Log | `exec.logs.get` | `hoody exec logs get --file execution.log --lines 100 --tail` |
 | `hoody exec logs list` | read | List Logs | `exec.logs.list` | `hoody exec logs list --type all --limit 10` |
 | `hoody exec logs search` | read | Search Logs | `exec.logs.search` | `hoody exec logs search --query 'my search' --files access/access.log` |
@@ -509,7 +511,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 | `hoody exec packages manifest update` | write | Update Package Json | `exec.packages.manifest.update` | `hoody exec packages manifest update --dependencies 'lodash=^4.17.21' --scripts 'my-task=node scripts/my-task.js'` |
 | `hoody exec packages pin` | write | Pin Versions | `exec.packages.pin` | `hoody exec packages pin --packages axios` |
 | `hoody exec requests list` | read | Get Active Requests | `exec.kit.listRequests` | `hoody exec requests list` |
-| `hoody exec restart` | destructive | Restart Server | `exec.kit.restart` | `hoody exec restart --graceful --drain-timeout-ms 5000 -y` |
+| `hoody exec restart` | destructive | Restart Server | `exec.kit.restart` | `hoody exec restart --graceful --drain-timeout-ms 5000` |
 | `hoody exec routes list` | read | Discover Routes | `exec.routes.list` | `hoody exec routes list --include-metadata --hostname example.com` |
 | `hoody exec routes resolve` | read | Resolve Route | `exec.routes.resolve` | `hoody exec routes resolve --path /api/users/42 --hostname default` |
 | `hoody exec routes test` | read | Test Route | `exec.routes.test` | `hoody exec routes test --paths /api/users --hostname default` |
@@ -517,7 +519,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 | `hoody exec schedules list` | read | List Schedules | `exec.schedules.list` | `hoody exec schedules list` |
 | `hoody exec schedules reload` | action | Reload Schedules | `exec.schedules.reload` | `hoody exec schedules reload --dry-run` |
 | `hoody exec schedules run` | action | Trigger Schedule | `exec.schedules.run` | `hoody exec schedules run --script-path tick.js --force` |
-| `hoody exec scripts delete` | destructive | Delete Script | `exec.scripts.delete` | `hoody exec scripts delete api/users.js --keep-copy --op-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody exec scripts delete` | destructive | Delete Script | `exec.scripts.delete` | `hoody exec scripts delete api/users.js --keep-copy --op-id 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody exec scripts dependencies validate` | read | Validate Dependencies | `exec.scripts.validateDependencies` | `hoody exec scripts dependencies validate --code <code>` |
 | `hoody exec scripts history list` | read | List the earlier versions of a script, newest first | `exec.scripts.listHistory` | `hoody exec scripts history list /home/user/file.txt --limit 20 --exec-id 1` |
 | `hoody exec scripts history read` | read | Read an earlier version of a script | `exec.scripts.readVersion` | `hoody exec scripts history read /home/user/file.txt <version> --exec-id 1` |
@@ -533,18 +535,18 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 | `hoody exec scripts types validate` | read | Validate TypeScript | `exec.scripts.validateTypes` | `hoody exec scripts types validate --code <code>` |
 | `hoody exec scripts validate` | read | Validate Script | `exec.scripts.validate` | `hoody exec scripts validate --code <code>` |
 | `hoody exec scripts write` | write | Write Script | `exec.scripts.write` | `hoody exec scripts write api/users.js --exec-id 1 --content Hello --create-dirs` |
-| `hoody exec sdks delete` | destructive | Delete an imported SDK | `exec.sdks.delete` | `hoody exec sdks delete 1 -y` |
+| `hoody exec sdks delete` | destructive | Delete an imported SDK | `exec.sdks.delete` | `hoody exec sdks delete 1` |
 | `hoody exec sdks get` | read | Get an imported SDK | `exec.sdks.get` | `hoody exec sdks get 1` |
 | `hoody exec sdks import` | write | Import an SDK from an OpenAPI document URL | `exec.sdks.import` | `hoody exec sdks import --exec-id 1 --source-url https://example.com/openapi.json --source-auth-type bearer --source-auth-token <source_auth.token>` |
 | `hoody exec sdks list` | read | List imported SDKs | `exec.sdks.list` | `hoody exec sdks list` |
 | `hoody exec sdktypes list` | read | List SDK methods | `exec.sdkTypes.list` | `hoody exec sdktypes list --limit 20` |
 | `hoody exec stats` | read | Get Stats | `exec.kit.getStats` | `hoody exec stats` |
 | `hoody exec status` | read | Get Restart Status | `exec.kit.getStatus` | `hoody exec status` |
-| `hoody exec store clear` | destructive | Clear Shared State | `exec.store.clear` | `hoody exec store clear --hostname default --path settings -y` |
+| `hoody exec store clear` | destructive | Clear Shared State | `exec.store.clear` | `hoody exec store clear --hostname default --path settings` |
 | `hoody exec store get` | read | Get Shared State | `exec.store.get` | `hoody exec store get --hostname default --path settings` |
 | `hoody exec store set` | write | Set Shared State | `exec.store.set` | `hoody exec store set --hostname default --path settings --value @value.json --merge` |
 | `hoody exec templates create` | write | Create Custom Template | `exec.templates.create` | `hoody exec templates create --name my-resource --code <code> --metadata-category custom --metadata-description 'Custom template'` |
-| `hoody exec templates delete` | destructive | Delete Custom Template | `exec.templates.delete` | `hoody exec templates delete my-resource -y` |
+| `hoody exec templates delete` | destructive | Delete Custom Template | `exec.templates.delete` | `hoody exec templates delete my-resource` |
 | `hoody exec templates generate` | action | Generate From Template | `exec.templates.generate` | `hoody exec templates generate my-resource --exec-id 1 --variables @variables.json` |
 | `hoody exec templates list` | read | List Templates | `exec.templates.list` | `hoody exec templates list --category api --include-builtin` |
 | `hoody exec templates preview` | read | Preview Template | `exec.templates.preview` | `hoody exec templates preview my-resource` |
