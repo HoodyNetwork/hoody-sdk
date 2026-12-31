@@ -11,10 +11,10 @@ var wt = (e, t, a) => () => {
 };
 
 // scripts/term/build/hub-cache.ts
-import V from "node:fs";
+import J from "node:fs";
 import xt from "node:os";
 import P from "node:path";
-function We(e) {
+function Xe(e) {
   let t = e.XDG_CACHE_HOME;
   if (t && P.isAbsolute(t))
     return P.join(t, "hoody", "hub");
@@ -26,14 +26,14 @@ function We(e) {
 function kt() {
   let e = "";
   try {
-    e = V.readFileSync("/proc/self/uid_map", "utf8").trim();
+    e = J.readFileSync("/proc/self/uid_map", "utf8").trim();
   } catch {
     return -1;
   }
   if (/^0\s+0\s+4294967295$/.test(e))
     return -1;
   try {
-    return Number(V.readFileSync("/proc/sys/kernel/overflowuid", "utf8").trim());
+    return Number(J.readFileSync("/proc/sys/kernel/overflowuid", "utf8").trim());
   } catch {
     return -1;
   }
@@ -48,57 +48,57 @@ function Tt(e, t = {}) {
     }
   let s;
   try {
-    s = V.readFileSync(t.groupFile ?? "/etc/group", "utf8");
+    s = J.readFileSync(t.groupFile ?? "/etc/group", "utf8");
   } catch {
     return !1;
   }
-  for (let r of s.split(`
+  for (let n of s.split(`
 `)) {
-    let [o, , n, i = ""] = r.split(":");
-    if (n === void 0 || Number(n) !== e || n.trim() === "")
+    let [o, , r, i = ""] = n.split(":");
+    if (r === void 0 || Number(r) !== e || r.trim() === "")
       continue;
     let l = i.split(",").map((d) => d.trim()).filter(Boolean);
     return o === a && l.every((d) => d === a);
   }
   return !1;
 }
-function Xe(e, t, a, s = kt(), r = Tt) {
-  let o = s, n = /* @__PURE__ */ new Set, i = (u) => {
+function Ve(e, t, a, s = kt(), n = Tt) {
+  let o = s, r = /* @__PURE__ */ new Set, i = (u) => {
     for (let c = P.dirname(u);; c = P.dirname(c))
-      if (n.add(c), c === P.dirname(c))
+      if (r.add(c), c === P.dirname(c))
         break;
   };
   i(P.resolve(e));
   let l;
   try {
-    l = V.realpathSync(e);
+    l = J.realpathSync(e);
   } catch {
-    throw new F("TERM_HUB_CACHE_UNSAFE", "the cache directory cannot be resolved");
+    throw new G("TERM_HUB_CACHE_UNSAFE", "the cache directory cannot be resolved");
   }
   i(l);
   let d = "remove its group and other write permission, or set XDG_CACHE_HOME to a directory only you can change";
-  for (let u of n) {
+  for (let u of r) {
     let c;
     try {
-      c = V.statSync(u);
+      c = J.statSync(u);
     } catch {
-      throw new F("TERM_HUB_CACHE_UNSAFE", `${u} (above the cache directory) cannot be read`);
+      throw new G("TERM_HUB_CACHE_UNSAFE", `${u} (above the cache directory) cannot be read`);
     }
     if (t >= 0 && c.uid !== 0 && c.uid !== t && (o < 0 || c.uid !== o))
-      throw new F("TERM_HUB_CACHE_UNSAFE", `${u} (above the cache directory) belongs to another user: set XDG_CACHE_HOME to a directory of your own`);
+      throw new G("TERM_HUB_CACHE_UNSAFE", `${u} (above the cache directory) belongs to another user: set XDG_CACHE_HOME to a directory of your own`);
     if (c.mode & 512)
       continue;
     if (c.mode & 2)
-      throw new F("TERM_HUB_CACHE_UNSAFE", `${u} (above the cache directory) can be changed by other users: ${d}`);
-    if (c.mode & 16 && (a < 0 || c.gid !== a || !r(c.gid)))
-      throw new F("TERM_HUB_CACHE_UNSAFE", `${u} (above the cache directory) can be changed by its group: ${d}`);
+      throw new G("TERM_HUB_CACHE_UNSAFE", `${u} (above the cache directory) can be changed by other users: ${d}`);
+    if (c.mode & 16 && (a < 0 || c.gid !== a || !n(c.gid)))
+      throw new G("TERM_HUB_CACHE_UNSAFE", `${u} (above the cache directory) can be changed by its group: ${d}`);
   }
 }
 function _e(e) {
   for (let t of St)
     delete e[t];
 }
-function Ve(e) {
+function Je(e) {
   _e(e);
   let t = e[qe];
   if (t === void 0)
@@ -107,9 +107,9 @@ function Ve(e) {
     delete e.BUN_TMPDIR;
   delete e[qe];
 }
-var qe = "HOODY_HUB_CACHE", F, St;
+var qe = "HOODY_HUB_CACHE", G, St;
 var be = wt(() => {
-  F = class F extends Error {
+  G = class G extends Error {
     code;
     constructor(e, t) {
       super(`${e}: ${t}`);
@@ -122,12 +122,12 @@ var be = wt(() => {
 
 // scripts/term/build/node-runtime.ts
 be();
-import qs from "node:crypto";
-import Z from "node:fs";
+import Vs from "node:crypto";
+import M from "node:fs";
 import * as gt from "node:module";
-import Ws from "node:os";
-import Fe from "node:path";
-import { pathToFileURL as Xs } from "node:url";
+import Js from "node:os";
+import Ge from "node:path";
+import { pathToFileURL as Qs } from "node:url";
 
 // scripts/term/build/hub-main.ts
 be();
@@ -137,8 +137,8 @@ import S from "node:fs";
 import D from "node:path";
 
 // scripts/term/build/hub-store.ts
-import a0 from "node:crypto";
-import M from "node:fs";
+import s0 from "node:crypto";
+import Z from "node:fs";
 import O from "node:path";
 
 // scripts/term/build/node-ffi.ts
@@ -179,30 +179,30 @@ class x extends Error {
     this.name = "HubStoreError";
   }
 }
-var Et = 1048576, Rt = 8388608, Ot = 4194304, Je = 448, Qe = 384, Nt = (e, t) => a0.createHash("sha256").update(`${e}\x00${t}`).digest("hex").slice(0, 32);
+var Et = 1048576, Rt = 8388608, Ot = 4194304, Qe = 448, e0 = 384, Nt = (e, t) => s0.createHash("sha256").update(`${e}\x00${t}`).digest("hex").slice(0, 32);
 function fe(e, t, a) {
   if (!e || !O.isAbsolute(e) || e === "/")
     return [];
-  let s = Nt(t, a), r = O.join(e, ".hoody-hub", s), o = O.join(e, ".hoody", "hub", s);
-  if (!xe(e) && !e0(r))
+  let s = Nt(t, a), n = O.join(e, ".hoody-hub", s), o = O.join(e, ".hoody", "hub", s);
+  if (!xe(e) && !t0(n))
     return [o];
-  return e0(o) ? [r, o] : [r];
+  return t0(o) ? [n, o] : [n];
 }
-function e0(e) {
+function t0(e) {
   try {
-    return M.lstatSync(e), !0;
+    return Z.lstatSync(e), !0;
   } catch (t) {
     return !["ENOENT", "ENOTDIR", "ELOOP"].includes(t.code ?? "");
   }
 }
 function xe(e) {
   try {
-    return M.lstatSync(O.join(e, ".hoody")).isSymbolicLink();
+    return Z.lstatSync(O.join(e, ".hoody")).isSymbolicLink();
   } catch {
     return !1;
   }
 }
-var It = (e) => a0.createHash("sha256").update(e).digest("hex").slice(0, 16);
+var It = (e) => s0.createHash("sha256").update(e).digest("hex").slice(0, 16);
 function ve(e) {
   let t = JSON.stringify({ v: 1, n: e.n, t: e.t, key: e.key, op: e.op, value: e.value });
   return `${t.slice(0, -1)},"sum":"${It(t)}"}
@@ -232,16 +232,16 @@ var N = (e, t, a, s = !1) => {
 function Ct(e, t, a, s) {
   if (!O.isAbsolute(t) || !O.isAbsolute(a) || O.resolve(t) !== t || O.resolve(a) !== a)
     N("the store path is not absolute");
-  let r = O.relative(a, t);
-  if (!r || r.startsWith("..") || O.isAbsolute(r))
+  let n = O.relative(a, t);
+  if (!n || n.startsWith("..") || O.isAbsolute(n))
     N("the store is not under the home directory");
   let o = [a];
-  for (let n of r.split(O.sep))
-    o.push(O.join(o[o.length - 1], n));
-  o.forEach((n, i) => {
+  for (let r of n.split(O.sep))
+    o.push(O.join(o[o.length - 1], r));
+  o.forEach((r, i) => {
     let l = null;
     try {
-      l = e.lstatSync(n);
+      l = e.lstatSync(r);
     } catch {
       l = null;
     }
@@ -249,115 +249,115 @@ function Ct(e, t, a, s) {
       if (i === 0)
         N("the home directory is missing");
       try {
-        e.mkdirSync(n, { mode: Je });
+        e.mkdirSync(r, { mode: Qe });
       } catch (d) {
         if (d.code !== "EEXIST")
-          N("a store directory cannot be created", n, "not-made");
+          N("a store directory cannot be created", r, "not-made");
       }
-      we(e, o[i - 1]), l = e.lstatSync(n);
+      we(e, o[i - 1]), l = e.lstatSync(r);
     }
     if (!l.isDirectory())
-      N("an ancestor of the store is not a real directory", n, i === 0 ? "not-home" : l.isSymbolicLink() ? "link" : "not-folder");
+      N("an ancestor of the store is not a real directory", r, i === 0 ? "not-home" : l.isSymbolicLink() ? "link" : "not-folder");
     if (l.uid !== s && l.uid !== 0)
-      N("an ancestor of the store belongs to another user", n, i === 0 ? "not-home" : "not-yours");
+      N("an ancestor of the store belongs to another user", r, i === 0 ? "not-home" : "not-yours");
     if ((l.mode & 18) !== 0)
-      N("an ancestor of the store can be written by others", n, "writable", l.uid !== s);
-    if (i === o.length - 1 && (l.uid !== s || (l.mode & 511) !== Je))
-      N("the store directory is not private to this user", n, l.uid !== s ? "not-yours" : "open-folder");
+      N("an ancestor of the store can be written by others", r, "writable", l.uid !== s);
+    if (i === o.length - 1 && (l.uid !== s || (l.mode & 511) !== Qe))
+      N("the store directory is not private to this user", r, l.uid !== s ? "not-yours" : "open-folder");
   });
 }
 function we(e, t) {
-  let a = e.openSync(t, M.constants.O_RDONLY | M.constants.O_DIRECTORY | M.constants.O_NOFOLLOW);
+  let a = e.openSync(t, Z.constants.O_RDONLY | Z.constants.O_DIRECTORY | Z.constants.O_NOFOLLOW);
   try {
     e.fsyncSync(a);
   } finally {
     e.closeSync(a);
   }
 }
-var Zt = ["ELOOP", "EMLINK", "EISDIR", "ENXIO"];
-function G(e, t, a, s) {
-  let r;
+var Mt = ["ELOOP", "EMLINK", "EISDIR", "ENXIO"];
+function H(e, t, a, s) {
+  let n;
   try {
-    r = e.openSync(t, a | M.constants.O_NOFOLLOW, Qe);
-  } catch (n) {
-    let i = n.code ?? "";
+    n = e.openSync(t, a | Z.constants.O_NOFOLLOW, e0);
+  } catch (r) {
+    let i = r.code ?? "";
     if (i === "EEXIST")
       return N("a temporary file of the store already exists", t, "not-file");
-    if (Zt.includes(i))
+    if (Mt.includes(i))
       return N("a store file cannot be opened as a plain file", t, "not-file");
-    if (i === "EACCES" && Mt(e, t, s))
+    if (i === "EACCES" && Zt(e, t, s))
       return N("a store file belongs to another user", t, "not-yours");
-    throw n;
+    throw r;
   }
-  let o = e.fstatSync(r);
-  if (!o.isFile() || o.nlink !== 1 || o.uid !== s || (o.mode & 511) !== Qe)
-    e.closeSync(r), N("a store file is not a private plain file of this user", t, !o.isFile() || o.nlink !== 1 ? "not-file" : o.uid !== s ? "not-yours" : "open-file");
-  return r;
+  let o = e.fstatSync(n);
+  if (!o.isFile() || o.nlink !== 1 || o.uid !== s || (o.mode & 511) !== e0)
+    e.closeSync(n), N("a store file is not a private plain file of this user", t, !o.isFile() || o.nlink !== 1 ? "not-file" : o.uid !== s ? "not-yours" : "open-file");
+  return n;
 }
-function Mt(e, t, a) {
+function Zt(e, t, a) {
   try {
     return e.lstatSync(t).uid !== a;
   } catch {
     return !1;
   }
 }
-function t0(e, t, a) {
-  let s = G(e, t, M.constants.O_RDONLY, a), r;
+function a0(e, t, a) {
+  let s = H(e, t, Z.constants.O_RDONLY, a), n;
   try {
-    r = e.readFileSync(s, "utf8");
+    n = e.readFileSync(s, "utf8");
   } finally {
     e.closeSync(s);
   }
-  let o = /* @__PURE__ */ new Map, n = !1;
+  let o = /* @__PURE__ */ new Map, r = !1;
   try {
-    let i = JSON.parse(r);
+    let i = JSON.parse(n);
     if (i && i.v === 1 && i.keys && typeof i.keys === "object" && !Array.isArray(i.keys) && Object.keys(i).join() === "v,keys") {
-      if (n = Object.values(i.keys).every((l) => typeof l === "string"), n)
+      if (r = Object.values(i.keys).every((l) => typeof l === "string"), r)
         for (let [l, d] of Object.entries(i.keys))
           o.set(l, d);
     }
   } catch {
-    n = !1;
+    r = !1;
   }
-  if (!n)
+  if (!r)
     throw new x("TERM_STORE_CORRUPT", "the stored preferences cannot be read", "store.json");
   return o;
 }
 function he(e, t) {
-  let a = { ...M, ...t.io }, s = t.uid ?? process.getuid?.() ?? -1, r = t.now ?? Date.now, o = t.pid ?? process.pid, n = M.constants, i = t.limits?.valueMax ?? Et, l = t.limits?.storeMax ?? Rt, d = t.limits?.compactAt ?? Ot;
+  let a = { ...Z, ...t.io }, s = t.uid ?? process.getuid?.() ?? -1, n = t.now ?? Date.now, o = t.pid ?? process.pid, r = Z.constants, i = t.limits?.valueMax ?? Et, l = t.limits?.storeMax ?? Rt, d = t.limits?.compactAt ?? Ot;
   if (s < 0)
     N("this platform has no user ids");
   Ct(a, e, t.home, s);
-  let u = (_) => O.join(e, _), c = G(a, u("lock"), n.O_RDWR | n.O_CREAT, s), p = !t.tryLock(c), f = /* @__PURE__ */ new Map;
+  let u = (_) => O.join(e, _), c = H(a, u("lock"), r.O_RDWR | r.O_CREAT, s), p = !t.tryLock(c), f = /* @__PURE__ */ new Map;
   try {
-    for (let [_, h] of t0(a, u("store.json"), s))
+    for (let [_, h] of a0(a, u("store.json"), s))
       f.set(_, h);
   } catch (_) {
     if (_.code !== "ENOENT")
       throw a.closeSync(c), _;
   }
-  let y = /* @__PURE__ */ new Map, A = 0, w = 0, B = !1, v = -1, Ge = !1;
+  let y = /* @__PURE__ */ new Map, A = 0, w = 0, F = !1, v = -1, $e = !1;
   try {
-    v = G(a, u("journal.jsonl"), p ? n.O_RDONLY : n.O_RDWR | n.O_APPEND, s);
+    v = H(a, u("journal.jsonl"), p ? r.O_RDONLY : r.O_RDWR | r.O_APPEND, s);
   } catch (_) {
     if (_.code !== "ENOENT")
       throw a.closeSync(c), _;
     if (!p) {
       try {
-        v = G(a, u("journal.jsonl"), n.O_RDWR | n.O_APPEND | n.O_CREAT | n.O_EXCL, s);
+        v = H(a, u("journal.jsonl"), r.O_RDWR | r.O_APPEND | r.O_CREAT | r.O_EXCL, s);
       } catch (h) {
         throw a.closeSync(c), h;
       }
-      Ge = !0;
+      $e = !0;
     }
   }
   if (v >= 0)
     try {
-      if (Ge)
+      if ($e)
         a.fsyncSync(v), we(a, e);
       let _ = a.readFileSync(v, "utf8"), h = _.lastIndexOf(`
 `) + 1, b = _.slice(0, h);
-      B = h < _.length;
+      F = h < _.length;
       let k = !0;
       for (let R of b === "" ? [] : b.slice(0, -1).split(`
 `)) {
@@ -369,23 +369,23 @@ function he(e, t) {
         else
           y.delete(T.key);
       }
-      if (w = Buffer.byteLength(b), B && !p)
+      if (w = Buffer.byteLength(b), F && !p)
         a.ftruncateSync(v, w), a.fsyncSync(v);
     } catch (_) {
       throw a.closeSync(v), a.closeSync(c), _;
     }
-  let X = !1, ce = !1, me = () => {
+  let V = !1, ce = !1, me = () => {
     if (ce)
       throw new x("TERM_STORE_FAILED", "the store is closed");
     if (p)
       throw new x("TERM_STORE_READ_ONLY", "another Hub is open for this account");
-    if (X)
+    if (V)
       throw new x("TERM_STORE_FAILED", "an earlier write to the store failed");
   }, ge = (_) => {
     try {
       return _();
     } catch (h) {
-      if (X = !0, h instanceof x)
+      if (V = !0, h instanceof x)
         throw h;
       throw new x("TERM_STORE_FAILED", "a write to the store failed");
     }
@@ -401,8 +401,8 @@ function he(e, t) {
         k += Buffer.byteLength(R) + Buffer.byteLength(T);
     if (k > l)
       throw new x("TERM_STORE_TOO_LARGE", "the store is full");
-  }, $e = (_, h) => {
-    let b = u(`${_}.${o}.tmp`), k = G(a, b, n.O_WRONLY | n.O_CREAT | n.O_EXCL, s), R = Buffer.byteLength(h), T = !1;
+  }, ze = (_, h) => {
+    let b = u(`${_}.${o}.tmp`), k = H(a, b, r.O_WRONLY | r.O_CREAT | r.O_EXCL, s), R = Buffer.byteLength(h), T = !1;
     try {
       try {
         if (a.writeSync(k, h) !== R)
@@ -419,14 +419,14 @@ function he(e, t) {
         } catch {}
     }
     return we(a, e), R;
-  }, ze = () => {
-    let _ = A, h = [...y].map(([b, k]) => ve({ v: 1, n: ++_, t: r(), key: b, op: "set", value: k })).join("");
-    w = $e("journal.jsonl", h), A = _, a.closeSync(v), v = G(a, u("journal.jsonl"), n.O_RDWR | n.O_APPEND, s);
-  }, Ye = (_, h, b) => {
+  }, Ye = () => {
+    let _ = A, h = [...y].map(([b, k]) => ve({ v: 1, n: ++_, t: n(), key: b, op: "set", value: k })).join("");
+    w = ze("journal.jsonl", h), A = _, a.closeSync(v), v = H(a, u("journal.jsonl"), r.O_RDWR | r.O_APPEND, s);
+  }, Ke = (_, h, b) => {
     if (me(), h === "set")
       He(_, b, Buffer.byteLength(b));
     ge(() => {
-      let k = ve({ v: 1, n: A + 1, t: r(), key: _, op: h, value: b }), R = a.writeSync(v, k);
+      let k = ve({ v: 1, n: A + 1, t: n(), key: _, op: h, value: b }), R = a.writeSync(v, k);
       if (R !== Buffer.byteLength(k))
         throw new x("TERM_STORE_FAILED", "a write to the store was cut short");
       if (a.fsyncSync(v), A += 1, w += R, h === "set")
@@ -435,50 +435,50 @@ function he(e, t) {
         y.delete(_);
       if (w > d)
         try {
-          ze();
+          Ye();
         } catch {
-          X = !0;
+          V = !0;
         }
     });
-  }, Ke = (_) => {
+  }, We = (_) => {
     ge(() => {
-      $e("store.json", JSON.stringify({ v: 1, keys: Object.fromEntries(_) }));
+      ze("store.json", JSON.stringify({ v: 1, keys: Object.fromEntries(_) }));
     }), f.clear();
     for (let [h, b] of _)
       f.set(h, b);
   };
   return {
     readOnly: p ? "busy" : null,
-    droppedTail: B,
+    droppedTail: F,
     journalGet: (_) => y.get(_) ?? null,
     journalKeys: () => [...y.keys()],
     journalSet: (_, h) => {
-      Ye(_, "set", h);
+      Ke(_, "set", h);
     },
     journalDel: (_) => {
       if (y.has(_))
-        Ye(_, "del", "");
+        Ke(_, "del", "");
       else
         me();
     },
     get: (_) => f.get(_) ?? null,
     keys: () => [...f.keys()],
     set(_, h) {
-      me(), He(_, h, Buffer.byteLength(h)), Ke(new Map(f).set(_, h));
+      me(), He(_, h, Buffer.byteLength(h)), We(new Map(f).set(_, h));
     },
     del(_) {
       if (me(), !f.has(_))
         return;
       let h = new Map(f);
-      h.delete(_), Ke(h);
+      h.delete(_), We(h);
     },
-    failed: () => X,
+    failed: () => V,
     refresh() {
       if (!p || ce)
         return !1;
       let _;
       try {
-        _ = t0(a, u("store.json"), s);
+        _ = a0(a, u("store.json"), s);
       } catch {
         return !1;
       }
@@ -491,8 +491,8 @@ function he(e, t) {
       if (ce)
         return;
       try {
-        if (!p && !X && v >= 0 && w > 0)
-          ge(ze);
+        if (!p && !V && v >= 0 && w > 0)
+          ge(Ye);
       } catch {}
       if (ce = !0, v >= 0)
         try {
@@ -507,18 +507,18 @@ function he(e, t) {
 async function ke() {
   let e = process.platform === "darwin" ? "libSystem.B.dylib" : "libc.so.6", t = 2, a = 4;
   if (typeof globalThis.Bun < "u") {
-    let { dlopen: o } = await import("bun:ffi"), n = o(e, { flock: { args: ["i32", "i32"], returns: "i32" } });
-    return (i) => n.symbols.flock(i, 6) === 0;
+    let { dlopen: o } = await import("bun:ffi"), r = o(e, { flock: { args: ["i32", "i32"], returns: "i32" } });
+    return (i) => r.symbols.flock(i, 6) === 0;
   }
   let s = pe();
   if (!s)
     throw Error("TERM_HUB_NODE_FFI: no node:ffi in this Node");
-  let r = s.dlopen(e, { flock: { arguments: ["i32", "i32"], return: "i32" } }).functions.flock;
-  return (o) => r(o, 6) === 0;
+  let n = s.dlopen(e, { flock: { arguments: ["i32", "i32"], return: "i32" } }).functions.flock;
+  return (o) => n(o, 6) === 0;
 }
 
 // scripts/term/build/hub-store-open.ts
-var Lt = 3, Pt = /^(store\.json|journal\.jsonl)\.unreadable-(\d+)$/, jt = /^(store\.json|journal\.jsonl)\.\d+\.tmp$/, r0 = (e) => {
+var Lt = 3, Pt = /^(store\.json|journal\.jsonl)\.unreadable-(\d+)$/, jt = /^(store\.json|journal\.jsonl)\.\d+\.tmp$/, n0 = (e) => {
   let t = S.openSync(e, S.constants.O_RDONLY | S.constants.O_DIRECTORY);
   try {
     S.fsyncSync(t);
@@ -527,20 +527,20 @@ var Lt = 3, Pt = /^(store\.json|journal\.jsonl)\.unreadable-(\d+)$/, jt = /^(sto
   }
 };
 function Ut(e, t, a, s) {
-  let r = S.constants, o = -1;
+  let n = S.constants, o = -1;
   try {
-    if (o = S.openSync(D.join(e, "lock"), r.O_RDWR | r.O_NOFOLLOW), !a(o))
+    if (o = S.openSync(D.join(e, "lock"), n.O_RDWR | n.O_NOFOLLOW), !a(o))
       return null;
-    let n = S.readdirSync(e).map((d) => Pt.exec(d)).filter((d) => !!d && d[1] === t).sort((d, u) => Number(d[2]) - Number(u[2])).map((d) => d[0]), i = Math.max(0, Math.floor(s()));
+    let r = S.readdirSync(e).map((d) => Pt.exec(d)).filter((d) => !!d && d[1] === t).sort((d, u) => Number(d[2]) - Number(u[2])).map((d) => d[0]), i = Math.max(0, Math.floor(s()));
     while (S.existsSync(D.join(e, `${t}.unreadable-${i}`)))
       i += 1;
     let l = `${t}.unreadable-${i}`;
     S.renameSync(D.join(e, t), D.join(e, l));
-    for (let d of n.slice(0, Math.max(0, n.length - (Lt - 1))))
+    for (let d of r.slice(0, Math.max(0, r.length - (Lt - 1))))
       try {
         S.unlinkSync(D.join(e, d));
       } catch {}
-    return r0(e), l;
+    return n0(e), l;
   } catch {
     return null;
   } finally {
@@ -559,7 +559,7 @@ function Bt(e) {
           S.unlinkSync(D.join(e, a)), t = !0;
         } catch {}
     if (t)
-      r0(e);
+      n0(e);
   } catch {}
 }
 function Ft(e) {
@@ -569,13 +569,13 @@ function Ft(e) {
     return t.code !== "ENOENT";
   }
 }
-function n0(e) {
-  let t = e.now ?? Date.now, a = t(), [s = null, r] = fe(e.home, e.apiOrigin, e.uid), o = (l, d = [], u) => ({ area: null, openedAt: a, notice: { reason: l, dir: s, files: d, ...u ? { wrong: u } : {} }, close() {} });
+function o0(e) {
+  let t = e.now ?? Date.now, a = t(), [s = null, n] = fe(e.home, e.apiOrigin, e.uid), o = (l, d = [], u) => ({ area: null, openedAt: a, notice: { reason: l, dir: s, files: d, ...u ? { wrong: u } : {} }, close() {} });
   if (!s || !e.home)
     return o("no-home");
-  if (r !== void 0 && xe(e.home))
+  if (n !== void 0 && xe(e.home))
     return o("unsafe", [], { at: D.join(e.home, ".hoody"), how: "moved" });
-  let n = r !== void 0 && Ft(r) ? { older: r } : {}, i = [];
+  let r = n !== void 0 && Ft(n) ? { older: n } : {}, i = [];
   for (let l = 0;l < 3; l++) {
     let d;
     try {
@@ -596,14 +596,14 @@ function n0(e) {
     }
     if (d.readOnly === null)
       Bt(s);
-    let u = i.length ? { reason: "reset", dir: s, files: i, ...d.readOnly === "busy" ? { busy: !0 } : {}, ...n } : d.readOnly === "busy" ? { reason: "busy", dir: s, files: [], ...n } : n.older !== void 0 ? { reason: "older", dir: s, files: [], ...n } : null;
+    let u = i.length ? { reason: "reset", dir: s, files: i, ...d.readOnly === "busy" ? { busy: !0 } : {}, ...r } : d.readOnly === "busy" ? { reason: "busy", dir: s, files: [], ...r } : r.older !== void 0 ? { reason: "older", dir: s, files: [], ...r } : null;
     return { area: d, openedAt: a, notice: u, close: () => {
       d.close();
     } };
   }
   return o("unreadable");
 }
-var Gt = { "store.json": "preferences", "journal.jsonl": "the list of changes still open" }, Ht = {
+var Gt = { "store.json": "preferences", "journal.jsonl": "the list of changes still open" }, $t = {
   "not-home": ["is not a home folder of your own", () => "Set HOME to your own home folder (the folder itself, not a link to it)"],
   "not-folder": ["is not a real folder", (e) => `Rename ${e}`],
   link: ["is a link, not the folder itself", (e) => `Put the folder itself back at ${e}`],
@@ -614,21 +614,21 @@ var Gt = { "store.json": "preferences", "journal.jsonl": "the list of changes st
   "open-file": ["is not private to you", (e) => `Run chmod 600 ${e}`],
   "not-file": ["is not a plain file of yours", (e) => `Rename ${e}`],
   "not-made": ["could not be made", (e) => `Check that you can write in the folder above ${e}`]
-}, $t = /^[\w./@%+:,-]+$/;
+}, Ht = /^[\w./@%+:,-]+$/;
 function zt(e) {
   if (/\p{C}/u.test(e.at))
     return null;
-  let [t, a] = Ht[e.how], s = $t.test(e.at) ? e.at : `'${e.at.replaceAll("'", "'\\''")}'`, r = e.how === "not-file" && D.basename(e.at) === "journal.jsonl" ? " It holds the list of changes still open: check those changes yourself." : "";
-  return `hoody hub: ${e.at} ${t}, so the Hub does not use it. Nothing is kept between runs and changes are off. ${a(s, e.root ? "sudo " : "")}, then start the Hub again.${r}`;
+  let [t, a] = $t[e.how], s = Ht.test(e.at) ? e.at : `'${e.at.replaceAll("'", "'\\''")}'`, n = e.how === "not-file" && D.basename(e.at) === "journal.jsonl" ? " It holds the list of changes still open: check those changes yourself." : "";
+  return `hoody hub: ${e.at} ${t}, so the Hub does not use it. Nothing is kept between runs and changes are off. ${a(s, e.root ? "sudo " : "")}, then start the Hub again.${n}`;
 }
-var s0 = (e) => `Changes that were still open are also listed in ${D.join(e, "journal.jsonl")}, in the Hub's other folder for your account. The Hub does not show them: check them yourself, then rename that file.`;
+var r0 = (e) => `Changes that were still open are also listed in ${D.join(e, "journal.jsonl")}, in the Hub's other folder for your account. The Hub does not show them: check them yourself, then rename that file.`;
 function Se(e) {
   if (!e)
     return null;
   if (e.reason === "older")
-    return `hoody hub: ${s0(e.older ?? "")}`;
+    return `hoody hub: ${r0(e.older ?? "")}`;
   let t = Yt(e, e.reason);
-  return e.older === void 0 ? t : `${t} ${s0(e.older)}`;
+  return e.older === void 0 ? t : `${t} ${r0(e.older)}`;
 }
 function Yt(e, t) {
   switch (t) {
@@ -643,8 +643,8 @@ function Yt(e, t) {
     case "unreadable":
       return `hoody hub: the saved Hub data in ${e.dir ?? "your home directory"} could not be read${e.files.length ? ` (${e.files.map((a) => a.file).join(", ")})` : ""} and was left as it is. Nothing is kept between runs and changes are off. Close any other Hub and start again.`;
     case "reset": {
-      let a = e.files.map((n) => Gt[n.file]).join(" and "), s = e.files.map((n) => D.join(e.dir ?? "", n.keptAs ?? n.file)).join(", "), r = e.files.some((n) => n.file === "journal.jsonl") ? " A change that was still open when the Hub last closed is no longer listed: check it yourself." : "", o = e.busy ? " Another Hub is open for this account, so changes are off in this one." : "";
-      return `hoody hub: the saved ${a} could not be read and started again empty. The old file is kept as ${s}.${r}${o}`;
+      let a = e.files.map((r) => Gt[r.file]).join(" and "), s = e.files.map((r) => D.join(e.dir ?? "", r.keptAs ?? r.file)).join(", "), n = e.files.some((r) => r.file === "journal.jsonl") ? " A change that was still open when the Hub last closed is no longer listed: check it yourself." : "", o = e.busy ? " Another Hub is open for this account, so changes are off in this one." : "";
+      return `hoody hub: the saved ${a} could not be read and started again empty. The old file is kept as ${s}.${n}${o}`;
     }
   }
 }
@@ -657,32 +657,32 @@ var Kt = {
   busy: "Another Hub is open",
   older: "Older changes to check"
 };
-function o0(e) {
+function i0(e) {
   let t = Se(e);
   if (!e || t === null)
     return null;
   let a = t.replace(/^hoody hub: /, "");
   return { title: Kt[e.reason], body: a.charAt(0).toUpperCase() + a.slice(1) };
 }
-var Te = "term.resume", qt = /^[a-z][a-z0-9-]{0,31}$/, Wt = /^(?:all|[0-9a-f]{24})$/, i0 = (e) => {
+var Te = "term.resume", Wt = /^[a-z][a-z0-9-]{0,31}$/, qt = /^(?:all|[0-9a-f]{24})$/, l0 = (e) => {
   if (!e || typeof e !== "object" || Array.isArray(e))
     return {};
   let t = e;
-  return { ...typeof t.page === "string" && qt.test(t.page) ? { page: t.page } : {}, ...typeof t.realmId === "string" && Wt.test(t.realmId) ? { realmId: t.realmId } : {} };
+  return { ...typeof t.page === "string" && Wt.test(t.page) ? { page: t.page } : {}, ...typeof t.realmId === "string" && qt.test(t.realmId) ? { realmId: t.realmId } : {} };
 };
-function l0(e) {
+function d0(e) {
   if (!e)
     return {};
   try {
-    return i0(JSON.parse(e.get(Te) ?? "null"));
+    return l0(JSON.parse(e.get(Te) ?? "null"));
   } catch {
     return {};
   }
 }
-function d0(e, t) {
+function u0(e, t) {
   if (!e || e.readOnly !== null || e.failed())
     return !1;
-  let a = JSON.stringify(i0(t));
+  let a = JSON.stringify(l0(t));
   try {
     if (e.get(Te) !== a)
       e.set(Te, a);
@@ -694,14 +694,14 @@ function d0(e, t) {
 
 // scripts/term/build/hub-main.ts
 function Xt(e) {
-  return { area: e.area, openedAt: e.openedAt, notice: o0(e.notice) };
+  return { area: e.area, openedAt: e.openedAt, notice: i0(e.notice) };
 }
 function Vt(e, t, a) {
   if (t.ok !== !0)
     return !1;
   let s = Jt(t, a);
   try {
-    return d0(e.area, { ...t.lastView?.page ? { page: t.lastView.page } : {}, realmId: s });
+    return u0(e.area, { ...t.lastView?.page ? { page: t.lastView.page } : {}, realmId: s });
   } catch {
     return !1;
   }
@@ -721,36 +721,36 @@ function Qt(e) {
     return "ansi256";
   return "ansi16";
 }
-function u0(e, t) {
+function c0(e, t) {
   let a = process, s = e.map((o) => [o, a.listeners(o)]);
-  for (let [o, n] of s)
-    for (let i of n)
+  for (let [o, r] of s)
+    for (let i of r)
       a.off(o, i);
   for (let o of e)
     a.on(o, t);
-  let r = !0;
+  let n = !0;
   return () => {
-    if (!r)
+    if (!n)
       return;
-    r = !1;
+    n = !1;
     for (let o of e)
       a.off(o, t);
-    for (let [o, n] of s)
-      for (let i of n)
+    for (let [o, r] of s)
+      for (let i of r)
         a.on(o, i);
   };
 }
 var ea = ["uncaughtException", "unhandledRejection"];
 function ta(e) {
-  return u0(ea, () => {
+  return c0(ea, () => {
     try {
       e();
     } catch {}
   });
 }
-var c0 = { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 };
+var m0 = { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 };
 function aa(e) {
-  let t = Object.keys(c0).map((a) => u0([a], () => {
+  let t = Object.keys(m0).map((a) => c0([a], () => {
     try {
       e(a);
     } catch {}
@@ -766,8 +766,8 @@ function sa(e, t) {
   return null;
 }
 function ra(e, t) {
-  let a = !0, s = (r) => {
-    if (a && (typeof r === "string" ? r.includes("\x03") : r.includes(3)))
+  let a = !0, s = (n) => {
+    if (a && (typeof n === "string" ? n.includes("\x03") : n.includes(3)))
       t();
   };
   return e.on("data", s), e.resume(), { drawn: () => {
@@ -776,45 +776,45 @@ function ra(e, t) {
     a = !1, e.off("data", s);
   } };
 }
-async function m0(e) {
+async function _0(e) {
   let { stdin: t, stdout: a } = process;
   if (!t.isTTY || !a.isTTY)
     return process.stderr.write(`hoody hub: needs an interactive terminal (TERM_HUB_NO_TTY)
 `), 2;
-  let s = Qt(process.env), r = e.demo ? void 0 : e.store, o = r ? Se(r.notice) : null;
+  let s = Qt(process.env), n = e.demo ? void 0 : e.store, o = n ? Se(n.notice) : null;
   if (o)
     process.stderr.write(o + `
 `);
-  let n = new AbortController, i = !1, l = null, d = ta(() => {
-    i = !0, n.abort();
+  let r = new AbortController, i = !1, l = null, d = ta(() => {
+    i = !0, r.abort();
   }), u;
   try {
     u = await e.load();
   } catch (y) {
     throw d(), y;
   }
-  Ve(process.env);
+  Je(process.env);
   let c = null, p = aa((y) => {
-    c ??= y, n.abort();
+    c ??= y, r.abort();
   });
   t.setRawMode(!0);
   let f = ra(t, () => {
-    c ??= "SIGINT", n.abort();
+    c ??= "SIGINT", r.abort();
   });
   try {
     let y = await (e.demo ? u.mountDemoHub.bind(u) : u.mountTerminalHub.bind(u))({
       client: await e.client(),
       context: e.context,
       ...e.route ? { route: e.route } : {},
-      ...r ? { store: Xt(r) } : {},
+      ...n ? { store: Xt(n) } : {},
       io: {
         cells: { write: (w) => {
           f.drawn(), a.write(w);
         } },
         input: { onData: (w) => {
-          let B = (v) => w(v.toString("utf8"));
-          return t.on("data", B), () => {
-            t.off("data", B);
+          let F = (v) => w(v.toString("utf8"));
+          return t.on("data", F), () => {
+            t.off("data", F);
           };
         } },
         size: () => ({ cols: a.columns ?? 80, rows: a.rows ?? 24 }),
@@ -825,17 +825,17 @@ async function m0(e) {
       },
       onSetDefault: e.onSetDefault ?? (async () => {}),
       ...e.webOrigin ? { webOrigin: e.webOrigin } : {},
-      signal: n.signal
+      signal: r.signal
     });
     if (i) {
       if (y.ok !== !1)
         l = "hoody hub: stopped after an error (TERM_HUB_UNCAUGHT)";
       return y.exitCode || 1;
     }
-    if (r)
-      Vt(r, y, e.context.realmId);
+    if (n)
+      Vt(n, y, e.context.realmId);
     if (c !== null)
-      return 128 + c0[c];
+      return 128 + m0[c];
     let A = sa(y, e.demo === !0);
     if (A)
       return l = A.line, A.code;
@@ -851,9 +851,9 @@ async function m0(e) {
     if (l)
       process.stderr.write(l + `
 `);
-    if (t.pause(), r)
+    if (t.pause(), n)
       try {
-        r.close();
+        n.close();
       } catch {}
     if (o)
       process.stderr.write(o + `
@@ -868,7 +868,7 @@ import ua from "node:fs";
 var Ae = /(?:\bhdy_[A-Za-z0-9_-]{8,}|\bhbk_[A-Za-z0-9_-]{8,}|\bBearer\s+\S{8,}|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.|-----BEGIN [A-Z ]*PRIVATE KEY-----|\bsk-[A-Za-z0-9_-]{16,})/;
 
 // src/term/app/boot-keys.ts
-var Ee = "term.boot_keys", p0 = 8, na = /^[A-Za-z0-9_-]{1,64}$/, oa = "hub.v3.changes", ia = "attempt\x02", la = "term.direct.boot-token-mint:", Re = (e) => !!e && typeof e === "object" && !Array.isArray(e), da = /^hoody-agent auto term [a-z0-9]{10}$/, f0 = (e) => Re(e) && Object.keys(e).every((t) => ["id", "alias", "expires_at", "at"].includes(t)) && typeof e.id === "string" && na.test(e.id) && typeof e.alias === "string" && da.test(e.alias) && typeof e.expires_at === "string" && e.expires_at.length <= 40 && Number.isFinite(Date.parse(e.expires_at)) && typeof e.at === "number" && Number.isFinite(e.at) && e.at >= 0;
+var Ee = "term.boot_keys", f0 = 8, na = /^[A-Za-z0-9_-]{1,64}$/, oa = "hub.v3.changes", ia = "attempt\x02", la = "term.direct.boot-token-mint:", Re = (e) => !!e && typeof e === "object" && !Array.isArray(e), da = /^hoody-agent auto term [a-z0-9]{10}$/, h0 = (e) => Re(e) && Object.keys(e).every((t) => ["id", "alias", "expires_at", "at"].includes(t)) && typeof e.id === "string" && na.test(e.id) && typeof e.alias === "string" && da.test(e.alias) && typeof e.expires_at === "string" && e.expires_at.length <= 40 && Number.isFinite(Date.parse(e.expires_at)) && typeof e.at === "number" && Number.isFinite(e.at) && e.at >= 0;
 function Oe(e) {
   let t;
   try {
@@ -886,10 +886,10 @@ function Oe(e) {
   } catch {
     return null;
   }
-  return Array.isArray(a) && a.length <= p0 && a.every(f0) ? [...a].sort((s, r) => s.at - r.at) : null;
+  return Array.isArray(a) && a.length <= f0 && a.every(h0) ? [...a].sort((s, n) => s.at - n.at) : null;
 }
-function _0(e, t) {
-  if (e.readOnly !== null || e.failed() || t.length > p0 || !t.every(f0))
+function p0(e, t) {
+  if (e.readOnly !== null || e.failed() || t.length > f0 || !t.every(h0))
     return !1;
   let a = JSON.stringify(t);
   if (Ae.test(a))
@@ -907,7 +907,7 @@ function _0(e, t) {
   }
   return s === a;
 }
-function h0(e) {
+function y0(e) {
   let t;
   try {
     t = e.journalGet(oa);
@@ -926,17 +926,17 @@ function h0(e) {
     return 1;
   return a.filter((s) => Re(s) && typeof s.id === "string" && s.id.startsWith(ia) && Re(s.meta) && typeof s.meta.base === "string" && s.meta.base.startsWith(la)).length;
 }
-async function y0(e, t, a, s, r = Date.now) {
+async function g0(e, t, a, s, n = Date.now) {
   if (e !== "rw")
     return { revoked: 0, left: null, ok: !1 };
   let o = Oe(t);
   if (o === null)
     return { revoked: 0, left: null, ok: !1 };
-  let n = o.filter((l) => Date.parse(l.expires_at) > r());
-  if (n.length !== o.length) {
-    if (!_0(t, n))
+  let r = o.filter((l) => Date.parse(l.expires_at) > n());
+  if (r.length !== o.length) {
+    if (!p0(t, r))
       return { revoked: 0, left: o.length, ok: !1 };
-    o = n;
+    o = r;
   }
   let i = 0;
   while (o.length > Math.max(0, s)) {
@@ -949,7 +949,7 @@ async function y0(e, t, a, s, r = Date.now) {
     if (d !== "gone")
       return { revoked: i, left: o.length, ok: !1 };
     let u = o.slice(1);
-    if (!_0(t, u))
+    if (!p0(t, u))
       return { revoked: i + 1, left: o.length, ok: !1 };
     o = u, i++;
   }
@@ -957,22 +957,22 @@ async function y0(e, t, a, s, r = Date.now) {
 }
 
 // scripts/term/build/hub-store-logout.ts
-var j = (e, t = 0, a = 0, s = 0) => ({ state: e, revoked: t, left: a, open: s }), g0 = ["none", "done", "kept", "unreadable", "busy"];
-async function b0(e) {
+var j = (e, t = 0, a = 0, s = 0) => ({ state: e, revoked: t, left: a, open: s }), b0 = ["none", "done", "kept", "unreadable", "busy"];
+async function v0(e) {
   let t = j("none");
   if (!e.uid || !e.home)
     return t;
   for (let a of fe(e.home, e.apiOrigin, e.uid)) {
     let s = await ca(a, e.home, e);
-    t = j(g0.indexOf(s.state) > g0.indexOf(t.state) ? s.state : t.state, t.revoked + s.revoked, t.left + s.left, t.open + s.open);
+    t = j(b0.indexOf(s.state) > b0.indexOf(t.state) ? s.state : t.state, t.revoked + s.revoked, t.left + s.left, t.open + s.open);
   }
   return t;
 }
 async function ca(e, t, a) {
   try {
     ua.lstatSync(e);
-  } catch (r) {
-    return j(r.code === "ENOENT" ? "none" : "unreadable");
+  } catch (n) {
+    return j(n.code === "ENOENT" ? "none" : "unreadable");
   }
   let s;
   try {
@@ -983,10 +983,10 @@ async function ca(e, t, a) {
   try {
     if (s.readOnly !== null)
       return j("busy", 0, Oe(s)?.length ?? 0);
-    let r = h0(s), o = await y0("rw", s, a.revoke, 0, a.now);
+    let n = y0(s), o = await g0("rw", s, a.revoke, 0, a.now);
     if (o.left === null)
-      return j("unreadable", 0, 0, r);
-    return j(o.ok && o.left === 0 && r === 0 ? "done" : "kept", o.revoked, o.left, r);
+      return j("unreadable", 0, 0, n);
+    return j(o.ok && o.left === 0 && n === 0 ? "done" : "kept", o.revoked, o.left, n);
   } catch {
     return j("unreadable");
   } finally {
@@ -998,20 +998,20 @@ async function ca(e, t, a) {
 
 // scripts/term/build/demo-answers.ts
 var m = (e) => new Date(e).toISOString();
-var re = [
+var ne = [
   { id: "7a0000000000000000000001", family: "7f0000000000000000000001", title: "Small", label: "Server slice", cents: 600, cpu: 2, ram: 4, disk: 40, computers: 5, snaps: 3, net: 500, aliases: 10, bots: 25, shares: 5, tier: "plus", mult: 2, about: "A first server of your own.", features: ["2 CPU cores", "4 GB memory", "40 GB disk"] },
   { id: "7a0000000000000000000002", family: "7f0000000000000000000002", title: "Medium", label: "Server slice", cents: 1200, cpu: 4, ram: 8, disk: 80, computers: 10, snaps: 5, net: 1000, aliases: 25, bots: 50, shares: 5, tier: "plus", mult: 3, about: "Room for a few busy computers.", features: ["4 CPU cores", "8 GB memory", "80 GB disk"] },
   { id: "7a0000000000000000000003", family: "7f0000000000000000000003", title: "Large", label: "Server slice", cents: 3900, cpu: 8, ram: 32, disk: 320, computers: 25, snaps: 10, net: 1000, aliases: 50, bots: 100, shares: 25, tier: "pro", mult: 5, about: "For teams and heavy workloads.", features: ["8 CPU cores", "32 GB memory", "320 GB disk"] }
-], M0 = (e) => ({ cpu_cores: e.cpu, ram_gb: e.ram, disk_limit_gb: e.disk, disk_io_read_mib: 400, disk_io_write_mib: 200, network_limit_mbps: e.net, max_computers: e.computers, snapshots_per_computer: e.snaps, ai_multiplier: e.mult }), v0 = () => ({
+], L0 = (e) => ({ cpu_cores: e.cpu, ram_gb: e.ram, disk_limit_gb: e.disk, disk_io_read_mib: 400, disk_io_write_mib: 200, network_limit_mbps: e.net, max_computers: e.computers, snapshots_per_computer: e.snaps, ai_multiplier: e.mult }), w0 = () => ({
   requested_locale: "en",
-  plans: re.map((e, t) => ({
+  plans: ne.map((e, t) => ({
     id: e.id,
     family_id: e.family,
     type: "slice",
     sort_order: t + 1,
     price_cents_per_month: e.cents,
     hold_days: 7,
-    resources: M0(e),
+    resources: L0(e),
     max_proxy_aliases: e.aliases,
     max_bot_urls: e.bots,
     max_storage_shares: e.shares,
@@ -1019,14 +1019,14 @@ var re = [
     text: { title: e.title, description: e.about, type_label: e.label, features: e.features },
     text_locales: { title: "en", description: "en", type_label: "en", features: "en" }
   }))
-}), w0 = (e) => ({ family_id: e.family, title: e.title, type_label: e.label, price_cents_per_month: e.cents, hold_days: 7, resources: M0(e), max_proxy_aliases: e.aliases, max_bot_urls: e.bots, max_storage_shares: e.shares, ai_tier: e.tier }), ma = (e) => [
-  { id: "7b0000000000000000000012", plan_id: re[2].id, state: "active", server_id: "5e0000000000000000000012", server_name: "n12", anchor_day: 10, auto_renew: !0, paid_through: m(e + 1555200000), active_operation_id: null, delete_at: null, created_at: m(e - 6220800000), updated_at: m(e - 1036800000), plan: w0(re[2]) },
-  { id: "7b0000000000000000000007", plan_id: re[1].id, state: "active", server_id: "5e0000000000000000000007", server_name: "fra-7", anchor_day: 3, auto_renew: !0, paid_through: m(e + 777600000), active_operation_id: null, delete_at: null, created_at: m(e - 4406400000), updated_at: m(e - 1814400000), plan: w0(re[1]) }
-], Ne = (e, t, a, s, r) => ({
+}), x0 = (e) => ({ family_id: e.family, title: e.title, type_label: e.label, price_cents_per_month: e.cents, hold_days: 7, resources: L0(e), max_proxy_aliases: e.aliases, max_bot_urls: e.bots, max_storage_shares: e.shares, ai_tier: e.tier }), ma = (e) => [
+  { id: "7b0000000000000000000012", plan_id: ne[2].id, state: "active", server_id: "5e0000000000000000000012", server_name: "n12", anchor_day: 10, auto_renew: !0, paid_through: m(e + 1555200000), active_operation_id: null, delete_at: null, created_at: m(e - 6220800000), updated_at: m(e - 1036800000), plan: x0(ne[2]) },
+  { id: "7b0000000000000000000007", plan_id: ne[1].id, state: "active", server_id: "5e0000000000000000000007", server_name: "fra-7", anchor_day: 3, auto_renew: !0, paid_through: m(e + 777600000), active_operation_id: null, delete_at: null, created_at: m(e - 4406400000), updated_at: m(e - 1814400000), plan: x0(ne[1]) }
+], Ne = (e, t, a, s, n) => ({
   cpu: { model: e, cores: t, threads: t * 2, score: null, score_type: null },
   ram: { capacity_gb: a, type: "ECC DDR4", speed_mhz: 3200 },
-  disks: { config: s.map(([o, n]) => ({ count: o, capacity_gb: n, type: "NVMe", interface: "NVMe", model: "Enterprise NVMe" })), total_gb: s.reduce((o, [n, i]) => o + n * i, 0), summary: s.map(([o, n]) => `${o} x ${n} GB NVMe`).join(" + ") },
-  network: { bandwidth_mbps: r, bandwidth_formatted: r >= 1000 ? `${r / 1000} Gbps` : `${r} Mbps`, traffic_tb: null, traffic_unlimited: !0 },
+  disks: { config: s.map(([o, r]) => ({ count: o, capacity_gb: r, type: "NVMe", interface: "NVMe", model: "Enterprise NVMe" })), total_gb: s.reduce((o, [r, i]) => o + r * i, 0), summary: s.map(([o, r]) => `${o} x ${r} GB NVMe`).join(" + ") },
+  network: { bandwidth_mbps: n, bandwidth_formatted: n >= 1000 ? `${n / 1000} Gbps` : `${n} Mbps`, traffic_tb: null, traffic_unlimited: !0 },
   additional: { ipv4_count: 1, ipv6_enabled: !0 }
 }), _a = (e) => Object.fromEntries(Object.entries(e).map(([t, a]) => [t, { price: a, hold_days: 1, total_first_payment: a }])), Ie = (e) => ({ prices: e, setup_fee: "0.00", setup_fee_cents: 0, price_tiers: _a(e) }), pa = () => [
   {
@@ -1083,7 +1083,7 @@ var re = [
     pricing: Ie({ "30": "89.00", "90": "253.65", "365": "961.20" }),
     specs: Ne("Intel Xeon E-2388G", 8, 64, [[2, 960]], 1000)
   }
-], x0 = (e, t, a) => ({
+], k0 = (e, t, a) => ({
   id: t,
   current: a.current === !0,
   active: !0,
@@ -1108,19 +1108,19 @@ var re = [
   { id: "8c0000000000000000000002", event: "login", outcome: "success", ip_address: "203.0.113.24", country: "SG", client: "Firefox on Linux", created_at: m(e - 172800000) },
   { id: "8c0000000000000000000003", event: "two_factor_enabled", outcome: "success", ip_address: "203.0.113.24", country: "SG", client: "Firefox on Linux", created_at: m(e - 3456000000) },
   { id: "8c0000000000000000000004", event: "password_changed", outcome: "success", ip_address: "198.51.100.7", country: "DE", client: "Safari on macOS", created_at: m(e - 8294400000) }
-], J = (e, t) => ({ status: "ok", percent_used: e, resets_at: m(t + 86400000 - t % 86400000) }), ye = (e, t, a, s, r) => ({
+], Q = (e, t) => ({ status: "ok", percent_used: e, resets_at: m(t + 86400000 - t % 86400000) }), ye = (e, t, a, s, n) => ({
   id: `8e00000000000000000000${t.toString(16).padStart(2, "0")}`,
   event_type: a,
   resource_type: "computer",
   resource_id: "c0a7150000000000000000a1",
   user_id: "64f0ada00000000000000001",
-  payload: r,
+  payload: n,
   realm_ids: ["f1f1f1f1f1f1f1f1f1f1f1f1"],
   created_at: m(e - s * 60000),
   event: a,
   eventId: `8e00000000000000000000${t.toString(16).padStart(2, "0")}`,
   timestamp: m(e - s * 60000),
-  data: r,
+  data: n,
   cursor: null,
   schema_version: 1,
   change_id: null,
@@ -1137,7 +1137,7 @@ var re = [
   ye(e, 2, "computer.running", 420, { id: "c0a7150000000000000000a1", name: "atlas", status: "running" }),
   ye(e, 3, "computer.stopped", 422, { id: "c0a7150000000000000000a1", name: "atlas", status: "stopped" }),
   ye(e, 4, "computer.ssh_key.added", 4320, { id: "c0a7150000000000000000a1", name: "atlas" })
-], g = (e, t, a) => ({ path: e, match: new RegExp("^" + e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), data: t, ...a ? { extra: a } : {} }), H = (e, t, a) => ({ path: e, match: new RegExp("^" + e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(":id", "[0-9a-f]{24}") + "$"), data: a, sample: t }), L0 = (e) => new URLSearchParams(e.replace(/#.*$/s, "").split("?")[1] ?? ""), P0 = [
+], g = (e, t, a) => ({ path: e, match: new RegExp("^" + e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), data: t, ...a ? { extra: a } : {} }), z = (e, t, a) => ({ path: e, match: new RegExp("^" + e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(":id", "[0-9a-f]{24}") + "$"), data: a, sample: t }), P0 = (e) => new URLSearchParams(e.replace(/#.*$/s, "").split("?")[1] ?? ""), j0 = [
   { n: 1, subject: "My computer is slow since this morning", category: "computers", status: "waiting_user", unread: !0, thread: [
     ["you", 300, `Since about 08:00 UTC atlas takes a long time to open files, and the terminal lags.
 Nothing changed on my side.`],
@@ -1145,17 +1145,17 @@ Nothing changed on my side.`],
 Could you try again and tell us whether it is back to normal?`]
   ] },
   { n: 2, subject: "How do I put my own domain on a program?", category: "networking", status: "open", unread: !1, thread: [
-    ["you", 1560, "I would like shop.example.com to open the web program on atlas. Where do I set that up?"]
+    ["you", 1560, "I would like my-app.example.com to open the web program on atlas. Where do I set that up?"]
   ] },
   { n: 3, subject: "Can one Bot answer in two Telegram groups?", category: "bots", status: "closed", unread: !1, closedMin: 7170, thread: [
     ["you", 8640, "Can one Bot answer in two Telegram groups, or do I need a second Bot?"],
     ["support", 8545, "One Bot can answer in both. Add it to the second group, then let the group in from the Bot's Chat apps tab."],
     ["you", 7180, "That worked, thank you!"]
   ] }
-], Ze = (e) => `6d1c${e.toString(16).padStart(20, "0")}`, ya = (e, t) => `6d1d${(e * 256 + t).toString(16).padStart(20, "0")}`, j0 = (e, t) => {
+], Me = (e) => `6d1c${e.toString(16).padStart(20, "0")}`, ya = (e, t) => `6d1d${(e * 256 + t).toString(16).padStart(20, "0")}`, U0 = (e, t) => {
   let a = e.thread[0], s = e.thread[e.thread.length - 1];
   return {
-    id: Ze(e.n),
+    id: Me(e.n),
     subject: e.subject,
     category: e.category,
     status: e.status,
@@ -1168,38 +1168,38 @@ Could you try again and tell us whether it is back to normal?`]
   };
 };
 function ga(e, t) {
-  let a = L0(t), s = a.get("status"), r = Number(a.get("limit") ?? 20);
-  return { tickets: P0.filter((n) => !s || n.status === s).map((n) => j0(n, e)).slice(0, Number.isInteger(r) && r > 0 ? r : 20), next_cursor: null };
+  let a = P0(t), s = a.get("status"), n = Number(a.get("limit") ?? 20);
+  return { tickets: j0.filter((r) => !s || r.status === s).map((r) => U0(r, e)).slice(0, Number.isInteger(n) && n > 0 ? n : 20), next_cursor: null };
 }
 function ba(e, t) {
-  let a = t.replace(/[?#].*$/s, "").split("/")[3], s = P0.find((n) => Ze(n.n) === a);
+  let a = t.replace(/[?#].*$/s, "").split("/")[3], s = j0.find((r) => Me(r.n) === a);
   if (!s)
     return;
-  let r = Number(L0(t).get("before_seq") ?? 1 / 0), o = s.thread.map(([n, i, l], d) => ({ id: ya(s.n, d + 1), seq: d + 1, from: n, body: l, created_at: m(e - i * 60000) })).filter((n) => n.seq < r).reverse();
-  return { ticket: j0(s, e), messages: o, has_older: !1 };
+  let n = Number(P0(t).get("before_seq") ?? 1 / 0), o = s.thread.map(([r, i, l], d) => ({ id: ya(s.n, d + 1), seq: d + 1, from: r, body: l, created_at: m(e - i * 60000) })).filter((r) => r.seq < n).reverse();
+  return { ticket: U0(s, e), messages: o, has_older: !1 };
 }
-var ne = "6a0000000000000000000002", Ce = "6a0000000000000000000003", U0 = ["6a0000000000000000000001", ne, Ce], ie = (e, t) => e.replace(/[?#].*$/s, "").split("/")[t] ?? "", k0 = "64f0ada00000000000000002";
+var oe = "6a0000000000000000000002", Ce = "6a0000000000000000000003", B0 = ["6a0000000000000000000001", oe, Ce], le = (e, t) => e.replace(/[?#].*$/s, "").split("/")[t] ?? "", T0 = "64f0ada00000000000000002";
 function va(e, t) {
-  let a = ie(t, 2);
-  if (!U0.includes(a))
+  let a = le(t, 2);
+  if (!B0.includes(a))
     return;
-  let s = a === ne ? [{ id: "9a0000000000000000000002", project_id: a, user_id: k0, permission_level: "edit", created_at: m(e - 777600000), updated_at: m(e - 777600000), user: { id: k0, username: "grace", alias: "Grace" } }] : [];
+  let s = a === oe ? [{ id: "9a0000000000000000000002", project_id: a, user_id: T0, permission_level: "edit", created_at: m(e - 777600000), updated_at: m(e - 777600000), user: { id: T0, username: "grace", alias: "Grace" } }] : [];
   return { permissions: s, pagination: { total: s.length, page: 1, limit: 100, totalPages: s.length ? 1 : 0 } };
 }
-var T0 = "hub-ip-203-0-113-0-24";
+var S0 = "hub-ip-203-0-113-0-24";
 function wa(e, t) {
-  let a = ie(t, 2);
-  if (!U0.includes(a))
+  let a = le(t, 2);
+  if (!B0.includes(a))
     return;
-  return a === "6a0000000000000000000001" ? { project: a, groups: {}, permissions: {}, default: "allow", enable_proxy: !0, schema_version: 2, file_version: 0, etag: "file:v0" } : { project: a, groups: { [T0]: { type: "ip", range: "203.0.113.0/24" } }, permissions: { [T0]: { "*": !0, logs: !0 } }, default: "deny", enable_proxy: !0, schema_version: 2, file_version: 2, etag: "file:v2" };
+  return a === "6a0000000000000000000001" ? { project: a, groups: {}, permissions: {}, default: "allow", enable_proxy: !0, schema_version: 2, file_version: 0, etag: "file:v0" } : { project: a, groups: { [S0]: { type: "ip", range: "203.0.113.0/24" } }, permissions: { [S0]: { "*": !0, logs: !0 } }, default: "deny", enable_proxy: !0, schema_version: 2, file_version: 2, etag: "file:v2" };
 }
 function xa(e, t) {
-  let a = ie(t, 2), s = a === "5e0000000000000000000012" ? "n12" : a === "5e0000000000000000000007" ? "fra-7" : a === "5e0000000000000000000003" ? "ash-3" : null;
+  let a = le(t, 2), s = a === "5e0000000000000000000012" ? "n12" : a === "5e0000000000000000000007" ? "fra-7" : a === "5e0000000000000000000003" ? "ash-3" : null;
   return s ? { commands: [], server_info: { id: a, name: s, is_ready: !0, rental_status: "rented" } } : void 0;
 }
-var C = (e) => Math.round(e * 1073741824), Q = (e, t) => Math.round(e / t * 1000) / 10;
+var C = (e) => Math.round(e * 1073741824), ee = (e, t) => Math.round(e / t * 1000) / 10;
 function ka(e, t) {
-  let a = ie(t, 2), s = { ts: m(e - 4000), cache_age_ms: 4000, stale: !1 };
+  let a = le(t, 2), s = { ts: m(e - 4000), cache_age_ms: 4000, stale: !1 };
   if (a === "5e0000000000000000000012")
     return {
       scope: "server",
@@ -1208,24 +1208,24 @@ function ka(e, t) {
       cores: 16,
       load: { 1: 0.82, 5: 0.74, 15: 0.69 },
       cpu: { busy_pct: 9.5 },
-      mem: { used_bytes: C(21.3), total_bytes: C(64), pct: Q(21.3, 64) },
+      mem: { used_bytes: C(21.3), total_bytes: C(64), pct: ee(21.3, 64) },
       swap: { used_bytes: 0, total_bytes: C(4) },
-      storage: { used_bytes: C(312), total_bytes: C(1000), pct: Q(312, 1000) }
+      storage: { used_bytes: C(312), total_bytes: C(1000), pct: ee(312, 1000) }
     };
-  let r = (o, n, i, l, d, u, c) => ({
+  let n = (o, r, i, l, d, u, c) => ({
     scope: "subserver",
     ...s,
     health: "ok",
-    cpu: { usage_cores: n, usage_pct: Q(n, o), limit_cores: o },
-    mem: { used_bytes: C(l), limit_bytes: C(i), pct: Q(l, i) },
-    disk: { used_bytes: C(u), limit_bytes: C(d), pct: Q(u, d) },
+    cpu: { usage_cores: r, usage_pct: ee(r, o), limit_cores: o },
+    mem: { used_bytes: C(l), limit_bytes: C(i), pct: ee(l, i) },
+    disk: { used_bytes: C(u), limit_bytes: C(d), pct: ee(u, d) },
     pids: { current: c, max: 8192 },
     io: { read_bytes: C(u / 8), write_bytes: C(u / 20) }
   });
   if (a === "5e0000000000000000000007")
-    return r(4, 0.6, 8, 2.4, 80, 22, 412);
+    return n(4, 0.6, 8, 2.4, 80, 22, 412);
   if (a === "5e0000000000000000000003")
-    return r(4, 0.3, 8, 2.1, 160, 18, 96);
+    return n(4, 0.3, 8, 2.1, 160, 18, 96);
   return;
 }
 var Ta = [
@@ -1239,17 +1239,17 @@ var Ta = [
   [180, "GET", "/api/v1/projects", 200, "web"],
   [300, "POST", "/api/v1/support/tickets", 201, "web"],
   [1560, "POST", "/api/v1/support/tickets", 201, "web"]
-], Sa = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0", B0 = (e) => Ta.map(([t, a, s, r, o], n) => ({
-  id: `8f00000000000000000000${(n + 1).toString(16).padStart(2, "0")}`,
+], Sa = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0", F0 = (e) => Ta.map(([t, a, s, n, o], r) => ({
+  id: `8f00000000000000000000${(r + 1).toString(16).padStart(2, "0")}`,
   user_id: "64f0ada00000000000000001",
   realm_id: null,
   method: a,
   path: s,
-  status_code: r,
+  status_code: n,
   ip_address: "203.0.113.24",
   user_agent: o === "cli" ? "hoody-cli" : Sa,
   created_at: m(e - t * 60000)
-})), F0 = [
+})), G0 = [
   [95, "Snapshot of atlas is ready", "The snapshot before-upgrade of atlas is ready. You can restore it from the computer's Snapshots tab.", "SUCCESS", "STATUS_UPDATE"],
   [300, "Computer ember did not start", "ember on fra-7 did not start. Open its logs to see why, then start it again from Computers.", "ERROR", "STATUS_UPDATE"],
   [420, "Computer atlas is running", "atlas started again on n12.", "SUCCESS", "STATUS_UPDATE"],
@@ -1258,11 +1258,11 @@ var Ta = [
   [2880, "Computer harbor is running", "harbor finished being created and is running on ash-3.", "SUCCESS", "STATUS_UPDATE"],
   [4320, "SSH key added to atlas", "A new SSH key can now sign in to atlas.", "INFO", "STATUS_UPDATE"],
   [8640, "Computer fjord paused", "fjord was paused. Resume it from Computers when you need it again.", "INFO", "STATUS_UPDATE"]
-], G0 = (e) => `4e0d${(e + 1).toString(16).padStart(20, "0")}`, H0 = (e) => F0.map(([t, a, s, r, o], n) => ({
-  id: G0(n),
+], $0 = (e) => `4e0d${(e + 1).toString(16).padStart(20, "0")}`, H0 = (e) => G0.map(([t, a, s, n, o], r) => ({
+  id: $0(r),
   title: a,
   message: s,
-  severity: r,
+  severity: n,
   type: o,
   is_public: !1,
   is_global: !1,
@@ -1271,12 +1271,12 @@ var Ta = [
   updated_at: m(e - Math.max(0, t - 10) * 60000),
   is_read: !0,
   read_at: m(e - Math.max(0, t - 10) * 60000)
-})), Aa = (e) => ({ unread_count: 0, is_capped: !1, unread_cap: 99, latest_id: G0(0), latest_created_at: m(e - F0[0][0] * 60000), poll_interval_seconds: 300 }), Ea = ["k7m2q9xa", "maya-builds"], Ra = ["hoody", "admin", "support", "referral", "staff"], Oa = ["team", "help"], Na = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b" }, S0 = (e) => {
-  let t = (s) => s.replace(/[0-9]+$/, ""), a = (s) => s.replace(/[0-9]/g, (r) => Na[r] ?? r);
+})), Aa = (e) => ({ unread_count: 0, is_capped: !1, unread_cap: 99, latest_id: $0(0), latest_created_at: m(e - G0[0][0] * 60000), poll_interval_seconds: 300 }), Ea = ["k7m2q9xa", "maya-builds"], Ra = ["hoody", "admin", "support", "referral", "staff"], Oa = ["team", "help"], Na = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b" }, A0 = (e) => {
+  let t = (s) => s.replace(/[0-9]+$/, ""), a = (s) => s.replace(/[0-9]/g, (n) => Na[n] ?? n);
   return [e, t(e), a(e), t(a(e)), a(t(e)), t(a(t(e)))].filter((s) => s !== "");
 }, Ia = (e) => {
-  let t = S0(e.replace(/-/g, ""));
-  return t.some((a) => Ra.some((s) => a.includes(s))) || [...t, ...e.split("-").flatMap(S0)].some((a) => Oa.includes(a));
+  let t = A0(e.replace(/-/g, ""));
+  return t.some((a) => Ra.some((s) => a.includes(s))) || [...t, ...e.split("-").flatMap(A0)].some((a) => Oa.includes(a));
 };
 function Da(e, t) {
   let a = (new URLSearchParams(t.replace(/#.*$/s, "").split("?")[1] ?? "").get("code") ?? "").trim().toLowerCase();
@@ -1287,15 +1287,15 @@ function Da(e, t) {
   let s = Ea.includes(a);
   return { code: a, valid: !0, available: !s, reason: s ? "REFERRAL_CODE_TAKEN" : null };
 }
-var $0 = {
+var z0 = {
   "github-token": "demo-sample-value-not-a-real-key",
   "deploy.notes": "Deploy from main after review, never Friday.",
   "db-password": '{"_enc":1,"alg":"AES-GCM-256","kdf":"PBKDF2","hash":"SHA-512","iter":600000,"salt":"MaETHXNJifSFMrhX/xguFRP7+jIIPRmBudS+B20my0I=","iv":"VN7p5GGkMMSovKOU","ct":"ypq2fSKUlfJr9FngxnsU1Pa6kOf0CT3+rRlP7O1YgoeOW/iGt6Q=","impl":"webcrypto","rng":"webcrypto"}'
 }, Ca = Object.freeze([
   g("/wallet/balances", () => ({ general_balance: "42.50", referral_credit: "12.40", referral_credit_owed: "0.00", ai_limit: "10.00", ai_usage: "3.18", ai_remaining: "6.82", ai_reserved: "0.00", ai_usage_status: "live" })),
   g("/wallet/payment-availability", () => ({ card: { enabled: !0, min_usd: 5, max_usd: 2000 }, crypto: { enabled: !0, min_usd: 10, max_usd: 5000 }, ai_credit_fee_bps: 0 })),
-  g("/subserver-plans", v0),
-  g("/meta/subserver-plans", v0),
+  g("/subserver-plans", w0),
+  g("/meta/subserver-plans", w0),
   g("/subserver-subscriptions", ma, { total: 2, limit: 50, offset: 0 }),
   g("/servers/available", pa),
   g("/offers", () => []),
@@ -1303,7 +1303,7 @@ var $0 = {
   g("/reservations", () => [], { total: 0, limit: 200, offset: 0 }),
   g("/pools", () => []),
   g("/users/me/free-tier-status", () => ({ free_eligible: !0, free_ineligibility_reason: null, free_server_waiting: !1, claim_check: null, gate_enabled: !1, unlocked: !0, has_free_server: !0, can_claim: !1, claim_blocked_reason: "already_claimed", signup_code_failed: !1, hold: null })),
-  g("/users/me/free-ai-usage", (e) => ({ servers: [{ server: { id: "5e0000000000000000000003", name: "ash-3" }, status: "ok", as_of: m(e - 120000), lanes: { chat: J(34, e), decisions: J(12, e), search: J(8, e), speech: J(0, e), transcription: J(0, e) } }], truncated: !1 })),
+  g("/users/me/free-ai-usage", (e) => ({ servers: [{ server: { id: "5e0000000000000000000003", name: "ash-3" }, status: "ok", as_of: m(e - 120000), lanes: { chat: Q(34, e), decisions: Q(12, e), search: Q(8, e), speech: Q(0, e), transcription: Q(0, e) } }], truncated: !1 })),
   g("/users/auth/me", (e) => ({
     id: "64f0ada00000000000000001",
     username: "ada",
@@ -1324,8 +1324,8 @@ var $0 = {
   })),
   g("/users/auth/2fa/status", (e) => ({ enabled: !0, verified: !0, enabled_at: m(e - 3456000000), backup_codes_remaining: 8, require_for_tokens: !1 })),
   g("/users/auth/sessions", (e) => ({ sessions: [
-    x0(e, "8a0000000000000000000001", { current: !0, method: "device", client: "cli", name: "Hoody CLI", agent: "hoody-cli", country: "SG", ip: "203.0.113.24", madeDays: 0, seenMin: 1 }),
-    x0(e, "8a0000000000000000000002", { method: "two_factor", client: "web", name: "Firefox on Linux", agent: "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0", country: "SG", ip: "203.0.113.24", madeDays: 2, seenMin: 190 })
+    k0(e, "8a0000000000000000000001", { current: !0, method: "device", client: "cli", name: "Hoody CLI", agent: "hoody-cli", country: "SG", ip: "203.0.113.24", madeDays: 0, seenMin: 1 }),
+    k0(e, "8a0000000000000000000002", { method: "two_factor", client: "web", name: "Firefox on Linux", agent: "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0", country: "SG", ip: "203.0.113.24", madeDays: 2, seenMin: 190 })
   ], next_cursor: null })),
   g("/users/me/security-history", fa, { metadata: { total: 4, page: 1, limit: 100, pages: 1 } }),
   g("/ip", (e) => ({ ip: "203.0.113.24", user_agent: "hoody-cli", headers: {}, referer: "", timestamp: m(e), is_logged: !1, protocol: "https", ip_info: null })),
@@ -1333,21 +1333,21 @@ var $0 = {
   g("/bot-urls/suggest-label", () => ({ label: "amber-falcon-river-k7m2q", url: "https://amber-falcon-river-k7m2q.bots.demo.invalid" })),
   g("/events", ha, void 0),
   g("/support/tickets", ga),
-  H("/support/tickets/:id", `/support/tickets/${Ze(1)}`, ba),
+  z("/support/tickets/:id", `/support/tickets/${Me(1)}`, ba),
   g("/abuse-notices", () => [], { pagination: { page: 1, limit: 100, total: 0, has_more: !1 } }),
-  H("/projects/:id/permissions", "/projects/6a0000000000000000000001/permissions", va),
-  H("/projects/:id/proxy/permissions", "/projects/6a0000000000000000000001/proxy/permissions", wa),
-  H("/servers/:id/available-commands", "/servers/5e0000000000000000000012/available-commands", xa),
-  H("/rentals/:id/runtime", "/rentals/5e0000000000000000000012/runtime", ka),
-  H("/computers/:id/proxy/permissions", "/computers/c0a7150000000000000000a1/proxy/permissions", ja),
-  g("/users/auth/activity", B0),
+  z("/projects/:id/permissions", "/projects/6a0000000000000000000001/permissions", va),
+  z("/projects/:id/proxy/permissions", "/projects/6a0000000000000000000001/proxy/permissions", wa),
+  z("/servers/:id/available-commands", "/servers/5e0000000000000000000012/available-commands", xa),
+  z("/rentals/:id/runtime", "/rentals/5e0000000000000000000012/runtime", ka),
+  z("/computers/:id/proxy/permissions", "/computers/c0a7150000000000000000a1/proxy/permissions", ja),
+  g("/users/auth/activity", F0),
   g("/notifications", H0),
   g("/notifications/summary", Aa),
   g("/referrals/me/codes/check", Da)
-]), Za = [
+]), Ma = [
   { spec: "hoody-ai/hoody-free", display_name: "Hoody Free" },
   { spec: "hoody-ai/hoody-fast", display_name: "Hoody Fast" }
-], Ma = ["computer_binding", "gate_envelope", "session_state", "turn_idempotency"];
+], Za = ["computer_binding", "gate_envelope", "session_state", "turn_idempotency"];
 function La(e) {
   switch (e) {
     case "/version":
@@ -1358,7 +1358,7 @@ function La(e) {
         available: ["1"],
         pinned_realm: null,
         session_protocol_version: 3,
-        capabilities: Ma.map((t) => ({ name: t, supported: !0, available: !0 }))
+        capabilities: Za.map((t) => ({ name: t, supported: !0, available: !0 }))
       };
     case "/health":
       return { status: "ok", service: "hoody-agent" };
@@ -1373,93 +1373,93 @@ function La(e) {
     case "/providers":
       return { providers: [{ id: "hoody-ai", prefix: "hoody-ai/", display_name: "Hoody AI", status: { state: "ready", via: "included" } }] };
     case "/models":
-      return { models: Za };
+      return { models: Ma };
     case "/agents":
       return { items: [{ name: "bot", model: "" }, { name: "general", model: "hoody-ai/hoody-free", is_configured_default: !0 }, { name: "researcher", model: "hoody-ai/hoody-fast" }] };
     default:
       return;
   }
 }
-function z0(e, t, a) {
+function Y0(e, t, a) {
   if (e !== "GET")
     return null;
-  let s = t.replace(/[?#].*$/s, ""), r = new URLSearchParams(t.replace(/#.*$/s, "").split("?")[1] ?? ""), o = (l, d) => {
-    let u = r.get(l);
+  let s = t.replace(/[?#].*$/s, ""), n = new URLSearchParams(t.replace(/#.*$/s, "").split("?")[1] ?? ""), o = (l, d) => {
+    let u = n.get(l);
     return u !== null && u !== d;
   };
   if (s === "/proxy/aliases" && o("computer_id", "c0a7150000000000000000a1"))
     return { statusCode: 200, message: "OK", data: { aliases: [] } };
   if (s === "/vault/keys" && o("realm_id", "f1f1f1f1f1f1f1f1f1f1f1f1"))
     return { statusCode: 200, message: "OK", data: [] };
-  if (s === "/vault/keys" && !r.has("realm_id"))
+  if (s === "/vault/keys" && !n.has("realm_id"))
     return { statusCode: 200, message: "OK", data: [{ key: "hoody.realm-aliases", realm_id: "", metadata: null, size_bytes: 113, created_at: m(a - 3456000000), updated_at: m(a - 720000) }] };
-  if (s === "/vault/stats" && !r.has("realm_id"))
+  if (s === "/vault/stats" && !n.has("realm_id"))
     return { statusCode: 200, message: "OK", data: { total_keys: 1, total_size_bytes: 113, total_size_mb: 0.00010776519775390625, limit_mb: 50, used_percentage: 0, remaining_mb: 50 } };
   if (s === "/vault/stats" && o("realm_id", "f1f1f1f1f1f1f1f1f1f1f1f1"))
     return { statusCode: 200, message: "OK", data: { total_keys: 0, total_size_bytes: 0, total_size_mb: 0, limit_mb: 50, used_percentage: 0, remaining_mb: 50 } };
-  let n = Ca.find((l) => l.match.test(s));
-  if (!n)
+  let r = Ca.find((l) => l.match.test(s));
+  if (!r)
     return null;
-  if (n.path === "/events") {
-    let l = Date.parse(r.get("start_date") ?? ""), d = Date.parse(r.get("end_date") ?? ""), c = (o("computer_id", "c0a7150000000000000000a1") ? [] : n.data(a, t)).filter((p) => {
+  if (r.path === "/events") {
+    let l = Date.parse(n.get("start_date") ?? ""), d = Date.parse(n.get("end_date") ?? ""), c = (o("computer_id", "c0a7150000000000000000a1") ? [] : r.data(a, t)).filter((p) => {
       let f = Date.parse(p.created_at);
       return !(f < l) && !(f > d);
     });
     return { statusCode: 200, message: "OK", data: { events: c, pagination: { total: c.length, limit: 200, offset: 0, has_more: !1, next_cursor: null, latest_cursor: null } } };
   }
-  if (n.path === "/users/auth/activity") {
-    let l = Date.parse(r.get("start_date") ?? ""), d = Date.parse(r.get("end_date") ?? ""), u = Number(r.get("min_status")) || 0, c = (r.get("method") ?? "").toUpperCase(), p = Number(r.get("limit")) || 50, f = B0(a).filter((A) => {
+  if (r.path === "/users/auth/activity") {
+    let l = Date.parse(n.get("start_date") ?? ""), d = Date.parse(n.get("end_date") ?? ""), u = Number(n.get("min_status")) || 0, c = (n.get("method") ?? "").toUpperCase(), p = Number(n.get("limit")) || 50, f = F0(a).filter((A) => {
       let w = Date.parse(A.created_at);
       return !(w < l) && !(w > d) && A.status_code >= u && (!c || A.method === c);
     });
-    return { statusCode: 200, message: "OK", ...{ metadata: { total: f.length, page: 1, limit: p, pages: 1 } }, data: (Number(r.get("page")) || 1) > 1 ? [] : f.slice(0, p) };
+    return { statusCode: 200, message: "OK", ...{ metadata: { total: f.length, page: 1, limit: p, pages: 1 } }, data: (Number(n.get("page")) || 1) > 1 ? [] : f.slice(0, p) };
   }
-  if (n.path === "/notifications") {
-    let l = Number(r.get("limit")) || 20, d = Number(r.get("page")) || 1, u = H0(a).filter((p) => r.get("unread_only") === "true" ? !p.is_read : r.get("read_only") === "true" ? p.is_read : !0);
+  if (r.path === "/notifications") {
+    let l = Number(n.get("limit")) || 20, d = Number(n.get("page")) || 1, u = H0(a).filter((p) => n.get("unread_only") === "true" ? !p.is_read : n.get("read_only") === "true" ? p.is_read : !0);
     return { statusCode: 200, message: "OK", ...{ pagination: { total: u.length, page: d, limit: l, totalPages: Math.ceil(u.length / l), next_cursor: null } }, data: u.slice((d - 1) * l, d * l) };
   }
-  let i = n.data(a, t);
+  let i = r.data(a, t);
   if (i === void 0)
     return null;
-  return { statusCode: 200, message: "OK", ...n.extra ?? {}, data: i };
+  return { statusCode: 200, message: "OK", ...r.extra ?? {}, data: i };
 }
-var Pa = /^([0-9a-f]{24})-([0-9a-f]{24})-([a-z]+)-(\d+)\.[a-z0-9-]+\.demo\.invalid$/, A0 = "f2f2f2f2f2f2f2f2f2f2f2f2", le = "c0a7150000000000000000b2", Y = "c0a715000000000000000107", Y0 = "c0a715000000000000000118", K0 = "c0a7150000000000000000c3", q0 = "c0a7150000000000000000d4", W0 = "c0a7150000000000000000e5", X0 = "c0a7150000000000000000f6", Sr = {
+var Pa = /^([0-9a-f]{24})-([0-9a-f]{24})-([a-z]+)-(\d+)\.[a-z0-9-]+\.demo\.invalid$/, E0 = "f2f2f2f2f2f2f2f2f2f2f2f2", K = "c0a7150000000000000000b2", B = "c0a715000000000000000107", Ze = "c0a715000000000000000118", K0 = "c0a7150000000000000000c3", W0 = "c0a7150000000000000000d4", q0 = "c0a7150000000000000000e5", X0 = "c0a7150000000000000000f6", Rr = {
   ["c0a7150000000000000000a1"]: "atlas",
-  [le]: "borealis",
+  [K]: "borealis",
   [K0]: "cedar",
-  [q0]: "dune",
-  [W0]: "ember",
+  [W0]: "dune",
+  [q0]: "ember",
   [X0]: "fjord",
-  [Y]: "granite",
-  [Y0]: "harbor"
+  [B]: "granite",
+  [Ze]: "harbor"
 }, V0 = {
   ["c0a7150000000000000000a1"]: { project: "6a0000000000000000000001", version: 3, deny: !0, ranges: ["198.51.100.0/24", "203.0.113.0/24"] },
-  [le]: { project: ne, version: 2, ranges: ["192.0.2.0/24"] },
+  [K]: { project: oe, version: 2, ranges: ["192.0.2.0/24"] },
   [K0]: { project: "6a0000000000000000000001", version: 0 },
-  [q0]: { project: Ce, version: 1, deny: !0, mine: "203.0.113.24" },
-  [W0]: { project: ne, version: 1, proxyOff: !0 },
+  [W0]: { project: Ce, version: 1, deny: !0, mine: "203.0.113.24" },
+  [q0]: { project: oe, version: 1, proxyOff: !0 },
   [X0]: { project: "6a0000000000000000000001", version: 0 },
-  [Y]: { project: ne, version: 2, deny: !0, ranges: ["203.0.113.0/24"] },
-  [Y0]: { project: Ce, version: 1, deny: !0, ranges: ["198.51.100.0/24"] }
+  [B]: { project: oe, version: 2, deny: !0, ranges: ["203.0.113.0/24"] },
+  [Ze]: { project: Ce, version: 1, deny: !0, ranges: ["198.51.100.0/24"] }
 }, J0 = (e) => {
   let t = V0[e];
   return t === void 0 ? void 0 : t.version > 0 ? "applied" : "missing";
 };
 function ja(e, t) {
-  let a = ie(t, 2), s = V0[a];
+  let a = le(t, 2), s = V0[a];
   if (!s)
     return;
-  let r = {}, o = {}, n = (i, l) => {
-    r[i] = { type: "ip", range: l }, o[i] = { "*": !0, logs: !0 };
+  let n = {}, o = {}, r = (i, l) => {
+    n[i] = { type: "ip", range: l }, o[i] = { "*": !0, logs: !0 };
   };
   if (s.mine)
-    n("hub-my-ip", `${s.mine}/32`);
+    r("hub-my-ip", `${s.mine}/32`);
   for (let i of s.ranges ?? [])
-    n(`hub-ip-${i.replace(/[./]/g, "-")}`, i);
+    r(`hub-ip-${i.replace(/[./]/g, "-")}`, i);
   return {
     project: s.project,
     computer: a,
-    groups: r,
+    groups: n,
     permissions: o,
     default: s.deny ? "deny" : "inherit",
     ...s.proxyOff ? { enable_proxy: !1 } : {},
@@ -1470,10 +1470,10 @@ function ja(e, t) {
   };
 }
 var Q0 = [
-  { computer: "c0a7150000000000000000a1", id: "support-desk", uid: "0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d01", realm: "f1f1f1f1f1f1f1f1f1f1f1f1", role: "Answers support mail", session: "s-support-desk", running: !0, atLimit: !1, lastMin: 4, madeDays: 34, instructions: "Answer support mail politely and briefly. Tag anything about refunds for me." },
+  { computer: "c0a7150000000000000000a1", id: "support-desk", uid: "0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d01", realm: "f1f1f1f1f1f1f1f1f1f1f1f1", role: "Answers support mail", session: "s-support-desk", running: !0, atLimit: !1, lastMin: 4, madeDays: 34, instructions: "Answer support mail politely and briefly. Tag anything about failed sign-ins for me." },
   { computer: "c0a7150000000000000000a1", id: "release-notes", uid: "0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d02", realm: "f1f1f1f1f1f1f1f1f1f1f1f1", role: "Drafts release notes", session: "s-release-notes", running: !1, atLimit: !1, lastMin: 1560, madeDays: 21, instructions: "Each week, draft release notes from the merged changes and save them in notes/." },
-  { computer: le, id: "inbox-triage", uid: "0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d03", realm: A0, role: "Sorts the shared inbox", session: "s-inbox-triage", running: !0, atLimit: !1, lastMin: 12, madeDays: 12, instructions: "Sort the shared inbox into sales, support and other, and flag anything urgent." },
-  { computer: Y, id: "order-watch", uid: "0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d04", realm: A0, role: "Watches new orders", session: "s-order-watch", running: !1, atLimit: !0, lastMin: 4320, madeDays: 9, instructions: "Watch new orders and tell me when one is paid but not shipped within a day." }
+  { computer: K, id: "inbox-triage", uid: "0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d03", realm: E0, role: "Sorts the shared inbox", session: "s-inbox-triage", running: !0, atLimit: !1, lastMin: 12, madeDays: 12, instructions: "Sort the shared inbox into bugs, support and other, and flag anything urgent." },
+  { computer: B, id: "error-watch", uid: "0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d04", realm: E0, role: "Watches new errors", session: "s-error-watch", running: !1, atLimit: !0, lastMin: 4320, madeDays: 9, instructions: "Watch new errors and tell me when one is still open after a day." }
 ], et = (e, t) => ({
   id: e.id,
   uid: e.uid,
@@ -1501,8 +1501,8 @@ var Q0 = [
   created: m(t - e.madeDays * 86400000)
 }), Ba = {
   "support-desk": [
-    ["user", 180, "Answer the new support mail and tag anything about refunds for me."],
-    ["bot", 176, 'Done: 6 messages answered. 2 are tagged "refund" for you to look at.'],
+    ["user", 180, "Answer the new support mail and tag anything about failed sign-ins for me."],
+    ["bot", 176, 'Done: 6 messages answered. 2 are tagged "sign-in" for you to look at.'],
     ["user", 30, "Thanks. Keep the replies short, three sentences at most."],
     ["bot", 4, "Understood. Every reply stays at three sentences or fewer."]
   ],
@@ -1512,25 +1512,25 @@ var Q0 = [
   ],
   "inbox-triage": [
     ["user", 120, "Sort what came in this morning."],
-    ["bot", 117, "14 messages sorted: 5 sales, 7 support, 2 other. One support message is marked urgent."],
+    ["bot", 117, "14 messages sorted: 5 bugs, 7 support, 2 other. One support message is marked urgent."],
     ["bot", 12, "3 new messages sorted into support."]
   ],
-  "order-watch": [
-    ["bot", 4360, "Order 1042 is paid and was shipped the same day."],
-    ["bot", 4320, "Order 1043 is paid but not shipped after a day. I have reached my limit of actions and wait for you."]
+  "error-watch": [
+    ["bot", 4360, "Error 1042 was fixed the same day."],
+    ["bot", 4320, "Error 1043 is still open after a day. I have reached my limit of actions and wait for you."]
   ]
 }, Fa = (e, t) => ({
-  items: (Ba[e.id] ?? []).map(([a, s, r], o) => ({ seq: o + 1, role: a, text: r, at: m(t - s * 60000) })),
+  items: (Ba[e.id] ?? []).map(([a, s, n], o) => ({ seq: o + 1, role: a, text: n, at: m(t - s * 60000) })),
   has_more: !1
 }), Ga = {
   settings: {},
   effective: { lang: { value: "en", source: "default" }, max_channels: { value: 4, source: "default" }, rate_bot_per_day: { value: 200, source: "default" }, channels_paused: { value: !1, source: "default" } }
 };
-function Ha(e, t, a, s) {
-  let r = /^\/bots\/([a-z0-9-]+)(\/[a-z-]+)?$/.exec(t), o = r ? Q0.find((n) => n.computer === e && n.id === r[1] && (a === null || a === "all" || a === n.realm)) : void 0;
-  if (!r || !o)
+function $a(e, t, a, s) {
+  let n = /^\/bots\/([a-z0-9-]+)(\/[a-z-]+)?$/.exec(t), o = n ? Q0.find((r) => r.computer === e && r.id === n[1] && (a === null || a === "all" || a === r.realm)) : void 0;
+  if (!n || !o)
     return;
-  switch (r[2]) {
+  switch (n[2]) {
     case void 0:
       return Ua(o, s);
     case "/log":
@@ -1547,49 +1547,49 @@ function Ha(e, t, a, s) {
       return;
   }
 }
-var E0 = {
-  ["c0a7150000000000000000a1"]: [["Weekly plan", "Work", 12], ["Deploy checklist", "Work", 95], ["Reading list", "Personal", 420], ["Meeting notes: storefront review", "Work", 1560], ["Trip ideas", "Personal", 5760, !1], ["Backup schedule", "Projects", 12960]],
-  [le]: [["Staging release notes", "Work", 40], ["Customer feedback", "Work", 300], ["Launch timeline", "Projects", 4320]],
-  [Y]: [["Order export format", "Work", 180], ["Weekly report outline", "Work", 2880]]
-}, R0 = (e) => `0a1b2c3d4e5f6a7b8c9d${e.toString(16).padStart(4, "0")}`, $a = (e) => `0b${e.slice(2)}`;
+var R0 = {
+  ["c0a7150000000000000000a1"]: [["Weekly plan", "Work", 12], ["Deploy checklist", "Work", 95], ["Reading list", "Personal", 420], ["Meeting notes on the start page", "Work", 1560], ["Trip ideas", "Personal", 5760, !1], ["Backup schedule", "Projects", 12960]],
+  [K]: [["Staging release notes", "Work", 40], ["User feedback", "Work", 300], ["Launch timeline", "Projects", 4320]],
+  [B]: [["Error export format", "Work", 180], ["Weekly report outline", "Work", 2880]]
+}, O0 = (e) => `0a1b2c3d4e5f6a7b8c9d${e.toString(16).padStart(4, "0")}`, Ha = (e) => `0b${e.slice(2)}`;
 function za(e, t, a) {
-  let s = $a(e);
+  let s = Ha(e);
   if (t === "/capabilities")
     return { service: "hoody-notes", version: "1", features: ["recent"] };
   if (t === "/me")
     return { userId: "64f0ada00000000000000001", notebookId: s, role: "owner" };
   if (t !== `/notebooks/${s}/recent`)
     return;
-  let r = Object.keys(E0).indexOf(e) + 1;
+  let n = Object.keys(R0).indexOf(e) + 1;
   return {
     notebookId: s,
     partial: !1,
-    create: { parentId: R0(r * 256), sectionName: "Work" },
-    items: (E0[e] ?? []).map(([o, n, i, l], d) => ({ nodeId: R0(r * 256 + d + 1), name: o, sectionName: n, changedAt: m(a - i * 60000), hasBody: l !== !1 }))
+    create: { parentId: O0(n * 256), sectionName: "Work" },
+    items: (R0[e] ?? []).map(([o, r, i, l], d) => ({ nodeId: O0(n * 256 + d + 1), name: o, sectionName: r, changedAt: m(a - i * 60000), hasBody: l !== !1 }))
   };
 }
 var Ya = [
   { computer: "c0a7150000000000000000a1", id: "5c7e0a10-3b1d-4f6a-9d21-0c5b7a9e1f01", name: "Nightly backup", cron: "0 2 * * *", human: "Every day at 02:00", command: "restic backup ~/projects", enabled: !0, lastMin: 420, exit: 0, everyMin: 1440 },
-  { computer: Y, id: "5c7e0a10-3b1d-4f6a-9d21-0c5b7a9e1f02", name: "Weekly sales report", cron: "0 8 * * 1", human: "Every Monday at 08:00", command: "python3 reports/weekly.py", enabled: !0, lastMin: 4320, exit: 1, everyMin: 10080 },
-  { computer: le, id: "5c7e0a10-3b1d-4f6a-9d21-0c5b7a9e1f03", name: "Renew certificates", cron: "30 4 1 * *", human: "On day 1 of every month at 04:30", command: "certbot renew", enabled: !1, lastMin: 31680, exit: 0, everyMin: 43200 }
-], Ka = ["entries_all", "next_runs", "history_persisted"], O0 = (e) => e.lastMin + 43200;
-function qa(e, t, a, s) {
+  { computer: B, id: "5c7e0a10-3b1d-4f6a-9d21-0c5b7a9e1f02", name: "Weekly error report", cron: "0 8 * * 1", human: "Every Monday at 08:00", command: "python3 reports/weekly.py", enabled: !0, lastMin: 4320, exit: 1, everyMin: 10080 },
+  { computer: K, id: "5c7e0a10-3b1d-4f6a-9d21-0c5b7a9e1f03", name: "Renew certificates", cron: "30 4 1 * *", human: "On day 1 of every month at 04:30", command: "certbot renew", enabled: !1, lastMin: 31680, exit: 0, everyMin: 43200 }
+], Ka = ["entries_all", "next_runs", "history_persisted"], N0 = (e) => e.lastMin + 43200;
+function Wa(e, t, a, s) {
   if (t === "/health")
     return { status: "ok" };
   if (t === "/info")
     return { service: "hoody-cron", features: Ka, utc_offset_seconds: 0 };
-  let r = Ya.filter((i) => i.computer === e), o = (i, l = 0) => {
+  let n = Ya.filter((i) => i.computer === e), o = (i, l = 0) => {
     let d = s - (i.lastMin + l * i.everyMin) * 60000;
     return { run_id: l === 0 ? `r-${i.id.slice(-4)}` : `r-${i.id.slice(-4)}-${l}`, entry_id: i.id, user: "user", status: "finished", started_at: m(d), finished_at: m(d + 42000), exit_code: l === 0 ? i.exit : 0 };
   };
   if (t === "/runs")
-    return { runs: r.filter((l) => a.get("entry_id") === null || a.get("entry_id") === l.id).flatMap((l) => Array.from({ length: 20 }, (d, u) => u).filter((d) => l.lastMin + d * l.everyMin < O0(l)).map((d) => o(l, d))).sort((l, d) => Date.parse(d.started_at) - Date.parse(l.started_at)).slice(0, Math.min(Math.max(Math.floor(Number(a.get("limit") ?? 100)) || 100, 1), 500)) };
-  let n = /^\/users\/user\/entries\/([0-9a-f-]{36})$/.exec(t);
-  if (n) {
-    let i = r.find((d) => d.id === n[1]);
+    return { runs: n.filter((l) => a.get("entry_id") === null || a.get("entry_id") === l.id).flatMap((l) => Array.from({ length: 20 }, (d, u) => u).filter((d) => l.lastMin + d * l.everyMin < N0(l)).map((d) => o(l, d))).sort((l, d) => Date.parse(d.started_at) - Date.parse(l.started_at)).slice(0, Math.min(Math.max(Math.floor(Number(a.get("limit") ?? 100)) || 100, 1), 500)) };
+  let r = /^\/users\/user\/entries\/([0-9a-f-]{36})$/.exec(t);
+  if (r) {
+    let i = n.find((d) => d.id === r[1]);
     if (!i)
       return;
-    let l = m(s - O0(i) * 60000);
+    let l = m(s - N0(i) * 60000);
     return {
       id: i.id,
       user: "user",
@@ -1614,10 +1614,10 @@ function qa(e, t, a, s) {
   if (t !== "/entries")
     return;
   return {
-    total: r.length,
+    total: n.length,
     job_lines: 0,
     unreadable_users: [],
-    entries: r.map((i) => ({
+    entries: n.map((i) => ({
       type: "managed",
       user: "user",
       id: i.id,
@@ -1634,39 +1634,39 @@ function qa(e, t, a, s) {
 var tt = [
   { computer: "c0a7150000000000000000a1", file: "deploy-site.ts", label: "Deploy site", about: "Builds the site and puts it online." },
   { computer: "c0a7150000000000000000a1", file: "rotate-logs.ts", label: "Rotate logs", about: "Archives old logs." },
-  { computer: Y, file: "stock-check.ts", label: "Stock check", about: "Counts what is left in the shop." }
-], Me = {
+  { computer: B, file: "health-check.ts", label: "Health check", about: "Asks every part of my-app whether it works." }
+], Le = {
   "deploy-site.ts": [[48, "POST", 200, 11840], [135, "POST", 200, 12310], [330, "POST", 200, 10920], [545, "POST", 200, 13400], [1120, "POST", 200, 11250], [1330, "POST", 200, 12060]],
   "rotate-logs.ts": [[390, "POST", 200, 340]],
-  "stock-check.ts": Array.from({ length: 24 }, (e, t) => t === 9 || t === 10 ? [10 + t * 57, "GET", 500, 180 + t, "Error: shop answered 503"] : [10 + t * 57, "GET", 200, 380 + t * 37 % 90])
-}, ee = 3600000, at = (e) => e >= 500 ? "failed" : e === 401 || e === 403 ? "turned_away" : "ok", Le = (e) => `/${e.file.replace(/\.ts$/, "")}`, st = (e, t) => (Me[e.file] ?? []).map(([a, s, r, o, n], i, l) => ({
+  "health-check.ts": Array.from({ length: 24 }, (e, t) => t === 9 || t === 10 ? [10 + t * 57, "GET", 500, 180 + t, "Error: my-app answered 503"] : [10 + t * 57, "GET", 200, 380 + t * 37 % 90])
+}, te = 3600000, at = (e) => e >= 500 ? "failed" : e === 401 || e === 403 ? "turned_away" : "ok", Pe = (e) => `/${e.file.replace(/\.ts$/, "")}`, st = (e, t) => (Le[e.file] ?? []).map(([a, s, n, o, r], i, l) => ({
   executionId: `exec-${e.file.replace(/\.ts$/, "")}-${l.length - i}`,
   receivedAt: m(t - a * 60000),
   method: s,
-  path: Le(e),
-  status: r,
+  path: Pe(e),
+  status: n,
   durationMs: o,
-  outcome: at(r),
-  ...n ? { error: n } : {}
-})), N0 = (e, t) => e.length === 0 ? null : e[Math.ceil(t / 100 * e.length) - 1], I0 = (e) => {
+  outcome: at(n),
+  ...r ? { error: r } : {}
+})), I0 = (e, t) => e.length === 0 ? null : e[Math.ceil(t / 100 * e.length) - 1], D0 = (e) => {
   let t = e.map((a) => a[3]).sort((a, s) => a - s);
-  return { calls: e.length, failed: e.filter((a) => at(a[2]) === "failed").length, p50Ms: N0(t, 50), p95Ms: N0(t, 95) };
+  return { calls: e.length, failed: e.filter((a) => at(a[2]) === "failed").length, p50Ms: I0(t, 50), p95Ms: I0(t, 95) };
 };
-function Wa(e, t, a) {
-  let s = Math.floor(a / ee) * ee - 23 * ee, r = (Me[e.file] ?? []).filter((n) => a - n[0] * 60000 >= s), o = Array.from({ length: 24 }, (n, i) => {
-    let l = s + i * ee;
-    return { start: m(l), ...I0(r.filter((d) => a - d[0] * 60000 >= l && a - d[0] * 60000 < l + ee)) };
+function qa(e, t, a) {
+  let s = Math.floor(a / te) * te - 23 * te, n = (Le[e.file] ?? []).filter((r) => a - r[0] * 60000 >= s), o = Array.from({ length: 24 }, (r, i) => {
+    let l = s + i * te;
+    return { start: m(l), ...D0(n.filter((d) => a - d[0] * 60000 >= l && a - d[0] * 60000 < l + te)) };
   });
-  return { scriptPath: t, hours: o, totals: I0(r), coverage: { complete: !0, sampled: r.length } };
+  return { scriptPath: t, hours: o, totals: D0(n), coverage: { complete: !0, sampled: n.length } };
 }
 function Xa(e, t, a, s) {
-  let r = Date.parse(a.get("since") ?? ""), o = Date.parse(a.get("until") ?? ""), n = st(e, s), i = n.filter((c) => (a.get("status") !== "failed" || c.outcome === "failed") && !(Date.parse(c.receivedAt) < r) && !(Date.parse(c.receivedAt) > o)), l = a.get("before");
+  let n = Date.parse(a.get("since") ?? ""), o = Date.parse(a.get("until") ?? ""), r = st(e, s), i = r.filter((c) => (a.get("status") !== "failed" || c.outcome === "failed") && !(Date.parse(c.receivedAt) < n) && !(Date.parse(c.receivedAt) > o)), l = a.get("before");
   if (l) {
     let c = i.findIndex((p) => p.executionId === l);
     i = c < 0 ? [] : i.slice(c + 1);
   }
   let d = Math.min(Math.max(Math.floor(Number(a.get("limit") ?? 50)) || 50, 1), 500), u = i.slice(0, d);
-  return { scriptPath: t, resolvedPath: `default/1/${e.file}`, executions: u, next: i.length > d ? u[u.length - 1].executionId : null, coverage: { since: n[n.length - 1]?.receivedAt ?? null, logging: "on" } };
+  return { scriptPath: t, resolvedPath: `default/1/${e.file}`, executions: u, next: i.length > d ? u[u.length - 1].executionId : null, coverage: { since: r[r.length - 1]?.receivedAt ?? null, logging: "on" } };
 }
 var Va = ["revisions", "history", "env", "executions", "tests", "publishable"], Ja = {
   "deploy-site.ts": { rev: "d3e1a7c09b4f6215", madeDays: 30, savedDays: 2, text: [
@@ -1708,22 +1708,22 @@ var Va = ["revisions", "history", "env", "executions", "tests", "publishable"], 
     ""
   ].join(`
 `) },
-  "stock-check.ts": { rev: "b85d2f1c6e07a493", madeDays: 20, savedDays: 3, text: [
-    "// @label Stock check",
-    "// @description Counts what is left in the shop.",
-    'const SHOP = "https://shop.example.com/api/products";',
+  "health-check.ts": { rev: "b85d2f1c6e07a493", madeDays: 20, savedDays: 3, text: [
+    "// @label Health check",
+    "// @description Asks every part of my-app whether it works.",
+    'const APP = "https://my-app.example.com/api/parts";',
     "",
     "export default async function () {",
-    '  const res = await fetch(SHOP, { headers: { authorization: "Bearer " + process.env.SHOP_API_KEY } });',
-    '  if (!res.ok) throw new Error("shop answered " + res.status);',
-    "  const products: Array<{ name: string; left: number }> = await res.json();",
-    "  const low = products.filter((p) => p.left < 5).map((p) => p.name);",
-    "  return Response.json({ left: products.reduce((n, p) => n + p.left, 0), low });",
+    '  const res = await fetch(APP, { headers: { authorization: "Bearer " + process.env.MY_APP_API_KEY } });',
+    '  if (!res.ok) throw new Error("my-app answered " + res.status);',
+    "  const parts: Array<{ name: string; works: boolean }> = await res.json();",
+    "  const down = parts.filter((p) => !p.works).map((p) => p.name);",
+    "  return Response.json({ checked: parts.length, down });",
     "}",
     ""
   ].join(`
 `) }
-}, U = (e, t, a, s, r = null, o = null, n = {}) => ({ key: e, directive: `@${e}`, category: t, type: a, description: s, defaults: { when_omitted: null, runtime: r, sdk_import: o }, ...n }), De = [
+}, U = (e, t, a, s, n = null, o = null, r = {}) => ({ key: e, directive: `@${e}`, category: t, type: a, description: s, defaults: { when_omitted: null, runtime: n, sdk_import: o }, ...r }), De = [
   U("enabled", "execution", "boolean", "Enable or disable script execution.", !0),
   U("token", "auth", "string|string[]", "Shared secret token for endpoint authentication. Repeatable: a request carrying any listed token passes.", null, null, { repeatable: !0 }),
   U("mode", "execution", "enum", "Execution model for the script.", "serverless", "serverless", { enum_values: ["worker", "serverless"] }),
@@ -1745,7 +1745,7 @@ var Va = ["revisions", "history", "env", "executions", "tests", "publishable"], 
   categories: Object.fromEntries(["execution", "logging", "cors", "ai", "metadata", "auth", "remote"].map((e) => [e, De.filter((t) => t.category === e).map((t) => t.key)])),
   fields: De
 };
-function D0(e, t) {
+function C0(e, t) {
   let a = { version: 1, revision: [...e.rev].reverse().join(""), savedAt: m(t - e.madeDays * 86400000), text: e.text.split(`
 `).filter((s) => !s.startsWith("// @description ")).join(`
 `) };
@@ -1754,13 +1754,13 @@ function D0(e, t) {
   return [{ version: 2, revision: e.rev, savedAt: m(t - e.savedDays * 86400000), text: e.text }, { ...a, replacedBy: e.rev }];
 }
 function es(e, t, a, s) {
-  let r = tt.filter((u) => u.computer === e), o = (u) => `default/1/${u.file}`;
+  let n = tt.filter((u) => u.computer === e), o = (u) => `default/1/${u.file}`;
   if (t === "/health")
     return { status: "ok", now: m(s), features: Va };
   if (t === "/scripts/list")
-    return { scripts: r.map((u) => ({ path: o(u), type: "file", magicComments: { label: u.label, description: u.about } })) };
+    return { scripts: n.map((u) => ({ path: o(u), type: "file", magicComments: { label: u.label, description: u.about } })) };
   if (t === "/monitor/scripts-summary")
-    return { scripts: r.map((u) => {
+    return { scripts: n.map((u) => {
       let c = st(u, s);
       return { scriptPath: o(u), calls: c.length, failed: c.filter((p) => p.outcome === "failed").length, lastOutcome: c[0]?.outcome ?? null };
     }) };
@@ -1770,13 +1770,13 @@ function es(e, t, a, s) {
     return { schedules: [] };
   if (t === "/magic-comments/schema")
     return Qa;
-  let n = a.get("path") ?? a.get("scriptPath"), i = n === null ? void 0 : r.find((u) => n === o(u) || n === u.file), l = i ? Ja[i.file] : void 0;
-  if (!i || !l || n === null)
+  let r = a.get("path") ?? a.get("scriptPath"), i = r === null ? void 0 : n.find((u) => r === o(u) || r === u.file), l = i ? Ja[i.file] : void 0;
+  if (!i || !l || r === null)
     return;
   let d = { label: i.label, description: i.about, tokens: [] };
   if (t === "/scripts/read")
     return {
-      path: n,
+      path: r,
       resolvedPath: o(i),
       content: l.text,
       magicComments: d,
@@ -1784,16 +1784,16 @@ function es(e, t, a, s) {
       metadata: { size: l.text.length, created: m(s - l.madeDays * 86400000), modified: m(s - l.savedDays * 86400000), isDirectory: !1, extension: ".ts" }
     };
   if (t === "/magic-comments/read")
-    return { path: n, resolvedPath: o(i), comments: d, warnings: [], revision: l.rev };
+    return { path: r, resolvedPath: o(i), comments: d, warnings: [], revision: l.rev };
   if (t === "/monitor/script-usage")
-    return Wa(i, n, s);
+    return qa(i, r, s);
   if (t === "/logs/executions")
-    return Xa(i, n, a, s);
+    return Xa(i, r, a, s);
   if (t === "/scripts/history")
-    return { versions: D0(l, s).map((u) => ({ version: u.version, revision: u.revision, savedAt: u.savedAt, ...u.replacedBy ? { replacedBy: u.replacedBy } : {} })) };
+    return { versions: C0(l, s).map((u) => ({ version: u.version, revision: u.revision, savedAt: u.savedAt, ...u.replacedBy ? { replacedBy: u.replacedBy } : {} })) };
   if (t === "/scripts/history/read") {
-    let u = D0(l, s).find((c) => String(c.version) === a.get("version"));
-    return u ? { path: n, resolvedPath: o(i), content: u.text, magicComments: { label: i.label, ...u.text.includes("// @description ") ? { description: i.about } : {}, tokens: [] }, revision: u.revision } : void 0;
+    let u = C0(l, s).find((c) => String(c.version) === a.get("version"));
+    return u ? { path: r, resolvedPath: o(i), content: u.text, magicComments: { label: i.label, ...u.text.includes("// @description ") ? { description: i.about } : {}, tokens: [] }, revision: u.revision } : void 0;
   }
   if (t === "/env/keys") {
     let u = [...new Set([...l.text.matchAll(/process\.env\.([A-Z][A-Z0-9_]*)/g)].map((c) => c[1]))];
@@ -1807,7 +1807,7 @@ function es(e, t, a, s) {
     };
   }
   if (t === "/tests/list")
-    return i.file === "stock-check.ts" ? { revision: l.rev.slice(8), cases: [{ id: "c1", name: "answers with what is left", method: "GET", route: Le(i), expect: { status: 200, contains: '"left"' } }] } : { revision: null, cases: [] };
+    return i.file === "health-check.ts" ? { revision: l.rev.slice(8), cases: [{ id: "c1", name: "answers with what is down", method: "GET", route: Pe(i), expect: { status: 200, contains: '"down"' } }] } : { revision: null, cases: [] };
   return;
 }
 var ts = {
@@ -1816,33 +1816,33 @@ var ts = {
     [51, 3000, "GET", "/style.css", 200, 2, "203.0.113.24"],
     [44, 8000, "GET", "/health", 200, 2, "198.51.100.7"],
     [27, 3000, "GET", "/wp-login.php", 404, 2, "203.0.113.200"],
-    [12, 8000, "GET", "/orders", 200, 21, "198.51.100.7"],
+    [12, 8000, "GET", "/builds", 200, 21, "198.51.100.7"],
     [9, 3000, "GET", "/", 200, 5, "203.0.113.81"],
     [3, 3000, "GET", "/index.html", 200, 3, "203.0.113.81"]
   ]
-}, as = { "deploy-site.ts": "198.51.100.23", "rotate-logs.ts": "198.51.100.23", "stock-check.ts": "203.0.113.140" }, ss = ["filters2", "beforeId", "buckets", "retention"], rt = { hours: 168, maxRows: 50000, maxBytes: 104857600 };
+}, as = { "deploy-site.ts": "198.51.100.23", "rotate-logs.ts": "198.51.100.23", "health-check.ts": "203.0.113.140" }, ss = ["filters2", "beforeId", "buckets", "retention"], rt = { hours: 168, maxRows: 50000, maxBytes: 104857600 };
 function rs(e, t) {
   let a = [1, 2, 3, 4].map((s) => (Math.imul(t * 7919 + s * 104729 + Number.parseInt(e.slice(-4), 16), 2654435761) >>> 0).toString(16).padStart(8, "0")).join("");
   return `${a.slice(0, 8)}-${a.slice(8, 12)}-4${a.slice(13, 16)}-8${a.slice(17, 20)}-${a.slice(20, 32)}`;
 }
 function nt(e, t) {
   return [
-    ...(ts[e] ?? []).map(([s, r, o, n, i, l, d]) => ({ tsMs: t - s * 60000, serviceName: "http", serviceIndex: r, method: o, url: n, status: i, durationMs: l, clientIp: d })),
-    ...tt.filter((s) => s.computer === e).flatMap((s) => (Me[s.file] ?? []).map(([r, o, n, i]) => ({ tsMs: t - r * 60000, serviceName: "exec", serviceIndex: 1, method: o, url: Le(s), status: n, durationMs: i + 4, clientIp: as[s.file] ?? "198.51.100.23" })))
-  ].sort((s, r) => s.tsMs - r.tsMs).map((s, r) => ({
-    id: r + 1,
+    ...(ts[e] ?? []).map(([s, n, o, r, i, l, d]) => ({ tsMs: t - s * 60000, serviceName: "http", serviceIndex: n, method: o, url: r, status: i, durationMs: l, clientIp: d })),
+    ...tt.filter((s) => s.computer === e).flatMap((s) => (Le[s.file] ?? []).map(([n, o, r, i]) => ({ tsMs: t - n * 60000, serviceName: "exec", serviceIndex: 1, method: o, url: Pe(s), status: r, durationMs: i + 4, clientIp: as[s.file] ?? "198.51.100.23" })))
+  ].sort((s, n) => s.tsMs - n.tsMs).map((s, n) => ({
+    id: n + 1,
     tsIso: m(s.tsMs),
     kind: "request",
     level: s.status >= 500 ? "error" : s.status >= 400 ? "warn" : "info",
     source: "edge",
     computerId: e,
-    traceId: rs(e, r + 1),
+    traceId: rs(e, n + 1),
     ...s
   }));
 }
 function ot(e, t) {
-  let a = (l) => t.get(l) === null || t.get(l) === "" ? null : Number(t.get(l)), s = (l) => t.get(l) === null || t.get(l) === "" ? null : t.get(l), r = a("sinceMs"), o = a("untilMs"), n = a("minStatus"), i = a("status");
-  if (r !== null && e.tsMs < r)
+  let a = (l) => t.get(l) === null || t.get(l) === "" ? null : Number(t.get(l)), s = (l) => t.get(l) === null || t.get(l) === "" ? null : t.get(l), n = a("sinceMs"), o = a("untilMs"), r = a("minStatus"), i = a("status");
+  if (n !== null && e.tsMs < n)
     return !1;
   if (o !== null && e.tsMs > o)
     return !1;
@@ -1856,7 +1856,7 @@ function ot(e, t) {
     return !1;
   if (s("level") !== null && !s("level").split(",").includes(e.level))
     return !1;
-  if (n !== null && !(e.status >= n))
+  if (r !== null && !(e.status >= r))
     return !1;
   if (s("path") !== null && !e.url.toLowerCase().includes(s("path").toLowerCase()))
     return !1;
@@ -1871,10 +1871,10 @@ function ot(e, t) {
   return !0;
 }
 function ns(e, t, a) {
-  let s = nt(e, a), r = s.filter((u) => ot(u, t)), o = Math.min(Math.max(Math.floor(Number(t.get("limit") ?? 100)) || 100, 1), 1000), n = t.get("afterId"), i = t.get("beforeId"), l = n !== null ? r.filter((u) => u.id > Number(n)).slice(0, o) : i !== null ? r.filter((u) => u.id < Number(i)).reverse().slice(0, o) : r.slice().reverse().slice(0, o), d = s[0];
+  let s = nt(e, a), n = s.filter((u) => ot(u, t)), o = Math.min(Math.max(Math.floor(Number(t.get("limit") ?? 100)) || 100, 1), 1000), r = t.get("afterId"), i = t.get("beforeId"), l = r !== null ? n.filter((u) => u.id > Number(r)).slice(0, o) : i !== null ? n.filter((u) => u.id < Number(i)).reverse().slice(0, o) : n.slice().reverse().slice(0, o), d = s[0];
   return {
     entries: l,
-    total: r.length,
+    total: n.length,
     limit: o,
     offset: 0,
     bodiesOmitted: !0,
@@ -1884,13 +1884,13 @@ function ns(e, t, a) {
   };
 }
 function os(e, t, a) {
-  let s = nt(e, a).filter((p) => ot(p, t)), r = Math.max(1, Number(t.get("bucketMs") || 60000)), o = Number(t.get("sinceMs") || (s[0] ? s[0].tsMs : 0)), n = t.get("untilMs") ? Number(t.get("untilMs")) : s.length > 0 ? s[s.length - 1].tsMs : o, i = Math.max(0, Math.min(500, Math.floor((n - o) / r))) + 1, l = (p, f) => {
+  let s = nt(e, a).filter((p) => ot(p, t)), n = Math.max(1, Number(t.get("bucketMs") || 60000)), o = Number(t.get("sinceMs") || (s[0] ? s[0].tsMs : 0)), r = t.get("untilMs") ? Number(t.get("untilMs")) : s.length > 0 ? s[s.length - 1].tsMs : o, i = Math.max(0, Math.min(500, Math.floor((r - o) / n))) + 1, l = (p, f) => {
     p[f] = (p[f] ?? 0) + 1;
-  }, d = {}, u = {}, c = Array.from({ length: i }, (p, f) => ({ startMs: o + f * r, byLevel: {}, byStatusClass: {} }));
+  }, d = {}, u = {}, c = Array.from({ length: i }, (p, f) => ({ startMs: o + f * n, byLevel: {}, byStatusClass: {} }));
   for (let p of s) {
     let f = `${Math.floor(p.status / 100)}xx`;
     l(d, p.level), l(u, f);
-    let y = c[Math.max(0, Math.floor((p.tsMs - o) / r))];
+    let y = c[Math.max(0, Math.floor((p.tsMs - o) / n))];
     if (y)
       l(y.byLevel, p.level), l(y.byStatusClass, f);
   }
@@ -1922,7 +1922,7 @@ var is = "ELF\x02\x01\x01\x00", ls = {
   "/home/ada": { dirs: [], files: [["todo.txt", 118]] },
   "/srv": { dirs: [] },
   "/tmp": { dirs: [] }
-}, Pe = {
+}, je = {
   hostname: `atlas
 `,
   hosts: `127.0.0.1 localhost
@@ -1937,26 +1937,26 @@ var is = "ELF\x02\x01\x01\x00", ls = {
     }
 }
 `,
-  "todo.txt": `- Renew the shop certificate
-- Check the weekly sales report
-- Answer the storefront review notes
+  "todo.txt": `- Renew the certificate of my-app
+- Check the weekly error report
+- Answer the notes on the start page
 `,
   "release-1.4.md": `# Release 1.4
 
 ## New
-- Search in the shop
-- Gift cards
-- Order export
+- Search in the app
+- Sign in with a passkey
+- Error export
 
 ## Fixed
-- Prices on the cart page
-- Slow checkout on phones
+- Times on the start page
+- Slow sign-up on phones
 `,
   "README.md": `# Projects
 
-site/ is the shop's web site. Run deploy.sh to put it online.
+site/ is the web site of my-app. Run deploy.sh to put it online.
 `,
-  "config.yaml": `name: shop
+  "config.yaml": `name: my-app
 port: 3000
 log_level: info
 `,
@@ -1968,15 +1968,15 @@ echo "Site deployed"
 `,
   "index.html": `<!doctype html>
 <html lang="en">
-<head><title>Shop</title><link rel="stylesheet" href="style.css"></head>
-<body><h1>Welcome to the shop</h1></body>
+<head><title>My app</title><link rel="stylesheet" href="style.css"></head>
+<body><h1>Welcome to my app</h1></body>
 </html>
 `,
   "style.css": `body { font-family: sans-serif; margin: 2rem; }
 h1 { color: #2a6; }
 `,
   "package.json": `{
-  "name": "shop",
+  "name": "my-app",
   "version": "1.4.0",
   "scripts": { "start": "node server.js" }
 }
@@ -1984,17 +1984,17 @@ h1 { color: #2a6; }
   "server.js": `const http = require("node:http");
 const port = 3000;
 http.createServer((req, res) => {
-  res.end("Shop API is running");
+  res.end("my-app is running");
 }).listen(port);
 `,
   syslog: `atlas systemd[1]: Started Daily backup.
 atlas systemd[1]: Finished Daily backup.
 atlas cron[412]: (user) CMD (restic backup ~/projects)
 `
-}, us = (e) => Pe[e] === void 0 || e.endsWith(".sh");
+}, us = (e) => je[e] === void 0 || e.endsWith(".sh");
 function cs(e, t, a) {
-  let s = e === "c0a7150000000000000000a1" ? ls : ds, r = (l) => (s[l]?.dirs.length ?? 0) + (s[l]?.files?.length ?? 0), o = (l, d) => [
-    ...d.dirs.map((u, c) => ({ name: u, dir: !0, size: r(l === "/" ? `/${u}` : `${l}/${u}`), at: a - (c + 2) * 86400000 })),
+  let s = e === "c0a7150000000000000000a1" ? ls : ds, n = (l) => (s[l]?.dirs.length ?? 0) + (s[l]?.files?.length ?? 0), o = (l, d) => [
+    ...d.dirs.map((u, c) => ({ name: u, dir: !0, size: n(l === "/" ? `/${u}` : `${l}/${u}`), at: a - (c + 2) * 86400000 })),
     ...(d.files ?? []).map(([u, c], p) => ({ name: u, dir: !1, size: c, at: a - (p + 1) * 3 * 3600000 }))
   ];
   if (t.pathname === "/" && t.searchParams.has("json") && [...t.searchParams.keys()].length === 1)
@@ -2015,17 +2015,17 @@ function cs(e, t, a) {
     } };
   if (!t.pathname.startsWith("/api/v1/files/"))
     return;
-  let n = "/" + t.pathname.slice(14).split("/").filter(Boolean).map(decodeURIComponent).join("/"), i = [...t.searchParams.keys()];
+  let r = "/" + t.pathname.slice(14).split("/").filter(Boolean).map(decodeURIComponent).join("/"), i = [...t.searchParams.keys()];
   if (i.length === 0) {
-    let l = s[n];
+    let l = s[r];
     if (!l)
       return;
-    let d = o(n, l).map((u) => ({ name: u.name, is_dir: u.dir, size: u.dir ? 0 : u.size, modified: Math.floor(u.at / 1000), type: u.dir ? "dir" : "file", mode: u.dir || us(u.name) ? "755" : "644" }));
-    return { body: { path: n, count: d.length, skipped: [], entries: d } };
+    let d = o(r, l).map((u) => ({ name: u.name, is_dir: u.dir, size: u.dir ? 0 : u.size, modified: Math.floor(u.at / 1000), type: u.dir ? "dir" : "file", mode: u.dir || us(u.name) ? "755" : "644" }));
+    return { body: { path: r, count: d.length, skipped: [], entries: d } };
   }
   if (i.length === 1 && i[0] === "q") {
     let l = (t.searchParams.get("q") ?? "").toLowerCase();
-    if (!s[n] || n === "/" || !l)
+    if (!s[r] || r === "/" || !l)
       return;
     let d = [], u = (c) => {
       for (let p of o(c, s[c])) {
@@ -2036,13 +2036,13 @@ function cs(e, t, a) {
           u(f);
       }
     };
-    return u(n), { body: { path: n, count: d.length, entries: d } };
+    return u(r), { body: { path: r, count: d.length, entries: d } };
   }
   if (i.length === 1 && i[0] === "lines") {
-    let l = n.slice(n.lastIndexOf("/") + 1);
-    if (!s[n.slice(0, n.lastIndexOf("/")) || "/"]?.files?.some(([u]) => u === l))
+    let l = r.slice(r.lastIndexOf("/") + 1);
+    if (!s[r.slice(0, r.lastIndexOf("/")) || "/"]?.files?.some(([u]) => u === l))
       return;
-    return { body: Pe[l] ?? is, type: "text/plain; charset=utf-8" };
+    return { body: je[l] ?? is, type: "text/plain; charset=utf-8" };
   }
   return;
 }
@@ -2064,7 +2064,7 @@ var it = { table_present: !1, chain: null, rules: [] }, ms = { success: !0, conf
   { id: 7, name: "report-builder", command: "node reports/build.js" },
   { id: 8, name: "legacy-cron", command: "sh bin/old-cron.sh", enabled: !1 },
   { id: 9, name: "image-resizer", command: "node jobs/resize-images.js" }
-], C0 = [[100, "hoody-agent"], [101, "hoody-terminal"], [102, "hoody-cron"], [103, "hoody-run"], [104, "hoody-notes"], [105, "hoody-display"], [106, "hoody-files"], [107, "hoody-daemon"], [108, "hoody-tunnel"], [120, "hoody-exec"]].map(([e, t]) => ({ id: e, name: t, command: `/hoody/plugins/${t}/${t}`, boot: !0, autorestart: !0 })), oe = (e) => e === "c0a7150000000000000000a1" ? [...hs, ...C0] : C0, ys = (e) => ({
+], M0 = [[100, "hoody-agent"], [101, "hoody-terminal"], [102, "hoody-cron"], [103, "hoody-run"], [104, "hoody-notes"], [105, "hoody-display"], [106, "hoody-files"], [107, "hoody-daemon"], [108, "hoody-tunnel"], [120, "hoody-exec"]].map(([e, t]) => ({ id: e, name: t, command: `/hoody/plugins/${t}/${t}`, boot: !0, autorestart: !0 })), ie = (e) => e === "c0a7150000000000000000a1" ? [...hs, ...M0] : M0, ys = (e) => ({
   id: e.id,
   name: e.name,
   command: e.command,
@@ -2078,29 +2078,29 @@ var it = { table_present: !1, chain: null, rules: [] }, ms = { success: !0, conf
   ...e.ports ? { port_range: { start: e.ports[0], end: e.ports[1] }, port_param: "--port" } : {}
 }), gs = {
   web: { stdout: [[4440, "web listening on port 3000"], [52, "GET / 200 4ms"], [51, "GET /style.css 200 1ms"], [27, "GET /wp-login.php 404 1ms"], [9, "GET / 200 3ms"], [3, "GET /index.html 200 2ms"]] },
-  api: { stdout: [[60, "api listening on port 8000"], [44, "GET /health 200 1ms"], [12, "GET /orders 200 18ms"]] },
+  api: { stdout: [[60, "api listening on port 8000"], [44, "GET /health 200 1ms"], [12, "GET /builds 200 18ms"]] },
   worker: { stderr: [[16, "Traceback (most recent call last):"], [16, '  File "worker/main.py", line 3, in <module>'], [16, "    import redis"], [15, "ModuleNotFoundError: No module named 'redis'"]] },
   "nightly-sync": { stdout: [[121, "nightly-sync: starting"]], stderr: [[120, "nightly-sync: folder /mnt/share/projects not found"], [120, "nightly-sync: nothing copied (exit 2)"]] },
   backup: { stdout: [[505, "open repository"], [501, "Files: 12 new, 41 changed, 2210 unmodified"], [500, "snapshot 5d07c3b2 saved"]] },
   "docs-preview": { stdout: [[1500, "docs preview on port 4000"], [1440, "docs preview stopped"]] }
 };
 function bs(e, t, a, s) {
-  let r = oe(e).find((l) => String(l.id) === t);
-  if (!r)
+  let n = ie(e).find((l) => String(l.id) === t);
+  if (!n)
     return;
-  let o = a.get("type") === "stderr" ? "stderr" : "stdout", n = Math.min(Math.max(Math.floor(Number(a.get("lines") ?? 100)) || 0, 0), 1e4), i = n === 0 ? [] : (gs[r.name]?.[o] ?? []).map(([l, d]) => `${m(s - l * 60000)} ${d}`).slice(-n);
+  let o = a.get("type") === "stderr" ? "stderr" : "stdout", r = Math.min(Math.max(Math.floor(Number(a.get("lines") ?? 100)) || 0, 0), 1e4), i = r === 0 ? [] : (gs[n.name]?.[o] ?? []).map(([l, d]) => `${m(s - l * 60000)} ${d}`).slice(-r);
   return { success: !0, error: null, logs: i.length > 0 ? i.join(`
 `) + `
-` : "", type: o, lines: i.length, log_file: `/hoody/storage/hoody-daemon/logs/${r.name}/${o}.log` };
+` : "", type: o, lines: i.length, log_file: `/hoody/storage/hoody-daemon/logs/${n.name}/${o}.log` };
 }
-var lt = 432000, te = (e, t, a, s = {}) => ({ final: !0, exit_code: a, ended_at: e - t * 60000, ...s });
+var lt = 432000, ae = (e, t, a, s = {}) => ({ final: !0, exit_code: a, ended_at: e - t * 60000, ...s });
 function vs(e) {
   return {
     1: { status: "running", autorestart: "always", instances: [{ port: 3000, status: "running", pid: 7000, uptime_s: 266400 }] },
     2: { status: "running", autorestart: "unexpected", instances: [{ port: 8000, status: "running", pid: 12000, uptime_s: 3600 }, { port: 8001, status: "running", pid: 12001, uptime_s: 3600 }, { port: 8002, status: "stopped" }] },
-    3: { status: "fatal", autorestart: "always", instances: [{ port: 0, status: "fatal" }], last_result: te(e, 15, 1, { failure: "launch_failed" }) },
-    4: { status: "exited", autorestart: "never", last_result: te(e, 120, 2), instances: [{ status: "exited", last_result: te(e, 120, 2) }] },
-    5: { status: "exited", autorestart: "never", last_result: te(e, 500, 0), instances: [{ status: "exited", last_result: te(e, 500, 0) }] },
+    3: { status: "fatal", autorestart: "always", instances: [{ port: 0, status: "fatal" }], last_result: ae(e, 15, 1, { failure: "launch_failed" }) },
+    4: { status: "exited", autorestart: "never", last_result: ae(e, 120, 2), instances: [{ status: "exited", last_result: ae(e, 120, 2) }] },
+    5: { status: "exited", autorestart: "never", last_result: ae(e, 500, 0), instances: [{ status: "exited", last_result: ae(e, 500, 0) }] },
     6: { status: "stopped", autorestart: "never", instances: [{ status: "stopped" }], last_result: { ended_at: e - 86400000, exit_code: 0 } },
     7: { status: "stopped", lazy_load: !0, instances: [] },
     8: { status: "stopped", instances: [] },
@@ -2109,38 +2109,38 @@ function vs(e) {
 }
 function ws(e, t) {
   let a = e === "c0a7150000000000000000a1" ? vs(t) : {};
-  return { programs: oe(e).map((r) => {
-    let o = { id: r.id, name: r.name, states_known: !0, hoody_kit: r.id >= 100, ...r.boot ? { boot: !0 } : {}, ...r.enabled === !1 ? { enabled: !1 } : {}, ...r.ports ? { port_range: { start: r.ports[0], end: r.ports[1] } } : {} };
-    if (r.id < 100)
-      return { ...o, ...a[r.id] };
-    if (r.name === "hoody-tunnel" && e !== "c0a7150000000000000000a1")
+  return { programs: ie(e).map((n) => {
+    let o = { id: n.id, name: n.name, states_known: !0, hoody_kit: n.id >= 100, ...n.boot ? { boot: !0 } : {}, ...n.enabled === !1 ? { enabled: !1 } : {}, ...n.ports ? { port_range: { start: n.ports[0], end: n.ports[1] } } : {} };
+    if (n.id < 100)
+      return { ...o, ...a[n.id] };
+    if (n.name === "hoody-tunnel" && e !== "c0a7150000000000000000a1")
       return { ...o, status: "stopped", lazy_load: !0, autorestart: "always", instances: [] };
-    return { ...o, status: "running", autorestart: "always", instances: [{ port: 15000 + (r.id - 100), status: "running", pid: 19000 + (r.id - 100), uptime_s: lt }] };
+    return { ...o, status: "running", autorestart: "always", instances: [{ port: 15000 + (n.id - 100), status: "running", pid: 19000 + (n.id - 100), uptime_s: lt }] };
   }), temporary: e === "c0a7150000000000000000a1" ? [{ temporary_id: "quick_1760000000_1", name: "http-server", status: "running", expires_at: t + 2400000 }] : [], features: ["restart", "boot_switch"] };
 }
-var xs = "sess-4f7a2c91", z = { expose: 5173, pull: 5432 };
+var xs = "sess-4f7a2c91", Y = { expose: 5173, pull: 5432 };
 function ks(e, t, a) {
-  let s = e === "c0a7150000000000000000a1", r = xs;
+  let s = e === "c0a7150000000000000000a1", n = xs;
   switch (t) {
     case "/health":
       return { status: "ok", started: m(a - lt * 1000) };
     case "/tunnels":
-      return { sessions: s ? [{ sessionId: r, peerAddr: "203.0.113.24:51234", protocol: "v2", activeStreams: 2, exposeBindings: [{ bindId: 1, computerPort: z.expose }], pullBindings: [{ bindId: 2, computerPort: z.pull, bindAddr: "127.0.0.1" }] }] : [], orphanedSessions: 0 };
+      return { sessions: s ? [{ sessionId: n, peerAddr: "203.0.113.24:51234", protocol: "v2", activeStreams: 2, exposeBindings: [{ bindId: 1, computerPort: Y.expose }], pullBindings: [{ bindId: 2, computerPort: Y.pull, bindAddr: "127.0.0.1" }] }] : [], orphanedSessions: 0 };
     case "/sessions":
-      return { sessions: s ? [{ sessionId: r, maxStreams: 1024 }] : [] };
+      return { sessions: s ? [{ sessionId: n, maxStreams: 1024 }] : [] };
     case "/bindings":
-      return { bindings: s ? [{ sessionId: r, bindId: 1, port: z.expose, mode: "expose" }, { sessionId: r, bindId: 2, port: z.pull, mode: "pull", bindAddr: "127.0.0.1" }] : [] };
+      return { bindings: s ? [{ sessionId: n, bindId: 1, port: Y.expose, mode: "expose" }, { sessionId: n, bindId: 2, port: Y.pull, mode: "pull", bindAddr: "127.0.0.1" }] : [] };
     default:
       return;
   }
 }
 function dt(e) {
-  let t = (i, l, d, u, c, p = "0.0.0.0", f = "user") => ({ protocol: "tcp", port: i, ip: p, pid: l, user: f, program: d, path: u, args: c }), a = oe(e).filter((i) => i.id >= 100 && (i.name !== "hoody-tunnel" || e === "c0a7150000000000000000a1")).map((i) => t(15000 + (i.id - 100), 19000 + (i.id - 100), i.name, i.command, i.command, "127.0.0.1", "root")), s = "/hoody/plugins/hoody-tunnel/hoody-tunnel", r = "/usr/bin/node", o = e !== "c0a7150000000000000000a1" ? [] : [
+  let t = (i, l, d, u, c, p = "0.0.0.0", f = "user") => ({ protocol: "tcp", port: i, ip: p, pid: l, user: f, program: d, path: u, args: c }), a = ie(e).filter((i) => i.id >= 100 && (i.name !== "hoody-tunnel" || e === "c0a7150000000000000000a1")).map((i) => t(15000 + (i.id - 100), 19000 + (i.id - 100), i.name, i.command, i.command, "127.0.0.1", "root")), s = "/hoody/plugins/hoody-tunnel/hoody-tunnel", n = "/usr/bin/node", o = e !== "c0a7150000000000000000a1" ? [] : [
     t(3000, 7000, "node", "/usr/bin/node", "node /srv/app/server.js"),
     t(8000, 12000, "node", "/usr/bin/node", "node /srv/app/api.js --port 8000"),
     t(8001, 12001, "node", "/usr/bin/node", "node /srv/app/api.js --port 8001"),
-    t(z.expose, 19008, "hoody-tunnel", "/hoody/plugins/hoody-tunnel/hoody-tunnel", "/hoody/plugins/hoody-tunnel/hoody-tunnel", "0.0.0.0", "root"),
-    t(z.pull, 19008, "hoody-tunnel", "/hoody/plugins/hoody-tunnel/hoody-tunnel", "/hoody/plugins/hoody-tunnel/hoody-tunnel", "127.0.0.1", "root")
+    t(Y.expose, 19008, "hoody-tunnel", "/hoody/plugins/hoody-tunnel/hoody-tunnel", "/hoody/plugins/hoody-tunnel/hoody-tunnel", "0.0.0.0", "root"),
+    t(Y.pull, 19008, "hoody-tunnel", "/hoody/plugins/hoody-tunnel/hoody-tunnel", "/hoody/plugins/hoody-tunnel/hoody-tunnel", "127.0.0.1", "root")
   ];
   return { network_services: [t(22, 410, "sshd", "/usr/sbin/sshd", "/usr/sbin/sshd -D", "0.0.0.0", "root"), ...o, ...a].sort((i, l) => i.port - l.port), terminals: [], displays: [] };
 }
@@ -2150,45 +2150,45 @@ function Ts(e, t, a, s) {
   if (t === "/programs/overview")
     return ws(e, s);
   if (t === "/programs")
-    return { programs: oe(e).map(ys) };
-  let r = /^\/programs\/(\d+)\/logs$/.exec(t);
-  if (r)
-    return bs(e, r[1], a, s);
+    return { programs: ie(e).map(ys) };
+  let n = /^\/programs\/(\d+)\/logs$/.exec(t);
+  if (n)
+    return bs(e, n[1], a, s);
   let o = /^\/programs\/(\d+)\/sandbox$/.exec(t);
-  if (!o || !oe(e).some((n) => String(n.id) === o[1]))
+  if (!o || !ie(e).some((r) => String(r.id) === o[1]))
     return;
   return ps.includes(o[1]) ? _s : ms;
 }
-var I = (e) => ({ kind: "text", text: e }), ae = (e, t, a) => ({ kind: "tool_use", tool_id: e, tool_name: t, input: a }), se = (e, t, a = !1) => ({ kind: "tool_result", tool_id: e, output: t, is_error: a }), Ss = "Deploy the shop to the staging site and send me its address.", As = [
-  { id: "s-today", cwd: "/home/ada/projects/shop", agoMin: 2, messages: [
-    ["user", [I("Fix the failing checkout tests")]],
-    ["assistant", [I("I will run the checkout tests first."), ae("tu-1", "bash", { command: "npm test -- checkout" })]],
-    ["user", [se("tu-1", `Tests: 2 failed, 12 passed, 14 total
-  x total rounds the tax once
-  x discount and tax together`, !0)]],
+var I = (e) => ({ kind: "text", text: e }), se = (e, t, a) => ({ kind: "tool_use", tool_id: e, tool_name: t, input: a }), re = (e, t, a = !1) => ({ kind: "tool_result", tool_id: e, output: t, is_error: a }), Ss = "Deploy my-app to the staging site and send me its address.", As = [
+  { id: "s-today", cwd: "/home/ada/projects/my-app", agoMin: 2, messages: [
+    ["user", [I("Fix the failing sign-up tests")]],
+    ["assistant", [I("I will run the sign-up tests first."), se("tu-1", "bash", { command: "npm test -- signup" })]],
+    ["user", [re("tu-1", `Tests: 2 failed, 12 passed, 14 total
+  x trims the email address
+  x trims the email address and the name`, !0)]],
     ["assistant", [
-      I("Both failures round the tax on every line instead of once on the total. I changed that and ran the tests again."),
-      ae("tu-2", "edit_file", { path: "src/cart/total.ts", old_string: "lines.reduce((sum, l) => sum + round(l.price * TAX), 0)", new_string: "round(lines.reduce((sum, l) => sum + l.price, 0) * TAX)" }),
-      ae("tu-3", "bash", { command: "npm test -- checkout" })
+      I("Both failures keep the spaces around what the person typed. I changed that and ran the tests again."),
+      se("tu-2", "edit_file", { path: "src/signup/form.ts", old_string: "return check(form);", new_string: "return check(trimmed(form));" }),
+      se("tu-3", "bash", { command: "npm test -- signup" })
     ]],
-    ["user", [se("tu-2", "Edited src/cart/total.ts"), se("tu-3", "Tests: 14 passed, 14 total")]],
-    ["assistant", [I("All 14 checkout tests pass now. The tax is rounded once, on the order total (src/cart/total.ts).")]]
+    ["user", [re("tu-2", "Edited src/signup/form.ts"), re("tu-3", "Tests: 14 passed, 14 total")]],
+    ["assistant", [I("All 14 sign-up tests pass now. The form is trimmed once, before it is checked (src/signup/form.ts).")]]
   ] },
   { id: "s-claude", cwd: "/home/ada", agoMin: 180, acp: !0, messages: [
     ["user", [I("Review the release notes")]],
-    ["assistant", [ae("tu-1", "read_file", { path: "notes/release-1.4.md" })]],
-    ["user", [se("tu-1", Pe["release-1.4.md"])]],
-    ["assistant", [I('The notes are clear and short. Two suggestions: add the release date under the title, and say what changed for slow checkout on phones (for example "checkout loads twice as fast").')]]
+    ["assistant", [se("tu-1", "read_file", { path: "notes/release-1.4.md" })]],
+    ["user", [re("tu-1", je["release-1.4.md"])]],
+    ["assistant", [I('The notes are clear and short. Two suggestions: add the release date under the title, and say what changed for slow sign-up on phones (for example "sign-up loads twice as fast").')]]
   ] },
-  { id: "s-wait", name: "Deploy the staging site", cwd: "/home/ada/projects/shop", agoMin: 57600, gate: !0, messages: [
+  { id: "s-wait", name: "Deploy the staging site", cwd: "/home/ada/projects/my-app", agoMin: 57600, gate: !0, messages: [
     ["user", [I(Ss)]],
-    ["assistant", [I("I will build the shop first, then deploy it."), ae("tu-1", "bash", { command: "npm run build" })]],
-    ["user", [se("tu-1", "Build finished in 41 s.")]],
+    ["assistant", [I("I will build the app first, then deploy it."), se("tu-1", "bash", { command: "npm run build" })]],
+    ["user", [re("tu-1", "Build finished in 41 s.")]],
     ["assistant", [I("The build passed. Deploying to staging needs your OK.")]]
   ] },
   { id: "s-delegate", cwd: "/home/ada", agoMin: 1560, fromBot: !0, messages: [
     ["user", [I("Answer the support ticket")]],
-    ["assistant", [I('I answered the customer: their order 1042 left the warehouse today, and the tracking link follows by mail. I tagged the ticket "shipping".')]]
+    ["assistant", [I('I answered the ticket: the build stopped because the disk was full, and the reply says how to make room. I tagged the ticket "disk full".')]]
   ] },
   { id: "s-old", cwd: "/home/ada", agoMin: 43200, messages: [
     ["user", [I("Plan the backup job")]],
@@ -2199,13 +2199,13 @@ var I = (e) => ({ kind: "text", text: e }), ae = (e, t, a) => ({ kind: "tool_use
   ] }
 ], Es = (e) => e.messages[0][1][0].text;
 function Rs(e) {
-  let t = e.messages.flatMap(([a, s], r) => r > 0 && a === "user" && s.some((o) => o.kind === "text") ? [r - 1] : []);
+  let t = e.messages.flatMap(([a, s], n) => n > 0 && a === "user" && s.some((o) => o.kind === "text") ? [n - 1] : []);
   if (!e.gate)
     t.push(e.messages.length - 1);
   return t;
 }
 function Os(e, t, a) {
-  let s = m(a - e.agoMin * 60000), r = {
+  let s = m(a - e.agoMin * 60000), n = {
     id: e.id,
     ...e.name ? { name: e.name } : {},
     first_message: Es(e),
@@ -2218,19 +2218,19 @@ function Os(e, t, a) {
     ...e.fromBot ? { origin: { kind: "bot", bot_uid: "uid-support-desk", bot_id: "support-desk", realm: "f1f1f1f1f1f1f1f1f1f1f1f1", ref: `work-${e.id}` } } : {},
     started_at: s,
     last_request_at: s
-  }, o = Rs(e), n = o.length + (e.gate ? 1 : 0);
+  }, o = Rs(e), r = o.length + (e.gate ? 1 : 0);
   switch (t) {
     case "":
-      return { session: r };
+      return { session: n };
     case "/turns":
-      return { session_id: e.id, turns: Array.from({ length: n }, (i, l) => ({ turn_id: `turn-demo-${n - l}`, state: e.gate && l === 0 ? "dispatched" : "completed", accepted_at: s, dispatched_at: s })) };
+      return { session_id: e.id, turns: Array.from({ length: r }, (i, l) => ({ turn_id: `turn-demo-${r - l}`, state: e.gate && l === 0 ? "dispatched" : "completed", accepted_at: s, dispatched_at: s })) };
     case "/transcript":
       return {
         session_id: e.id,
         live: !0,
         realm: "f1f1f1f1f1f1f1f1f1f1f1f1",
         name: e.name ?? "",
-        model: r.model,
+        model: n.model,
         cwd: e.cwd,
         after_turn: 0,
         turns_total: o.length,
@@ -2250,7 +2250,7 @@ function Os(e, t, a) {
         incarnation: "inc-demo-1",
         seq: 42,
         ...e.gate ? {
-          pending_gate: { type: "confirm", gate_id: 1, generation: 1, tool_name: "bash", gate_cause: "static_stakes", risk: "write", human_only: !1, lease_required: !1, params: { command: "npm run deploy -- --target staging" }, detail: "Deploys the shop to the staging site." },
+          pending_gate: { type: "confirm", gate_id: 1, generation: 1, tool_name: "bash", gate_cause: "static_stakes", risk: "write", human_only: !1, lease_required: !1, params: { command: "npm run deploy -- --target staging" }, detail: "Deploys my-app to the staging site." },
           pending_gate_ref: { id: "g1-0", generation: 1, type: "confirm", tool_name: "bash", gate_cause: "static_stakes", risk: "write", human_only: !1 }
         } : {}
       };
@@ -2259,8 +2259,8 @@ function Os(e, t, a) {
   }
 }
 function Ns(e, t, a) {
-  let s = /^\/api\/v1\/agent\/sessions\/(s-[a-z]+)((?:\/[a-z]+)?)$/.exec(e), r = s ? As.find((o) => o.id === s[1]) : void 0;
-  return r && (t === null || t === "f1f1f1f1f1f1f1f1f1f1f1f1" || t === "all") ? Os(r, s[2], a) : void 0;
+  let s = /^\/api\/v1\/agent\/sessions\/(s-[a-z]+)((?:\/[a-z]+)?)$/.exec(e), n = s ? As.find((o) => o.id === s[1]) : void 0;
+  return n && (t === null || t === "f1f1f1f1f1f1f1f1f1f1f1f1" || t === "all") ? Os(n, s[2], a) : void 0;
 }
 var Z0 = {
   "/api/v1/agent/sessions": { items: [], meta: { total: 0, page: 1, limit: 50 } },
@@ -2268,7 +2268,52 @@ var Z0 = {
   "/api/v1/agent/sessions/cwds": { cwds: [] },
   "/api/v1/agent/changes": { scope: "scope-empty", tokens: { sessions: "c0:s0", gates: "c0:g0" } },
   "/api/v1/agent/pause": { paused: !1, since_ms: 0, gen: 1 }
+}, Is = [
+  { id: "firefox", name: "Firefox", description: "Web browser", opens: "window" },
+  { id: "mousepad", name: "Mousepad", description: "Text editor", opens: "window" },
+  { id: "vscodium", name: "VSCodium", description: "Code editor", opens: "window" },
+  { id: "gimp", name: "GIMP", description: "Image editor", opens: "window" },
+  { id: "pcmanfm", name: "PCManFM", description: "File manager", opens: "window" },
+  { id: "htop", name: "htop", description: "Process viewer", opens: "terminal" },
+  { id: "ncdu", name: "ncdu", description: "Disk usage", opens: "terminal" },
+  { id: "btop", name: "btop", description: "Resource monitor", opens: "terminal" },
+  { id: "jupyterlab", name: "JupyterLab", description: "Notebooks in the browser", opens: "web" },
+  { id: "miniserve", name: "Shared folder", description: "Share files with a link", opens: "web" }
+], Ds = {
+  ["c0a7150000000000000000a1"]: ["firefox", "htop", "btop", "jupyter-lab", "miniserve", "claude", "codex"],
+  [K]: ["htop", "claude", "codex", "opencode"],
+  [B]: ["htop", "firefox"],
+  [Ze]: ["claude", "codium", "jupyter-lab"]
 };
+function Cs(e, t, a) {
+  if (t === "/catalog") {
+    let r = (a.get("q") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+    return {
+      entries: Is.filter((i) => r.every((l) => `${i.id} ${i.name} ${i.description}`.toLowerCase().includes(l))).map((i) => ({ catalog_id: i.id, name: i.name, description: i.description, opens_in: i.opens, available: !0 }))
+    };
+  }
+  if (t !== "/search")
+    return;
+  let s = (a.get("app") ?? "").toLowerCase(), n = a.get("source") ?? "system", o = n === "system" && s ? (Ds[e] ?? []).filter((r) => r.includes(s)) : [];
+  return {
+    set_id: `demo-${n}-${s}`,
+    candidates: o.map((r) => {
+      let i = `/usr/bin/${r}`;
+      return {
+        candidate_id: `system:${i}`,
+        title: r,
+        description: "",
+        kind: "any",
+        provider: "system",
+        source_id: "system",
+        score: 1,
+        run_plan: { command: i },
+        execution_plan: { mode: "argv", argv: [i] }
+      };
+    }),
+    warnings: []
+  };
+}
 function ut(e, t) {
   let a;
   try {
@@ -2279,67 +2324,71 @@ function ut(e, t) {
   let s = Pa.exec(a.hostname);
   if (!s)
     return null;
-  let [, , r, o] = s;
+  let [, , n, o] = s;
   if (o === "agent" && a.pathname === "/api/v1/agent/bots") {
-    let n = a.searchParams.get("realm") ?? "all", i = Q0.filter((l) => l.computer === r && (n === "all" || l.realm === n)).map((l) => et(l, t));
+    let r = a.searchParams.get("realm") ?? "all", i = Q0.filter((l) => l.computer === n && (r === "all" || l.realm === r)).map((l) => et(l, t));
     return { status: 200, body: { items: i, meta: { total: i.length } } };
   }
   if (o === "agent" && a.pathname.startsWith("/api/v1/agent/bots/")) {
-    let n = Ha(r, a.pathname.slice(13), a.searchParams.get("realm"), t);
-    return n === void 0 ? null : { status: 200, body: n };
+    let r = $a(n, a.pathname.slice(13), a.searchParams.get("realm"), t);
+    return r === void 0 ? null : { status: 200, body: r };
   }
   if (o === "files") {
-    let n = cs(r, a, t);
-    return n === void 0 ? null : { status: 200, ...n };
+    let r = cs(n, a, t);
+    return r === void 0 ? null : { status: 200, ...r };
   }
   if (o === "daemon" && a.pathname.startsWith("/api/v1/daemon/")) {
-    let n = Ts(r, a.pathname.slice(14), a.searchParams, t);
-    return n === void 0 ? null : { status: 200, body: n };
+    let r = Ts(n, a.pathname.slice(14), a.searchParams, t);
+    return r === void 0 ? null : { status: 200, body: r };
   }
   if (o === "tunnel" && a.pathname.startsWith("/api/v1/tunnel/")) {
-    let n = ks(r, a.pathname.slice(14), t);
-    return n === void 0 ? null : { status: 200, body: n };
+    let r = ks(n, a.pathname.slice(14), t);
+    return r === void 0 ? null : { status: 200, body: r };
   }
   if (o === "cron" && a.pathname.startsWith("/api/v1/cron/")) {
-    let n = qa(r, a.pathname.slice(12), a.searchParams, t);
-    return n === void 0 ? null : { status: 200, body: n };
+    let r = Wa(n, a.pathname.slice(12), a.searchParams, t);
+    return r === void 0 ? null : { status: 200, body: r };
   }
   if (o === "exec" && a.pathname.startsWith("/api/v1/exec/")) {
-    let n = es(r, a.pathname.slice(12), a.searchParams, t);
-    return n === void 0 ? null : { status: 200, body: n };
+    let r = es(n, a.pathname.slice(12), a.searchParams, t);
+    return r === void 0 ? null : { status: 200, body: r };
   }
-  if (o === "agent" && r === "c0a7150000000000000000a1") {
-    let n = Ns(a.pathname, a.searchParams.get("realm"), t);
-    if (n !== void 0)
-      return { status: 200, body: n };
+  if (o === "run" && a.pathname.startsWith("/api/v1/run/")) {
+    let r = Cs(n, a.pathname.slice(11), a.searchParams);
+    return r === void 0 ? null : { status: 200, body: r };
   }
-  if (o === "agent" && r !== "c0a7150000000000000000a1" && Z0[a.pathname] !== void 0)
+  if (o === "agent" && n === "c0a7150000000000000000a1") {
+    let r = Ns(a.pathname, a.searchParams.get("realm"), t);
+    if (r !== void 0)
+      return { status: 200, body: r };
+  }
+  if (o === "agent" && n !== "c0a7150000000000000000a1" && Z0[a.pathname] !== void 0)
     return { status: 200, body: Z0[a.pathname] };
   if (o === "agent" && a.pathname.startsWith("/api/v1/agent/")) {
-    let n = La(a.pathname.slice(13));
-    if (n !== void 0)
-      return { status: 200, body: n };
+    let r = La(a.pathname.slice(13));
+    if (r !== void 0)
+      return { status: 200, body: r };
   }
   if (o === "agent" && a.pathname === "/api/v1/agent/script-instances")
     return { status: 200, body: { instances: [] } };
   if (o === "curl" && a.pathname === "/api/v1/curl/schedule")
     return { status: 200, body: { items: [] } };
   if (o === "agent" && a.pathname === "/api/v1/agent/loops")
-    return { status: 200, body: { items: [] } };
+    return { status: 200, body: { items: [], meta: { total: 0 } } };
   if (o === "logs" && a.pathname === "/_logs")
-    return { status: 200, body: ns(r, a.searchParams, t) };
+    return { status: 200, body: ns(n, a.searchParams, t) };
   if (o === "logs" && a.pathname === "/_logs/stats")
-    return { status: 200, body: os(r, a.searchParams, t) };
+    return { status: 200, body: os(n, a.searchParams, t) };
   if (o === "notes" && a.pathname.startsWith("/api/v1/notes/")) {
-    let n = za(r, a.pathname.slice(13), t);
-    return n === void 0 ? null : { status: 200, body: n };
+    let r = za(n, a.pathname.slice(13), t);
+    return r === void 0 ? null : { status: 200, body: r };
   }
   return null;
 }
 
 // scripts/term/build/fake-empty.ts
 var E = (e, t = "OK") => ({ statusCode: 200, message: t, data: e });
-var Er = Object.freeze([
+var Nr = Object.freeze([
   { path: "/computers", match: /^\/computers$/, body: E({ computers: [], pagination: { total: 0, page: 1, limit: 100, totalPages: 0 } }) },
   { path: "/notifications/summary", match: /^\/notifications\/summary$/, body: E({ unread_count: 0, is_capped: !1, unread_cap: 100, latest_id: null, latest_created_at: null, poll_interval_seconds: 300 }) },
   { path: "/wallet/balances", match: /^\/wallet\/balances$/, body: E({ general_balance: "0.00", referral_credit: "0.00", referral_credit_owed: "0.00", ai_limit: "0.00", ai_usage: "0.00", ai_remaining: "0.00", ai_reserved: "0.00", ai_usage_status: "live" }) },
@@ -2358,7 +2407,7 @@ var Er = Object.freeze([
 // scripts/term/build/demo-world.gen.json
 var ct = {
   note: "GENERATED by scripts/term/demo-record.ts from the fixture world. Do not edit: record again.",
-  source: "7f295530a74947f63ba81ee6e9586fe9d6c7f823be21cfde8e576ddedf6c6334",
+  source: "69ae8ff0e56fcac41a306eb96094c1fb72e01601537a9fb3b3597b857a5aa185",
   recordedAt: "2026-11-11T09:00:00.000Z",
   account: "64f0ada00000000000000001",
   context: {
@@ -2508,7 +2557,7 @@ var ct = {
       status: 200,
       body: {
         cwds: [
-          "/home/ada/projects/shop",
+          "/home/ada/projects/my-app",
           "/home/ada"
         ]
       }
@@ -2523,7 +2572,7 @@ var ct = {
           realm: "f1f1f1f1f1f1f1f1f1f1f1f1",
           model: "hoody-ai/hoody-free",
           started_at: "2026-10-02T09:00:00.000Z",
-          cwd: "/home/ada/projects/shop",
+          cwd: "/home/ada/projects/my-app",
           id: "s-wait",
           name: "Deploy the staging site",
           first_message: "deploy",
@@ -2593,9 +2642,9 @@ var ct = {
             realm: "f1f1f1f1f1f1f1f1f1f1f1f1",
             model: "hoody-ai/hoody-free",
             started_at: "2026-11-11T08:58:00.000Z",
-            cwd: "/home/ada/projects/shop",
+            cwd: "/home/ada/projects/my-app",
             id: "s-today",
-            first_message: `Fix the failing checkout tests
+            first_message: `Fix the failing sign-up tests
 more`,
             last_request_at: "2026-11-11T08:58:00.000Z",
             state: "running"
@@ -2642,7 +2691,7 @@ more`,
             realm: "f1f1f1f1f1f1f1f1f1f1f1f1",
             model: "hoody-ai/hoody-free",
             started_at: "2026-10-02T09:00:00.000Z",
-            cwd: "/home/ada/projects/shop",
+            cwd: "/home/ada/projects/my-app",
             id: "s-wait",
             name: "Deploy the staging site",
             first_message: "deploy",
@@ -2674,7 +2723,12 @@ more`,
         pinned_realm: null,
         capabilities: [
           {
-            name: "provider_oauth_device",
+            name: "feeds",
+            supported: !0,
+            available: !0
+          },
+          {
+            name: "feed_effort",
             supported: !0,
             available: !0
           }
@@ -3799,8 +3853,8 @@ more`,
       body: {
         items: [
           {
-            id: "order-watch",
-            name: "order-watch",
+            id: "error-watch",
+            name: "error-watch",
             realm: "f1f1f1f1f1f1f1f1f1f1f1f1",
             pending_gate: null
           }
@@ -4491,6 +4545,31 @@ more`,
     {
       leg: "hoody",
       method: "GET",
+      url: "/computers/c0a7150000000000000000a1/stats",
+      status: 200,
+      body: {
+        data: {
+          id: "c0a7150000000000000000a1",
+          hoody_programs: {
+            running_version: "20261224-101112",
+            available_version: "20261228-124500",
+            update_ready: !0
+          },
+          started_at: "2026-10-21T06:00:00.000Z",
+          started_at_exact: !0,
+          disk: {
+            root: {
+              usage: 4300000000,
+              total: 40000000000
+            }
+          }
+        }
+      },
+      at: "2026-10-23T09:00:00.000Z"
+    },
+    {
+      leg: "hoody",
+      method: "GET",
       url: "/computers?limit=100",
       status: 200,
       body: {
@@ -4592,7 +4671,7 @@ more`,
               autostart: !0,
               ramdisk: !0,
               computer_image: "debian/13",
-              comment: "Storefront staging",
+              comment: "my-app staging",
               color: "#10B981",
               created_at: "2026-10-02T09:00:00.000Z"
             },
@@ -5000,7 +5079,7 @@ more`,
               autostart: !0,
               ramdisk: !0,
               computer_image: "debian/13",
-              comment: "Storefront staging",
+              comment: "my-app staging",
               color: "#10B981",
               created_at: "2026-10-02T09:00:00.000Z"
             },
@@ -5408,7 +5487,7 @@ more`,
             },
             {
               id: "d00000000000000000000002",
-              name: "acme-storefront.com",
+              name: "acme-staging.com",
               tld: "com",
               status: "active",
               holds: [],
@@ -5686,7 +5765,7 @@ more`,
             },
             {
               id: "d00000000000000000000007",
-              name: "cedar-garden.xyz",
+              name: "cedar-builds.xyz",
               tld: "xyz",
               status: "active",
               holds: [
@@ -7293,7 +7372,7 @@ more`,
     {
       leg: "hoody",
       method: "GET",
-      url: "/ip/lookup?ip=203.0.113.18%2C203.0.113.5%2C203.0.113.242%2C203.0.113.229%2C203.0.113.216%2C203.0.113.203%2C203.0.113.190%2C203.0.113.177%2C203.0.113.164%2C203.0.113.151%2C203.0.113.138%2C203.0.113.125%2C203.0.113.112%2C203.0.113.99%2C203.0.113.86%2C203.0.113.73%2C203.0.113.60%2C203.0.113.47",
+      url: "/ip/lookup?ip=203.0.113.18%2C203.0.113.5%2C203.0.113.242%2C203.0.113.229%2C203.0.113.216%2C203.0.113.203%2C203.0.113.190%2C203.0.113.177%2C203.0.113.164%2C203.0.113.151%2C203.0.113.138%2C203.0.113.125%2C203.0.113.112%2C203.0.113.99%2C203.0.113.86%2C203.0.113.73%2C203.0.113.60",
       status: 200,
       body: {
         data: {
@@ -7358,10 +7437,6 @@ more`,
           "203.0.113.60": {
             ip: "203.0.113.60",
             country: "FR"
-          },
-          "203.0.113.47": {
-            ip: "203.0.113.47",
-            country: "IN"
           }
         }
       }
@@ -7417,13 +7492,13 @@ more`,
             {
               id: "ad0000000000000000000002",
               mailbox_id: "7b0000000000000000000001",
-              address: "shop@ada.hoody-mail.example.test",
+              address: "signups@ada.hoody-mail.example.test",
               domain: "subdomain",
               platform_domain_id: "6d0000000000000000000001",
               domain_id: null,
               kind: "alias",
               generated: !1,
-              note: "Shopping",
+              note: "Sign-ups",
               state: "active",
               expires_at: null,
               created_at: 1791018000
@@ -7459,7 +7534,7 @@ more`,
             {
               id: "ad0000000000000000000005",
               mailbox_id: "7b0000000000000000000003",
-              address: "orders@hoodymail.test",
+              address: "alerts@hoodymail.test",
               domain: "base",
               platform_domain_id: "6d0000000000000000000002",
               domain_id: null,
@@ -8358,8 +8433,8 @@ more`,
             },
             {
               id: "d00000000000000000000002",
-              name: "shop.example.test",
-              name_unicode: "shop.example.test",
+              name: "my-app.example.test",
+              name_unicode: "my-app.example.test",
               state: "pending_proof",
               review: null,
               mx_state: "missing",
@@ -8485,8 +8560,8 @@ Sent from Hoody`,
             },
             {
               id: "7b0000000000000000000003",
-              address: "orders@hoodymail.test",
-              display_name: "Orders",
+              address: "alerts@hoodymail.test",
+              display_name: "Alerts",
               signature_text: `Ada
 Sent from Hoody`,
               state: "active",
@@ -8575,7 +8650,7 @@ Sent from Hoody`,
             },
             {
               id: "7b0000000000000000000003",
-              address: "orders@hoodymail.test",
+              address: "alerts@hoodymail.test",
               unread: {
                 inbox: 0,
                 held: 0,
@@ -8717,7 +8792,7 @@ Sent from Hoody`,
             {
               mailbox_id: "7b0000000000000000000002",
               thread_id: "t0008",
-              subject: "Receipt for your order",
+              subject: "Receipt for your plan",
               participants: [
                 "ada@hoody-mail.example.test"
               ],
@@ -8729,7 +8804,7 @@ Sent from Hoody`,
             {
               mailbox_id: "7b0000000000000000000001",
               thread_id: "t0008",
-              subject: "Receipt for your order",
+              subject: "Receipt for your plan",
               participants: [
                 "notes@personal.example.test"
               ],
@@ -8875,7 +8950,7 @@ Sent from Hoody`,
             {
               mailbox_id: "7b0000000000000000000001",
               thread_id: "t0018",
-              subject: "Receipt for your order",
+              subject: "Receipt for your plan",
               participants: [
                 "reports@lab.example.test"
               ],
@@ -8999,7 +9074,7 @@ Sent from Hoody`,
             {
               mailbox_id: "7b0000000000000000000002",
               thread_id: "t0028",
-              subject: "Receipt for your order",
+              subject: "Receipt for your plan",
               participants: [
                 "billing@acme.example.test"
               ],
@@ -9135,7 +9210,7 @@ Sent from Hoody`,
             {
               mailbox_id: "7b0000000000000000000002",
               thread_id: "t0038",
-              subject: "Receipt for your order",
+              subject: "Receipt for your plan",
               participants: [
                 "ada@hoody-mail.example.test"
               ],
@@ -9147,7 +9222,7 @@ Sent from Hoody`,
             {
               mailbox_id: "7b0000000000000000000001",
               thread_id: "t0038",
-              subject: "Receipt for your order",
+              subject: "Receipt for your plan",
               participants: [
                 "notes@personal.example.test"
               ],
@@ -9444,7 +9519,7 @@ Sent from Hoody`,
             },
             {
               id: "7b0000000000000000000003",
-              address: "orders@hoodymail.test",
+              address: "alerts@hoodymail.test",
               storage_used_bytes: 182000000,
               storage_max_bytes: 2147483648,
               sends_today: 4,
@@ -10099,6 +10174,106 @@ Sent from Hoody`,
     {
       leg: "hoody",
       method: "GET",
+      url: "/projects/6a0000000000000000000001/stats",
+      status: 200,
+      body: {
+        data: {
+          stats: [
+            {
+              id: "c0a7150000000000000000a1",
+              hoody_programs: {
+                running_version: "20261224-101112",
+                available_version: "20261228-124500",
+                update_ready: !0
+              },
+              started_at: "2026-10-21T06:00:00.000Z",
+              started_at_exact: !0,
+              disk: {
+                root: {
+                  usage: 4300000000,
+                  total: 40000000000
+                }
+              }
+            },
+            {
+              id: "c0a7150000000000000000c3",
+              hoody_programs: null,
+              started_at: null,
+              started_at_exact: !1
+            },
+            {
+              id: "c0a7150000000000000000f6",
+              hoody_programs: null,
+              started_at: null,
+              started_at_exact: !1
+            }
+          ]
+        }
+      },
+      at: "2026-10-23T09:00:00.000Z"
+    },
+    {
+      leg: "hoody",
+      method: "GET",
+      url: "/projects/6a0000000000000000000002/stats",
+      status: 200,
+      body: {
+        data: {
+          stats: [
+            {
+              id: "c0a7150000000000000000b2",
+              hoody_programs: {
+                running_version: "20261228-124500",
+                available_version: "20261228-124500",
+                update_ready: !1
+              },
+              started_at: "2026-10-21T05:50:00.000Z",
+              started_at_exact: !0
+            },
+            {
+              id: "c0a7150000000000000000e5",
+              hoody_programs: null,
+              started_at: null,
+              started_at_exact: !1
+            },
+            {
+              id: "c0a715000000000000000107",
+              hoody_programs: null,
+              started_at: null,
+              started_at_exact: !1
+            }
+          ]
+        }
+      },
+      at: "2026-10-23T09:00:00.000Z"
+    },
+    {
+      leg: "hoody",
+      method: "GET",
+      url: "/projects/6a0000000000000000000003/stats",
+      status: 200,
+      body: {
+        data: {
+          stats: [
+            {
+              id: "c0a7150000000000000000d4",
+              hoody_programs: null,
+              started_at: null,
+              started_at_exact: !1
+            },
+            {
+              id: "c0a715000000000000000118",
+              hoody_programs: null,
+              started_at: null,
+              started_at_exact: !1
+            }
+          ]
+        }
+      }
+    },
+    {
+      leg: "hoody",
+      method: "GET",
       url: "/projects?limit=100",
       status: 200,
       body: {
@@ -10116,7 +10291,7 @@ Sent from Hoody`,
             },
             {
               id: "6a0000000000000000000002",
-              alias: "Acme storefront",
+              alias: "Acme staging",
               color: "#10B981",
               realm_ids: [
                 "f2f2f2f2f2f2f2f2f2f2f2f2"
@@ -10148,8 +10323,8 @@ Sent from Hoody`,
           aliases: [
             {
               id: "al-web",
-              alias: "shop-front",
-              url: "https://shop-front.custom-domain.example.test/",
+              alias: "my-app-web",
+              url: "https://my-app-web.custom-domain.example.test/",
               index: 3000,
               program: "http",
               created_at: "2026-10-20T10:00:00Z"
@@ -10866,111 +11041,111 @@ Sent from Hoody`,
 };
 
 // scripts/term/build/demo-client.ts
-var Ds = Symbol.for("hoody.term.demoClient"), W = ct, ue = (e) => e.replace(/[?#].*$/s, ""), Cs = /* @__PURE__ */ new Set(["limit", "order", "sort", "json", "include_usage"]);
+var Zs = Symbol.for("hoody.term.demoClient"), X = ct, ue = (e) => e.replace(/[?#].*$/s, ""), Ls = /* @__PURE__ */ new Set(["limit", "order", "sort", "json", "include_usage"]);
 function ft(e) {
   let t = e.replace(/#.*$/s, "").split("?")[1] ?? "";
-  return [...new URLSearchParams(t)].filter(([a, s]) => !Cs.has(a) && !(a === "page" && s === "1" || a === "offset" && s === "0")).map(([a, s]) => `${a}=${s}`).sort().join("&");
+  return [...new URLSearchParams(t)].filter(([a, s]) => !Ls.has(a) && !(a === "page" && s === "1" || a === "offset" && s === "0")).map(([a, s]) => `${a}=${s}`).sort().join("&");
 }
-var Ue = /* @__PURE__ */ new Map, Be = /* @__PURE__ */ new Map;
-for (let e of W.records) {
+var Be = /* @__PURE__ */ new Map, Fe = /* @__PURE__ */ new Map;
+for (let e of X.records) {
   let t = `${e.leg} ${e.method} `;
-  if (!Ue.has(t + e.url))
-    Ue.set(t + e.url, e);
+  if (!Be.has(t + e.url))
+    Be.set(t + e.url, e);
   let a = `${t}${ue(e.url)} ${ft(e.url)}`;
-  if (!Be.has(a))
-    Be.set(a, e);
+  if (!Fe.has(a))
+    Fe.set(a, e);
 }
-var q = (e, t) => Ue.get(`${e} GET ${t}`) ?? Be.get(`${e} GET ${ue(t)} ${ft(t)}`), Zs = (e) => e.replace(/([?&]realm=)all(?=&|#|$)/, `$1${W.context.realmId}`), mt = (e, t) => q(e, t) ?? (e === "fetch" ? q(e, Zs(t)) : void 0), K = (e, t) => {
+var q = (e, t) => Be.get(`${e} GET ${t}`) ?? Fe.get(`${e} GET ${ue(t)} ${ft(t)}`), Ps = (e) => e.replace(/([?&]realm=)all(?=&|#|$)/, `$1${X.context.realmId}`), mt = (e, t) => q(e, t) ?? (e === "fetch" ? q(e, Ps(t)) : void 0), W = (e, t) => {
   let a = e?.body?.data, s = t ? a?.[t] : a;
   return Array.isArray(s) ? s : [];
-}, je = (e) => {
+}, Ue = (e) => {
   let t = { ...e.server ?? {} };
   delete t.id;
   let a = J0(String(e.id));
   return { ...e, server: t, ...a ? { proxy_permissions_computer_state: a } : {} };
 }, _t = (e) => ({ total: e.length, page: 1, limit: 100, totalPages: e.length > 0 ? 1 : 0 });
-function Ms(e) {
-  let t = ue(e), a = new URLSearchParams(e.replace(/#.*$/s, "").split("?")[1] ?? ""), s = [...a.keys()].filter((i) => i !== "page" && i !== "limit"), r = q("hoody", "/computers?limit=100"), o = (i, l) => ({ body: { statusCode: 200, message: "OK", data: i }, from: l }), n;
-  if (r && (n = /^\/computers\/([0-9a-f]{24})$/.exec(t)) && s.every((i) => i === "runtime")) {
-    let i = K(r, "computers").find((d) => d.id === n[1]);
+function js(e) {
+  let t = ue(e), a = new URLSearchParams(e.replace(/#.*$/s, "").split("?")[1] ?? ""), s = [...a.keys()].filter((i) => i !== "page" && i !== "limit"), n = q("hoody", "/computers?limit=100"), o = (i, l) => ({ body: { statusCode: 200, message: "OK", data: i }, from: l }), r;
+  if (n && (r = /^\/computers\/([0-9a-f]{24})$/.exec(t)) && s.every((i) => i === "runtime")) {
+    let i = W(n, "computers").find((d) => d.id === r[1]);
     if (!i)
       return;
     let l = a.get("runtime") === "true" ? { runtime_info: i.status === "running" ? dt(String(i.id)) : null } : {};
-    return o({ ...je(i), ...l }, r);
+    return o({ ...Ue(i), ...l }, n);
   }
-  if (r && t === "/computers" && s.length === 1 && s[0] === "realm_id") {
-    let i = K(r, "computers").filter((l) => Array.isArray(l.realm_ids) && l.realm_ids.includes(a.get("realm_id"))).map(je);
-    return o({ computers: i, pagination: _t(i) }, r);
+  if (n && t === "/computers" && s.length === 1 && s[0] === "realm_id") {
+    let i = W(n, "computers").filter((l) => Array.isArray(l.realm_ids) && l.realm_ids.includes(a.get("realm_id"))).map(Ue);
+    return o({ computers: i, pagination: _t(i) }, n);
   }
-  if (r && (n = /^\/projects\/([0-9a-f]{24})\/computers$/.exec(t)) && s.every((i) => i === "include_expired" || i === "include_deleting")) {
-    if (!K(q("hoody", "/projects?limit=100"), "projects").some((l) => l.id === n[1]))
+  if (n && (r = /^\/projects\/([0-9a-f]{24})\/computers$/.exec(t)) && s.every((i) => i === "include_expired" || i === "include_deleting")) {
+    if (!W(q("hoody", "/projects?limit=100"), "projects").some((l) => l.id === r[1]))
       return;
-    let i = K(r, "computers").filter((l) => l.project_id === n[1]).map((l) => {
-      let d = { ...je(l), server_expired: !1 };
+    let i = W(n, "computers").filter((l) => l.project_id === r[1]).map((l) => {
+      let d = { ...Ue(l), server_expired: !1 };
       return delete d.ramdisk, d;
     });
-    return o({ computers: i, pagination: _t(i) }, r);
+    return o({ computers: i, pagination: _t(i) }, n);
   }
-  if ((n = /^\/vault\/keys\/([^/]+)$/.exec(t)) && s.length === 1 && s[0] === "realm_id") {
-    let i = q("hoody", `/vault/keys?realm_id=${a.get("realm_id")}`), l = decodeURIComponent(n[1]), d = K(i).find((c) => c.key === l), u = $0[l];
+  if ((r = /^\/vault\/keys\/([^/]+)$/.exec(t)) && s.length === 1 && s[0] === "realm_id") {
+    let i = q("hoody", `/vault/keys?realm_id=${a.get("realm_id")}`), l = decodeURIComponent(r[1]), d = W(i).find((c) => c.key === l), u = z0[l];
     return i && d && u !== void 0 ? o({ ...d, value: u }, i) : void 0;
   }
   return;
 }
-var Ls = "realms.demo.invalid", Ps = /^https:\/\/([0-9a-f]{24})\.realms\.demo\.invalid\/api\/v1$/, js = (e) => e === void 0 ? null : Ps.exec(e)?.[1] ?? null;
-function Us(e, t, a) {
-  let s = K(q("hoody", `/${t}?limit=100`), t).find((r) => r.id === a);
+var Us = "realms.demo.invalid", Bs = /^https:\/\/([0-9a-f]{24})\.realms\.demo\.invalid\/api\/v1$/, Fs = (e) => e === void 0 ? null : Bs.exec(e)?.[1] ?? null;
+function Gs(e, t, a) {
+  let s = W(q("hoody", `/${t}?limit=100`), t).find((n) => n.id === a);
   return s === void 0 ? void 0 : Array.isArray(s.realm_ids) && s.realm_ids.includes(e);
 }
-function Bs(e, t) {
-  let a = new URLSearchParams(t.replace(/#.*$/s, "").split("?")[1] ?? ""), s = [["computers", a.get("computer_id")], ["projects", a.get("project_id")]], r = /^\/(computers|projects)\/([0-9a-f]{24})(?:\/|$)/.exec(ue(t));
-  if (r)
-    s.push([r[1], r[2]]);
-  return s.some(([o, n]) => n !== null && Us(e, o, n) === !1);
+function $s(e, t) {
+  let a = new URLSearchParams(t.replace(/#.*$/s, "").split("?")[1] ?? ""), s = [["computers", a.get("computer_id")], ["projects", a.get("project_id")]], n = /^\/(computers|projects)\/([0-9a-f]{24})(?:\/|$)/.exec(ue(t));
+  if (n)
+    s.push([n[1], n[2]]);
+  return s.some(([o, r]) => r !== null && Gs(e, o, r) === !1);
 }
-var Fs = { "/computers": "computers", "/projects": "projects", "/events": "events" };
-function Gs(e, t, a) {
-  let s = Fs[ue(t)], r = a?.data, o = s && r && typeof r === "object" ? r[s] : void 0;
+var Hs = { "/computers": "computers", "/projects": "projects", "/events": "events" };
+function zs(e, t, a) {
+  let s = Hs[ue(t)], n = a?.data, o = s && n && typeof n === "object" ? n[s] : void 0;
   if (!s || !Array.isArray(o))
     return a;
-  let n = o.filter((d) => Array.isArray(d.realm_ids) && d.realm_ids.includes(e)), i = { ...r, [s]: n }, l = i.pagination;
+  let r = o.filter((d) => Array.isArray(d.realm_ids) && d.realm_ids.includes(e)), i = { ...n, [s]: r }, l = i.pagination;
   if (l && typeof l === "object")
-    i.pagination = { ...l, total: n.length, ..."totalPages" in l ? { totalPages: n.length > 0 ? 1 : 0 } : {}, ..."has_more" in l ? { has_more: !1 } : {} };
+    i.pagination = { ...l, total: r.length, ..."totalPages" in l ? { totalPages: r.length > 0 ? 1 : 0 } : {}, ..."has_more" in l ? { has_more: !1 } : {} };
   return { ...a, data: i };
 }
-var Hs = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/, $s = /(_at|At|mtime|_time)$/, zs = Date.parse(W.recordedAt), Ys = 157680000000, Ks = (e, t) => $s.test(e) && Number.isFinite(t) && Math.abs(t - zs) <= Ys;
+var Ys = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/, Ks = /(_at|At|mtime|_time)$/, Ws = Date.parse(X.recordedAt), qs = 157680000000, Xs = (e, t) => Ks.test(e) && Number.isFinite(t) && Math.abs(t - Ws) <= qs;
 function de(e, t, a = "") {
   if (typeof e === "string")
-    return Hs.test(e) ? new Date(Date.parse(e) + t).toISOString() : e;
+    return Ys.test(e) ? new Date(Date.parse(e) + t).toISOString() : e;
   if (typeof e === "number")
-    return Ks(a, e) ? e + t : e;
+    return Xs(a, e) ? e + t : e;
   if (Array.isArray(e))
     return e.map((s) => de(s, t, a));
   if (e && typeof e === "object")
-    return Object.fromEntries(Object.entries(e).map(([s, r]) => [s, de(r, t, s)]));
+    return Object.fromEntries(Object.entries(e).map(([s, n]) => [s, de(n, t, s)]));
   return e;
 }
-var pt = () => ({ status: 0, notSent: !0, code: "DEMO_READ_ONLY" }), ht = Object.freeze({ profile: "demo", ...W.context });
+var pt = () => ({ status: 0, notSent: !0, code: "DEMO_READ_ONLY" }), ht = Object.freeze({ profile: "demo", ...X.context });
 function yt(e = Date.now) {
-  let t = (a) => e() - Date.parse(a.at ?? W.recordedAt);
+  let t = (a) => e() - Date.parse(a.at ?? X.recordedAt);
   return {
-    [Ds]: !0,
-    identity: { kind: "account", uid: W.account, sid: "demo" },
-    realmApiDomain: Ls,
-    async request(a, s, r, o) {
+    [Zs]: !0,
+    identity: { kind: "account", uid: X.account, sid: "demo" },
+    realmApiDomain: Us,
+    async request(a, s, n, o) {
       if (a !== "GET")
         throw pt();
       if (o?.beforeWire && !o.beforeWire())
         throw { status: 0, notSent: !0, stale: !0 };
-      let n = js(o?.base);
-      if (n !== null && Bs(n, s))
+      let r = Fs(o?.base);
+      if (r !== null && $s(r, s))
         throw { status: 404, code: "NOT_FOUND" };
-      let i = (u) => n === null ? u : Gs(n, s, u), l = z0(a, s, e());
+      let i = (u) => r === null ? u : zs(r, s, u), l = Y0(a, s, e());
       if (l)
         return o?.onEtag?.(null), i(l);
       let d = mt("hoody", s);
       if (!d) {
-        let u = Ms(s);
+        let u = js(s);
         if (!u)
           throw { status: 404, code: "NOT_FOUND" };
         return o?.onEtag?.(null), i(de(u.body, t(u.from)));
@@ -10979,19 +11154,19 @@ function yt(e = Date.now) {
         throw { status: d.status, code: d.body?.error ?? null, data: d.body };
       return o?.onEtag?.(d.etag ?? null), i(de(d.body, t(d)));
     },
-    async fetch(a, s, r) {
+    async fetch(a, s, n) {
       if ((s?.method ?? "GET").toUpperCase() !== "GET")
         throw pt();
-      if (r?.beforeWire && !r.beforeWire())
+      if (n?.beforeWire && !n.beforeWire())
         throw { status: 0, notSent: !0, stale: !0 };
       let o = ut(a, e());
       if (o)
         return new Response(o.type ? String(o.body) : JSON.stringify(o.body), { status: o.status, headers: { "content-type": o.type ?? "application/json" } });
-      let n = mt("fetch", a);
-      if (!n)
+      let r = mt("fetch", a);
+      if (!r)
         return new Response('{"error":"NOT_FOUND"}', { status: 404, headers: { "content-type": "application/json" } });
-      let i = n.status === 204 ? null : n.raw ? String(n.body) : JSON.stringify(de(n.body, t(n)));
-      return new Response(i, { status: n.status, headers: { "content-type": n.type ?? "application/json" } });
+      let i = r.status === 204 ? null : r.raw ? String(r.body) : JSON.stringify(de(r.body, t(r)));
+      return new Response(i, { status: r.status, headers: { "content-type": r.type ?? "application/json" } });
     }
   };
 }
@@ -11006,36 +11181,36 @@ class L extends Error {
   }
 }
 var bt = () => `${process.platform}-${process.arch}`;
-function Vs(e, t, a = bt()) {
+function er(e, t, a = bt()) {
   let s = t[a];
   if (!s)
     throw new L("TERM_HUB_NODE_PLATFORM", `this package carries no terminal Hub library for ${a}`);
   if (process.platform !== "linux")
     throw new L("TERM_HUB_NODE_PLATFORM", `the terminal Hub library is opened through /proc, which ${process.platform} has not`);
-  let r;
+  let n;
   try {
-    r = Z.openSync(Fe.join(e, s.file), Z.constants.O_RDONLY | Z.constants.O_NOFOLLOW | Z.constants.O_NONBLOCK);
+    n = M.openSync(Ge.join(e, s.file), M.constants.O_RDONLY | M.constants.O_NOFOLLOW | M.constants.O_NONBLOCK);
   } catch {
     throw new L("TERM_HUB_NODE_LIBRARY", `${s.file} cannot be opened (missing, or a link)`);
   }
   try {
-    if (!Z.fstatSync(r).isFile())
+    if (!M.fstatSync(n).isFile())
       throw new L("TERM_HUB_NODE_LIBRARY", `${s.file} is not a regular file`);
-    let o = qs.createHash("sha256"), n = Buffer.alloc(1048576);
+    let o = Vs.createHash("sha256"), r = Buffer.alloc(1048576);
     for (let i = 0;; ) {
-      let l = Z.readSync(r, n, 0, n.length, i);
+      let l = M.readSync(n, r, 0, r.length, i);
       if (l === 0)
         break;
-      o.update(n.subarray(0, l)), i += l;
+      o.update(r.subarray(0, l)), i += l;
     }
     if (o.digest("hex") !== s.sha256)
       throw new L("TERM_HUB_NODE_LIBRARY", `${s.file} is not the library this package was built with`);
   } catch (o) {
-    throw Z.closeSync(r), o;
+    throw M.closeSync(n), o;
   }
-  return `/proc/self/fd/${r}`;
+  return `/proc/self/fd/${n}`;
 }
-function Js(e, t) {
+function tr(e, t) {
   let a;
   try {
     a = e.dlopen(t, {});
@@ -11046,48 +11221,48 @@ function Js(e, t) {
     e.dlclose(a.lib);
   } catch {}
 }
-function Qs(e, t = {}) {
-  let a = We(e);
+function ar(e, t = {}) {
+  let a = Xe(e);
   if (a === null)
     return null;
-  let s = Fe.join(a, "node-compile"), r = t.uid ?? process.getuid?.() ?? -1;
+  let s = Ge.join(a, "node-compile"), n = t.uid ?? process.getuid?.() ?? -1;
   try {
-    Z.mkdirSync(s, { recursive: !0, mode: 448 });
-    let o = Z.lstatSync(s);
-    if (!o.isDirectory() || r >= 0 && o.uid !== r || (o.mode & 511) !== 448)
+    M.mkdirSync(s, { recursive: !0, mode: 448 });
+    let o = M.lstatSync(s);
+    if (!o.isDirectory() || n >= 0 && o.uid !== n || (o.mode & 511) !== 448)
       return null;
-    return Xe(s, r, t.gid ?? process.getgid?.() ?? -1), s;
+    return Ve(s, n, t.gid ?? process.getgid?.() ?? -1), s;
   } catch {
     return null;
   }
 }
-function vt(e, t, a = Ws.homedir) {
+function vt(e, t, a = Js.homedir) {
   let s = null;
   return {
     launcher: async () => ({
       runInHubCache: async (o) => (_e(process.env), o()),
-      hubMain: (o) => m0(o),
+      hubMain: (o) => _0(o),
       openStore: async (o) => {
-        let n;
+        let r;
         try {
-          n = await ke();
+          r = await ke();
         } catch {
-          n = () => !1;
+          r = () => !1;
         }
-        let i = o.client?.identity?.uid, l = n0({ home: a(), apiOrigin: o.apiOrigin, uid: typeof i === "string" ? i : "", tryLock: n }), d = {};
+        let i = o.client?.identity?.uid, l = o0({ home: a(), apiOrigin: o.apiOrigin, uid: typeof i === "string" ? i : "", tryLock: r }), d = {};
         try {
-          d = l0(l.area);
+          d = d0(l.area);
         } catch {}
         return { store: l, resume: d, close: () => l.close() };
       },
       revokeBootKeysAtLogout: async (o) => {
-        let n;
+        let r;
         try {
-          n = await ke();
+          r = await ke();
         } catch {
-          n = () => !1;
+          r = () => !1;
         }
-        return b0({ home: a(), apiOrigin: o.apiOrigin, uid: o.uid, tryLock: n, revoke: o.revoke });
+        return v0({ home: a(), apiOrigin: o.apiOrigin, uid: o.uid, tryLock: r, revoke: o.revoke });
       },
       installSystemLibrary: async () => {
         throw new L("TERM_HUB_NODE_PLATFORM", "the npm package installs no system library; the standalone hoody binary does (hoody hub --install-library)");
@@ -11097,20 +11272,20 @@ function vt(e, t, a = Ws.homedir) {
       let o = pe();
       if (!o)
         throw new L("TERM_HUB_NODE_FFI", `node:ffi is not available in Node ${process.versions.node} (needs Node 26 or later, not started with --no-experimental-ffi)`);
-      let n = Vs(e, t);
+      let r = er(e, t);
       try {
-        Js(o, n), _e(process.env), process.env.OPENTUI_LIB_PATH = n;
-        let i = Qs({ XDG_CACHE_HOME: process.env.XDG_CACHE_HOME, HOME: a() });
+        tr(o, r), _e(process.env), process.env.OPENTUI_LIB_PATH = r;
+        let i = ar({ XDG_CACHE_HOME: process.env.XDG_CACHE_HOME, HOME: a() });
         if (i !== null)
           try {
             gt.enableCompileCache?.(i);
           } catch {}
-        return await import(Xs(Fe.join(e, "hub-term.js")).href);
+        return await import(Qs(Ge.join(e, "hub-term.js")).href);
       } catch (i) {
-        if (process.env.OPENTUI_LIB_PATH === n)
+        if (process.env.OPENTUI_LIB_PATH === r)
           delete process.env.OPENTUI_LIB_PATH;
         try {
-          Z.closeSync(Number(n.slice(14)));
+          M.closeSync(Number(r.slice(14)));
         } catch {}
         throw i;
       }
@@ -11120,7 +11295,7 @@ function vt(e, t, a = Ws.homedir) {
 }
 
 // hub-node-entry.ts
-var Wr = vt(import.meta.dirname, { "linux-x64": { file: "libopentui-linux-x64.so", sha256: "b164b5df46c73cc4c963261049c9321ad67d2fda132f403360db70ccca399bf1" }, "linux-arm64": { file: "libopentui-linux-arm64.so", sha256: "48a39b0c4a19d9297610ee21454130fe5d2869e5b582436febee1e75fd58cd49" } });
+var Jr = vt(import.meta.dirname, { "linux-x64": { file: "libopentui-linux-x64.so", sha256: "b164b5df46c73cc4c963261049c9321ad67d2fda132f403360db70ccca399bf1" }, "linux-arm64": { file: "libopentui-linux-arm64.so", sha256: "48a39b0c4a19d9297610ee21454130fe5d2869e5b582436febee1e75fd58cd49" } });
 export {
-  Wr as hub
+  Jr as hub
 };
