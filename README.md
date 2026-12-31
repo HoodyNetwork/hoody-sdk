@@ -70,7 +70,7 @@ Hoody is 100% HTTP. Accounts, computers, Kit services and Bots answer over HTTPS
 <picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-start-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-title-start-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-start-dark.svg"><img alt="Start here" src="https://cdn.hoody.com/assets/readme/r3-title-start-light.svg" width="100%" height="104"></picture>
 </p>
 
-With a verified email address you get a free server while free servers last, with a first computer, a Bot and AI. No card, no end date. The server holds up to 3 computers, which share 2 cores, 3 GB memory and 20 GB storage. Some accounts and regions can be refused ([details](#questions-and-docs)).
+If you live in the US, Canada, the EU or another country on Hoody's list, you get a free server while places last, with a first computer, a Bot and AI. You need a verified email address and no card. The server holds up to 3 computers, which share 2 cores, 3 GB memory and 20 GB storage. One server per person ([details](#questions-and-docs)).
 
 <p>
 <picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-connect-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-connect-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-connect-dark.svg"><img alt="What connects to Hoody. Coding agents: Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf, Cline and more. AI chats: ChatGPT, Claude and Gemini." src="https://cdn.hoody.com/assets/readme/r3-connect-light.svg" width="100%"></picture>
@@ -234,7 +234,7 @@ A link names the project (a folder of computers), the computer, the service and 
 > [!WARNING]
 > New computer links are open unless their project restricts access. Anyone with an open link can use it, including terminals and files.
 >
-> **Close them in the [Hub](https://hub.hoody.com):** open **Computers**, select the computer, open **Permissions**, choose **Only my IP** and save. To let others in, choose **Only people or keys I pick** ([all options](https://docs.hoody.com/foundation/proxy/permissions/)).
+> **Close them in the [Hub](https://hub.hoody.com):** open **Computers**, select the computer, open **Access**, press **Change who can open it**, choose **Only my internet address** and save. To let others in, choose **People or keys I pick** ([all options](https://docs.hoody.com/foundation/proxy/permissions/)).
 
 <details>
 <summary><b>All 20 services, one line each</b></summary>
@@ -260,7 +260,7 @@ Each row shows one call from the [SDK](#sdk-and-cli). `box` is your computer.
 | `run` | [Finds an app by name and how to start it](https://docs.hoody.com/api/run/)<br>`box.run.open({ app: 'firefox' })` |
 | `curl` | [HTTP requests from the computer](https://docs.hoody.com/kit/curl/)<br>`box.curl.run({ url, method: 'GET' })` |
 | `pipe` | [Streams between two or more places](https://docs.hoody.com/kit/pipe/)<br>`box.pipe.send(path, body)` |
-| `tunnel` | [Your laptop's apps at the computer, and back](https://docs.hoody.com/kit/tunnel/)<br>`box.tunnel.sessions.list()` |
+| `tunnel` | [Your own device's apps at the computer, and back](https://docs.hoody.com/kit/tunnel/)<br>`box.tunnel.sessions.list()` |
 | `egress` | [Outgoing proxy: your other devices reach the internet through the computer](https://docs.hoody.com/kit/egress/)<br>`box.egress.upstream.set(proxyUrl)` |
 | `proxyLogs` | [Who opened your links](https://docs.hoody.com/api/proxy-logs/)<br>`box.proxyLogs.list()` |
 | `vm` | [Virtual machines, on bare metal](https://docs.hoody.com/kit/vm/)<br>`box.vm.vms.list()` |
@@ -284,7 +284,7 @@ Each row shows one call from the [SDK](#sdk-and-cli). `box` is your computer.
 # on the computer, in your project's folder
 python3 -m http.server 3000
 
-# on your laptop: open it at https://my-shop.hoody.link
+# on your own device: open it at https://my-shop.hoody.link
 export HOODY_COMPUTER="your-computer-id"
 hoody addresses create my-shop --domain hoody.link \
   --computer-id "$HOODY_COMPUTER" --protocol http --port 3000
@@ -360,18 +360,18 @@ Tell your AI what you want ("Put ~/site online at shop.example.com"), or follow 
     <td width="685">Use a ChatGPT plan, Claude Code, an API key or your own endpoint.</td>
   </tr>
   <tr>
-    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-apps.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/kit/displays/#click-and-type-over-http">Let AI use apps</a></td>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-apps.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/kit/displays/#click-and-type-in-a-window">Let AI use apps</a></td>
     <td width="685">It clicks and types in apps or a <a href="https://docs.hoody.com/kit/browser/">browser</a> while you watch in a tab.</td>
   </tr>
   <tr>
-    <td colspan="2"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-connect-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-band-connect-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-connect-wide-dark.webp"><img alt="Connect what you have. One cable runs from a laptop and a folder of files to a Hoody computer." src="https://cdn.hoody.com/assets/readme/r3-band-connect-wide-light.webp" width="100%" align="top"></picture></td>
+    <td colspan="2"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-connect-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-band-connect-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-connect-wide-dark.webp"><img alt="Connect what you have. One cable runs from a device and a folder of files to a Hoody computer." src="https://cdn.hoody.com/assets/readme/r3-band-connect-wide-light.webp" width="100%" align="top"></picture></td>
   </tr>
   <tr>
     <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-cloud.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/foundation/storage/cloud/">Open cloud storage</a></td>
     <td width="685">Google Drive, Dropbox, S3 and others, 49 kinds in all, as folders.</td>
   </tr>
   <tr>
-    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-laptop.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/kit/tunnel/">Publish from your laptop</a></td>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-laptop.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/kit/tunnel/">Publish from your own device</a></td>
     <td width="685">A tunnel gives your app a link, with no port to open at home.</td>
   </tr>
   <tr>
@@ -406,7 +406,7 @@ hoody computers copy "$HOODY_COMPUTER" \
 |:---|:---|
 | [Run Windows or BSD](https://docs.hoody.com/foundation/servers/virtual-machines/) | Start virtual machines inside a computer, on bare metal only. |
 | [Use SSH, SFTP or rsync](https://docs.hoody.com/foundation/networking/ssh/) | Add a public key, a different one for each computer. |
-| [Get alerts on your phone](https://docs.hoody.com/kit/notifications/#get-alerts-on-your-phone-and-computer) | Turn them on once, and any script can send one. |
+| [Get alerts on your phone](https://docs.hoody.com/kit/notifications/#receive-alerts-on-your-phone-or-another-device) | Turn them on once, and any script can send one. |
 | [Work in one place together](https://docs.hoody.com/guides/multiplayer/) | Send a link, and others see and control the same desktop or editor. |
 | [Split work across subagents](https://docs.hoody.com/kit/agent/reference/#hoody-files-and-tools) | One agent hands out the work, and an independent reviewer checks each change. |
 | [Let a program decide](https://docs.hoody.com/foundation/hoody-ai/decisions/) | Hoody Decide, a free AI model for decisions, answers yes or no, multiple-choice and score questions. It has daily limits and works only inside a computer. |
@@ -415,9 +415,9 @@ hoody computers copy "$HOODY_COMPUTER" \
 | [Set firewall rules](https://docs.hoody.com/foundation/networking/firewall/) | Block addresses and ports, or send [outgoing traffic](https://docs.hoody.com/foundation/networking/network/) through your own proxy. |
 | [Check requests before they arrive](https://docs.hoody.com/foundation/proxy/hooks/) | Your script logs, changes, answers or rejects them. |
 | [Turn any request into a link](https://docs.hoody.com/kit/curl/) | Opening the link sends it from the computer, even a `POST`. |
-| [Share a laptop folder](https://docs.hoody.com/foundation/storage/share-local-folder/) | `hoody share` shows it inside a computer (Linux and macOS). |
-| [Edit files from your laptop](https://docs.hoody.com/foundation/storage/mount-locally/) | Add a computer as a network drive. |
-| [Reach a database on your laptop](https://docs.hoody.com/kit/tunnel/#pull-a-local-service-into-the-computer) | Through the tunnel, code on the computer can use it. |
+| [Share a folder of your own device](https://docs.hoody.com/foundation/storage/share-local-folder/) | `hoody share` shows it inside a computer (Linux and macOS). |
+| [Edit files from your own device](https://docs.hoody.com/foundation/storage/mount-locally/) | Add a computer as a network drive. |
+| [Reach a database on your own device](https://docs.hoody.com/kit/tunnel/#use-a-port-of-your-own-device-on-the-computer) | Through the tunnel, code on the computer can use it. |
 | [Share a folder between computers](https://docs.hoody.com/foundation/storage/sharing-files/) | Both must be on the same server. |
 | [Share servers with a team](https://docs.hoody.com/foundation/servers/share/) | Members create their own computers on servers you rent. |
 
@@ -448,7 +448,7 @@ Three kinds of AI can use your computers:
 
 A Bot called `chief` is already on your computer. It works without an API key.
 
-1. **Say hello.** Open **Bots** in the [Hub](https://hub.hoody.com), select `chief` and write to it.
+1. **Say hello.** Open **AI & Bots** in the [Hub](https://hub.hoody.com), select `chief` and write to it.
 2. **Take it to your phone.** Under **Chat apps**, add your [Telegram](https://docs.hoody.com/kit/agent/chat-apps/telegram/), [Slack](https://docs.hoody.com/kit/agent/chat-apps/slack/) or [Discord](https://docs.hoody.com/kit/agent/chat-apps/discord/) bot with its token.
 3. **Make it yours.** Send it the **Owner code** as a direct message. It then answers only you, until you add others.
 
@@ -776,15 +776,17 @@ A VPS is one part of it: each computer is a full Debian 13 system with root acce
 <summary><b>Who gets a free server, and does it expire?</b></summary>
 <br>
 
-An account with a verified email address, one server per mailbox, while free servers are available and unless Hoody refuses your account or region. The server does not expire, but its limits can change. The Hub's **Home** page shows where you stand.
+Residents of the countries on Hoody's list, among them the US, Canada and the EU: one server per person, with a verified email address. Places are limited and not guaranteed, so there can be a waiting list. Hoody can refuse an account.
+
+The server has no end date, but its limits can change and Hoody can end it after notice, so keep a copy of what matters. The Hub's **Plans** page shows the countries and where you stand.
 
 </details>
 
 <details>
-<summary><b>What happens when I close my laptop?</b></summary>
+<summary><b>What happens when I switch my own device off?</b></summary>
 <br>
 
-Your computers keep running, with their programs, schedules, agents and Bots. Only what runs on your laptop stops, such as a tunnel or `hoody share`.
+Your computers keep running, with their programs, schedules, agents and Bots. Only what runs on your own device stops, such as a tunnel or `hoody share`.
 
 </details>
 
@@ -824,7 +826,7 @@ Snapshots are not backups: they stay on the same server and go when you delete t
 <summary><b>Where do the servers run?</b></summary>
 <br>
 
-For Plus and Pro, you pick one of 9 regions when you buy. For Free, you get the region you prefer if it has room. The [list of bare-metal machines](https://hoody.com/pricing/#plan-metal) shows the country of each one.
+For Plus and Pro, you pick one of 9 regions when you buy. A free server gets a place where there is room. The [list of bare-metal machines](https://hoody.com/pricing/#plan-metal) shows the country of each one.
 
 </details>
 
