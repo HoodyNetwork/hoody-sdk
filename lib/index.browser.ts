@@ -348,6 +348,26 @@ export type {
 export { exportStream as notesExportStream } from './notes-export.js';
 export type { NotesExportQuery, NotesExportOptions } from './notes-export.js';
 
+// -- Notes pages by id or path (box.notes.pages) --
+export { NotesPageError } from './notes-pages.js';
+export type {
+  NotesPages,
+  NotesPageErrorCode,
+  NotesPlace,
+  NotesPageOptions,
+  NotesReadOptions,
+  NotesPageText,
+  NotesWriteOptions,
+  NotesAppendOptions,
+  NotesEditOptions,
+  NotesUndoOptions,
+  NotesEdited,
+  NotesRepair,
+  NotesWritten,
+  NotesMoveOptions,
+  NotesMoved,
+} from './notes-pages.js';
+
 // -- Bot chat (box.agent.bots.ask / followLogs) --
 export { BOT_MESSAGE_IDEMPOTENCY_CAPABILITY } from './bot-chat.js';
 export type {
