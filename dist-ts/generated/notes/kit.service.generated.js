@@ -346,9 +346,9 @@ export class KitServiceBase {
         return this.http.get(requestUrl, requestData);
     }
     /**
-     * Optional features of this server
+     * Optional features and default notebook status
      *
-     * Lists the optional API features this Notes server has, so a client can tell a newer server from an older one before calling them. It reads no identity and creates no user or notebook. An older server answers 404 `not_found`.
+     * Lists the optional API features this Notes server has, so a client can tell a newer server from an older one before calling them. When available, hasNotebook tells clients whether they can call GET /me without creating the default notebook. It reads no identity and creates no user or notebook. An older server answers 404 `not_found`.
      */
     async getCapabilities(_templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'notes.kit.getCapabilities');

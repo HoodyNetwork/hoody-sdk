@@ -2139,6 +2139,7 @@ export interface ApiUsersGetFreeTierStatusResponse {
     data: {
         free_eligible: boolean;
         free_ineligibility_reason: "not_available" | null;
+        free_ineligibility_detail: "country" | null;
         gate_enabled: boolean;
         unlocked: boolean;
         has_free_server: boolean;
@@ -4318,6 +4319,12 @@ export interface ApiComputersGetStatsResponse {
         status: string;
         status_code: number;
         processes: number;
+        started_at_exact: boolean;
+        hoody_programs: {
+            running_version: string;
+            available_version: string;
+            update_ready: boolean;
+        } | null;
         started_at: string | null;
         cpu?: {
             usage?: number;
@@ -4388,6 +4395,12 @@ export interface ApiProjectsGetStatsResponse {
             status?: string;
             status_code?: number;
             processes?: number;
+            started_at_exact: boolean;
+            hoody_programs: {
+                running_version: string;
+                available_version: string;
+                update_ready: boolean;
+            } | null;
             started_at?: string | null;
             cpu?: {
                 usage?: number;
@@ -6407,6 +6420,7 @@ export interface ApiProxyAliasesListResponse {
             program?: string;
             index?: number;
             target_path?: string | null;
+            file_path?: string | null;
             allow_path_override?: boolean;
             expires_at?: string | null;
             enabled?: boolean;
@@ -6420,6 +6434,12 @@ export interface ApiProxyAliasesListResponse {
             managed_by_domain?: boolean;
         })[];
         count?: number;
+        file_links?: boolean;
+        servers?: ({
+            server_id: string;
+            used: number | null;
+            limit: number;
+        })[];
     };
 }
 export interface ApiProxyAliasesCreateRequest {
@@ -6450,10 +6470,20 @@ export interface ApiProxyAliasesCreateRequest {
     target_path?: string | null;
     /** When false, the alias serves only the root, or target_path itself: once the proxy permissions allow the request, a request to either lands on target_path and any other path is refused (404). A parameter written in target_path always keeps its value, the visitor's other parameters are passed on, and the method, request body and WebSocket upgrade are forwarded as sent. When true, a root request lands on target_path with its query plus the visitor's parameters, and a request that carries its own path is forwarded as sent, except the paths the proxy refuses for the program (for exec, its management API under /api/v1/exec/). When left out: false for the "exec" and "curl" programs (their management API can write and run scripts, or send requests from inside the computer), true for every other program and protocol. null is refused (400): send true or false, or leave the field out. Either way anyone who has the link can open the alias: use proxy permissions to restrict who may. */
     allow_path_override?: boolean;
-    /** Optional ISO 8601 expiration date in the future, or null for none; a date that is not in the future is refused with 400. The alias is disabled automatically after this date. */
+    /** Optional ISO 8601 expiration date in the future, or null for none; a date that is not in the future is refused with 400. The alias is disabled automatically after this date. A link to one file (program "file-link") always ends: after 7 days when left out or null, and a later date is refused with 400. */
     expires_at?: string | null;
     /** Whether the alias is initially enabled (defaults to true) */
     enabled?: boolean;
+    /**
+     * Only with program "file-link", and required there: the full path of the one file the address shows, such as "/srv/report.pdf". Visitors can read this file and nothing else, always in its newest version. The kind is offered where file_links in the answer of GET /api/v1/proxy/aliases is true.
+     * @maxLength 4096
+     */
+    file_path?: string | null;
+    /**
+     * Only with program "file-link", and required there: the file_id that the Files program of the computer gives for file_path (GET /api/v1/file-link/id?file=...). The link ends when the path no longer leads to a file of the same owner, or of the folder's owner, in the same folder.
+     * @maxLength 128
+     */
+    file_id?: string | null;
 }
 export interface ApiProxyAliasesCreateResponse {
     statusCode: 201;
@@ -6466,6 +6496,7 @@ export interface ApiProxyAliasesCreateResponse {
         program?: string;
         index?: number;
         target_path?: string | null;
+        file_path?: string | null;
         allow_path_override?: boolean;
         expires_at?: string | null;
         enabled?: boolean;
@@ -6491,6 +6522,7 @@ export interface ApiProxyAliasesGetResponse {
         program?: string;
         index?: number;
         target_path?: string | null;
+        file_path?: string | null;
         allow_path_override?: boolean;
         expires_at?: string | null;
         enabled?: boolean;
@@ -6557,6 +6589,7 @@ export interface ApiProxyAliasesUpdateResponse {
         program?: string;
         index?: number;
         target_path?: string | null;
+        file_path?: string | null;
         allow_path_override?: boolean;
         expires_at?: string | null;
         enabled?: boolean;
@@ -6673,6 +6706,11 @@ export interface ApiBotUrlsListResponse {
             updated_at?: string;
         })[];
         next_cursor?: string | null;
+        servers?: ({
+            server_id: string;
+            used: number | null;
+            limit: number;
+        })[];
     };
 }
 export interface ApiBotUrlsCreateRequest {
@@ -14997,6 +15035,11 @@ export interface ApiServersListMarketplaceResponse {
             label_locale: string;
             ends_at: string;
         } | null;
+        sale?: {
+            percent_off?: number;
+            list_prices?: Record<string, string>;
+            code?: string | null;
+        } | null;
         pricing?: {
             prices?: Record<string, string>;
             setup_fee?: string;
@@ -15257,7 +15300,7 @@ export interface ApiServersExtendRequest {
      */
     additional_days: number;
     /**
-     * The total you confirmed, in whole cents. The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount: renewals cost the list price, never the sale price, and when no price was paid for the rental. A zero charge needs no ceiling. Otherwise optional while the rental still carries frozen tiers, which are themselves a ceiling the customer accepted at purchase.
+     * The total you confirmed, in whole cents. The extension is refused if it would cost more. For a positive charge this is REQUIRED when the rental has no frozen renewal price (409 CHARGE_CONFIRMATION_REQUIRED): without a quoted ceiling nothing bounds what the current server tiers can charge. It is also REQUIRED for a positive charge when the rental's first payment was cut by a listing discount, which does not apply to renewals, and when no price was paid for the rental. A zero charge needs no ceiling. Otherwise optional while the rental still carries frozen tiers, which are themselves a ceiling the customer accepted at purchase.
      * @minimum 0
      */
     max_charge_cents?: number;
@@ -16440,6 +16483,8 @@ export interface BrowserInstancesLaunchRequest {
     webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp";
     /** Act only on the instance you last saw: the `instanceGeneration` from `/metadata` or `/start`. When another instance runs at the address (it was restarted or replaced), or none does, the answer is `409 INSTANCE_CHANGED` with `details.expected` set to the current generation (or `null`), and nothing is stopped, started or changed. An empty value, a repeated query key (whatever a JSON body sends), a JSON `null` or a value that is not a string is `400 VALIDATION_ERROR`. */
     expectedGeneration?: string;
+    /** Only start a new browser. When one already runs, starts or restarts at the address, whoever started it, the answer is `409 INSTANCE_EXISTS` and nothing is started or changed; one that is stopping is waited for. Of several such starts sent at the same moment only one succeeds, so a `200` means that this request started the browser. Default `false`: a running browser is returned. Any value but `true` or `false`, a repeated query key, or `expectedGeneration` beside `true` is `400 VALIDATION_ERROR`. */
+    exclusive?: boolean;
     /** Launch Chromium in stealth mode using Patchright (anti-detection patches).
   Only applies to `browser=chromium`. Ignored for Firefox.
   Defaults to `true`. Bare `?stealth` is treated as `true`. */
@@ -18783,6 +18828,7 @@ export interface CurlJobsListResponse {
     data: {
         items: JobSummary[];
         meta: PaginationMeta;
+        schedule_id?: string;
     };
 }
 /**
@@ -18801,6 +18847,7 @@ export interface CurlJobsGetResponse {
         response?: CurlResponse | null;
         retry_attempts: number;
         retry_count: number;
+        schedule_id?: string;
         session_id?: string | null;
         started_at?: string | null;
         status: JobStatus;
@@ -29517,7 +29564,7 @@ export interface TerminalSessionsCreateRequest {
     display?: string;
     /** Shell to use (bash/zsh/fish/sh). Ignored for SSH sessions. */
     shell?: string;
-    /** System user to spawn the shell as. Ignored for SSH sessions. */
+    /** System user to spawn the shell as. With ssh_host: the user ssh runs as, so with the keys, the SSH config and the known hosts of that user's home; a server whose key is another than the one kept there is refused. Without user ssh runs as the service's own account (root on a Hoody computer) and does not check the server's key, unless ssh_host_key is given. */
     user?: string;
     /** Working directory for the terminal. Ignored for SSH sessions. */
     cwd?: string;
@@ -29777,6 +29824,7 @@ export interface TerminalKitGetCapabilitiesResponse {
             incarnation: boolean;
             tracked_exec: boolean;
             effective_uid: boolean;
+            ssh_user_switch: boolean;
         };
     };
 }
@@ -30722,6 +30770,7 @@ export interface NotesKitGetCapabilitiesResponse {
     data: {
         service: "hoody-notes";
         features: string[];
+        hasNotebook?: boolean;
     };
 }
 export interface NotesWhoamiResponse {
@@ -30853,6 +30902,11 @@ export interface NotesNodesListRecentResponse {
             name: string | null;
             sectionName: string | null;
             changedAt: string;
+            lastWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             hasBody: boolean;
         })[];
         userId: string;
@@ -30929,6 +30983,11 @@ export interface NotesFilesListResponse {
             size: number;
             createdAt: string;
             createdBy: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             documentId: string;
             documentName: string | null;
         })[];
@@ -30944,6 +31003,16 @@ export interface NotesNodesListResponse {
             rootId: string;
             parentId: string | null;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -30963,6 +31032,16 @@ export interface NotesNodesListResponse {
             rootId: string;
             parentId: string | null;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -30977,6 +31056,16 @@ export interface NotesNodesListResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -30988,6 +31077,16 @@ export interface NotesNodesListResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31020,6 +31119,16 @@ export interface NotesNodesListResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31129,6 +31238,16 @@ export interface NotesNodesListResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31174,6 +31293,16 @@ export interface NotesNodesListResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31202,6 +31331,16 @@ export interface NotesNodesListResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31231,6 +31370,16 @@ export interface NotesNodesListResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31249,6 +31398,16 @@ export interface NotesNodesListResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31265,7 +31424,12 @@ export interface NotesNodesCreateRequest {
     parentId?: string;
     /** The node's attributes, checked against its type: `name` for a page, folder, channel, database or section, `fields` as well for a database (`{}` while it has no columns), and `subtype` (`standard`, `question` or `answer`) for a message. The `content` of a message holds blocks as in a document, by block id; leave `parentId` out for its top-level blocks. Attributes that do not fit the type answer `400` with code `validation_error`, and `details` names each field. */
     attributes: Record<string, unknown>;
+    /** The text of a new page or record, as Markdown. It is stored together with the node: if it cannot be stored, no node is made. Blocks (`content`) are refused here: send them with `PUT …/document` afterwards. Headings (levels 4 to 6 become level 3), lists, task lists, tables, quotes, code blocks, rules, links, `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, `==highlight==` and `<u>underline</u>`. A picture becomes a link to it. */
+    markdown?: string;
 }
+/**
+ * The new node. With `markdown`, `repairs` says what the page could not hold as it was sent, and what was stored instead. `unsure` names a text of a message or page that was not found again in what was stored. Both are left out when there was nothing.
+ */
 export interface NotesNodesCreateResponse {
     statusCode: number;
     message: string;
@@ -31284,6 +31448,16 @@ export interface NotesNodesGetResponse {
         rootId: string;
         parentId: string | null;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
@@ -31303,6 +31477,16 @@ export interface NotesNodesGetResponse {
         rootId: string;
         parentId: string | null;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
@@ -31317,6 +31501,16 @@ export interface NotesNodesGetResponse {
         id: string;
         rootId: string;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
@@ -31328,6 +31522,16 @@ export interface NotesNodesGetResponse {
         id: string;
         rootId: string;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
@@ -31360,6 +31564,16 @@ export interface NotesNodesGetResponse {
         id: string;
         rootId: string;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
@@ -31469,6 +31683,16 @@ export interface NotesNodesGetResponse {
         id: string;
         rootId: string;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
@@ -31514,6 +31738,16 @@ export interface NotesNodesGetResponse {
         id: string;
         rootId: string;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
@@ -31542,6 +31776,16 @@ export interface NotesNodesGetResponse {
         id: string;
         rootId: string;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
@@ -31571,6 +31815,16 @@ export interface NotesNodesGetResponse {
         id: string;
         rootId: string;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
@@ -31589,6 +31843,16 @@ export interface NotesNodesGetResponse {
         id: string;
         rootId: string;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
@@ -31634,6 +31898,16 @@ export interface NotesNodesMoveResponse {
             rootId: string;
             parentId: string | null;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31653,6 +31927,16 @@ export interface NotesNodesMoveResponse {
             rootId: string;
             parentId: string | null;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31667,6 +31951,16 @@ export interface NotesNodesMoveResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31678,6 +31972,16 @@ export interface NotesNodesMoveResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31710,6 +32014,16 @@ export interface NotesNodesMoveResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31819,6 +32133,16 @@ export interface NotesNodesMoveResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31864,6 +32188,16 @@ export interface NotesNodesMoveResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31892,6 +32226,16 @@ export interface NotesNodesMoveResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31921,6 +32265,16 @@ export interface NotesNodesMoveResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -31939,6 +32293,16 @@ export interface NotesNodesMoveResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -32005,7 +32369,10 @@ export interface NotesDocumentCreateExportTicketResponse {
     };
 }
 export interface NotesDocumentSetRequest {
-    content: Record<string, unknown>;
+    /** The document as blocks. Send this or `markdown`. */
+    content?: Record<string, unknown>;
+    /** The document as Markdown. Send this or `content`. Headings (levels 4 to 6 become level 3), lists, task lists, tables, quotes, code blocks, rules, links, `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, `==highlight==` and `<u>underline</u>`. A picture becomes a link to it. */
+    markdown?: string;
 }
 export interface NotesDocumentSetResponse {
     statusCode: number;
@@ -32014,9 +32381,20 @@ export interface NotesDocumentSetResponse {
         id: string;
         content: Record<string, unknown>;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
+        etag: string;
         repairs?: {
             rule: string;
             did: string;
@@ -32031,6 +32409,11 @@ export interface NotesDocumentSetResponse {
             fix: string;
         })[];
         unsureTotal?: number;
+        blockCounts?: {
+            kept: number;
+            new: number;
+            removed: number;
+        };
     };
 }
 export interface NotesDocumentUpdateRequest {
@@ -32043,9 +32426,20 @@ export interface NotesDocumentUpdateResponse {
         id: string;
         content: Record<string, unknown>;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
+        etag: string;
         repairs?: {
             rule: string;
             did: string;
@@ -32079,6 +32473,8 @@ export type NotesDocumentAppendRequest = {
         })[];
         attrs?: Record<string, unknown> | null;
     })[];
+} | {
+    markdown: string;
 };
 export interface NotesDocumentAppendResponse {
     statusCode: number;
@@ -32087,6 +32483,16 @@ export interface NotesDocumentAppendResponse {
         id: string;
         content: Record<string, unknown>;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
@@ -32107,6 +32513,80 @@ export interface NotesDocumentAppendResponse {
         unsureTotal?: number;
     };
 }
+export interface NotesDocumentEditRequest {
+    /**
+     * A few words for the person, shown beside Undo.
+     * @minLength 1
+     * @maxLength 200
+     */
+    label: string;
+    /**
+     * @minItems 1
+     * @maxItems 100
+     */
+    edits: ({
+        op: "text";
+        find: string;
+        replace: string;
+        all?: boolean;
+        block?: string;
+    } | {
+        op: "set";
+        block: string;
+        from?: {
+            checked?: boolean | null;
+            language?: string | null;
+            align?: "left" | "center" | "right" | null;
+            backgroundColor?: "default" | "gray" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red" | null;
+        };
+        attrs: {
+            checked?: boolean | null;
+            language?: string | null;
+            align?: "left" | "center" | "right" | null;
+            backgroundColor?: "default" | "gray" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red" | null;
+        };
+    })[];
+}
+export interface NotesDocumentEditResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        writer?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        editId: string | null;
+        edits: ({
+            blocks: ({
+                id: string;
+                before: string | Record<string, unknown>;
+                after: string | Record<string, unknown>;
+            })[];
+            truncated?: true;
+        })[];
+    };
+}
+export interface NotesDocumentUndoEditResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        writer?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        editId: string | null;
+        edits: ({
+            blocks: ({
+                id: string;
+                before: string | Record<string, unknown>;
+                after: string | Record<string, unknown>;
+            })[];
+            truncated?: true;
+        })[];
+    };
+}
 export interface NotesDocumentRepairRequest {
     /** Only answer what would be repaired; store nothing. */
     dryRun?: boolean;
@@ -32118,11 +32598,27 @@ export interface NotesDocumentRepairResponse {
         id: string;
         content: Record<string, unknown>;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
         changed: boolean;
         backup: {
+            writers?: ({
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            })[];
+            moreWriters?: boolean;
             id: string;
             revision: number;
             createdAt: string;
@@ -32279,6 +32775,11 @@ export interface NotesCommentsListResponse {
             version: number;
             content: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             createdByName: string | null;
             updatedAt: string | null;
@@ -32287,6 +32788,7 @@ export interface NotesCommentsListResponse {
         })[];
         nextCursor: string | null;
         hasMore: boolean;
+        total?: number;
     };
 }
 export interface NotesCommentsCreateRequest {
@@ -32335,6 +32837,11 @@ export interface NotesCommentsCreateResponse {
         version: number;
         content: string;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         createdByName: string | null;
         updatedAt: string | null;
@@ -32402,6 +32909,11 @@ export interface NotesCommentsUpdateResponse {
         version: number;
         content: string;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         createdByName: string | null;
         updatedAt: string | null;
@@ -32444,6 +32956,11 @@ export interface NotesCommentsResolveResponse {
         version: number;
         content: string;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         createdByName: string | null;
         updatedAt: string | null;
@@ -32494,6 +33011,11 @@ export interface NotesCommentsSetAnchorResponse {
         version: number;
         content: string;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         createdByName: string | null;
         updatedAt: string | null;
@@ -32505,13 +33027,19 @@ export interface NotesVersionsListResponse {
     statusCode: number;
     message: string;
     data: {
-        versions: {
+        versions: ({
             id: string;
             documentId: string;
             revision: number;
             createdAt: string;
             createdBy: string;
-        }[];
+            writers?: ({
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            })[];
+            moreWriters?: boolean;
+        })[];
         total: number;
     };
 }
@@ -32524,6 +33052,12 @@ export interface NotesVersionsCreateResponse {
         revision: number;
         createdAt: string;
         createdBy: string;
+        writers?: ({
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        })[];
+        moreWriters?: boolean;
     };
 }
 export interface NotesVersionsGetResponse {
@@ -32536,6 +33070,12 @@ export interface NotesVersionsGetResponse {
         content: Record<string, unknown>;
         createdAt: string;
         createdBy: string;
+        writers?: ({
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        })[];
+        moreWriters?: boolean;
     };
 }
 export interface NotesVersionsDeleteResponse {
@@ -32551,6 +33091,12 @@ export interface NotesVersionsRestoreResponse {
     data: {
         success: boolean;
         backup?: {
+            writers?: ({
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            })[];
+            moreWriters?: boolean;
             id: string;
             revision: number;
             createdAt: string;
@@ -32654,6 +33200,11 @@ export interface NotesTrashListResponse {
             name: string;
             avatar: string | null;
             deletedAt: string;
+            writer?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             deletedBy: string;
             deletedByName: string | null;
             expiresAt: string;
@@ -32686,6 +33237,16 @@ export interface NotesTrashRestoreResponse {
             rootId: string;
             parentId: string | null;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -32705,6 +33266,16 @@ export interface NotesTrashRestoreResponse {
             rootId: string;
             parentId: string | null;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -32719,6 +33290,16 @@ export interface NotesTrashRestoreResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -32730,6 +33311,16 @@ export interface NotesTrashRestoreResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -32762,6 +33353,16 @@ export interface NotesTrashRestoreResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -32871,6 +33472,16 @@ export interface NotesTrashRestoreResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -32916,6 +33527,16 @@ export interface NotesTrashRestoreResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -32944,6 +33565,16 @@ export interface NotesTrashRestoreResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -32973,6 +33604,16 @@ export interface NotesTrashRestoreResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -32991,6 +33632,16 @@ export interface NotesTrashRestoreResponse {
             id: string;
             rootId: string;
             createdAt: string;
+            createdWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            updatedWriter?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
             createdBy: string;
             updatedAt: string | null;
             updatedBy: string | null;
@@ -33250,6 +33901,14 @@ export interface NotesViewsReportRequest {
      * @maximum 9007199254740991
      */
     seq: number;
+    /**
+     * The blocks with changes of this tab that the server has not confirmed, by page; `all` when there are more than 100. `POST …/document/edits` refuses to edit them. Counts for 20 seconds after the last report that names them, also when the view was closed. Never shown to readers of the views
+     * @maxItems 100
+     */
+    typing?: ({
+        nodeId: string;
+        blockIds: string[] | "all";
+    })[];
 }
 /**
  * ViewReportOutput
@@ -35046,13 +35705,15 @@ export interface AgentBotsListResponse {
             instructions: string;
             files: {
                 accept_owner: boolean;
-                allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[];
+                allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office")[];
                 any_type_owner: boolean;
                 max_file_bytes: number;
                 max_files_per_message: number;
                 retention_days: number;
                 max_disk_bytes: number;
                 vision_fallback: "agent" | "say";
+                supported_kinds: string[];
+                image_types: string[];
             };
             file_usage?: {
                 day: string;
@@ -35075,6 +35736,7 @@ export interface AgentBotsListResponse {
             allowed_computers: string[];
             allowed_agents: string[];
             yolo: boolean;
+            yolo_unasked: boolean;
             guardrail_check: "strict" | "lenient" | "off";
             guardrail_claude: {
                 checks: number;
@@ -35146,6 +35808,13 @@ export interface AgentBotsListResponse {
             working_delegates?: number;
             waiting_delegates?: number;
             last_activity?: string | null;
+            unseen_report?: {
+                seq: number;
+                at: string;
+                title: string;
+                first_line: string;
+                failed: boolean;
+            };
             queued: number;
             turn_running: boolean;
             turn_id?: string;
@@ -35160,6 +35829,23 @@ export interface AgentBotsListResponse {
                 cut?: boolean;
                 text?: string;
                 text_cut?: boolean;
+                plain?: {
+                    text?: string;
+                    content?: boolean;
+                    head?: string;
+                    task?: boolean;
+                    unknown_tool?: string;
+                    show?: string;
+                    args?: {
+                        name: string;
+                        value: string;
+                    }[];
+                    more?: boolean;
+                    fields?: {
+                        name: string;
+                        value: string;
+                    }[];
+                };
             } | null;
             channels: ({
                 id: string;
@@ -35307,13 +35993,15 @@ export interface AgentBotsCreateResponse {
         instructions: string;
         files: {
             accept_owner: boolean;
-            allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[];
+            allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office")[];
             any_type_owner: boolean;
             max_file_bytes: number;
             max_files_per_message: number;
             retention_days: number;
             max_disk_bytes: number;
             vision_fallback: "agent" | "say";
+            supported_kinds: string[];
+            image_types: string[];
         };
         file_usage?: {
             day: string;
@@ -35336,6 +36024,7 @@ export interface AgentBotsCreateResponse {
         allowed_computers: string[];
         allowed_agents: string[];
         yolo: boolean;
+        yolo_unasked: boolean;
         guardrail_check: "strict" | "lenient" | "off";
         guardrail_claude: {
             checks: number;
@@ -35407,6 +36096,13 @@ export interface AgentBotsCreateResponse {
         working_delegates?: number;
         waiting_delegates?: number;
         last_activity?: string | null;
+        unseen_report?: {
+            seq: number;
+            at: string;
+            title: string;
+            first_line: string;
+            failed: boolean;
+        };
         queued: number;
         turn_running: boolean;
         turn_id?: string;
@@ -35421,6 +36117,23 @@ export interface AgentBotsCreateResponse {
             cut?: boolean;
             text?: string;
             text_cut?: boolean;
+            plain?: {
+                text?: string;
+                content?: boolean;
+                head?: string;
+                task?: boolean;
+                unknown_tool?: string;
+                show?: string;
+                args?: {
+                    name: string;
+                    value: string;
+                }[];
+                more?: boolean;
+                fields?: {
+                    name: string;
+                    value: string;
+                }[];
+            };
         } | null;
         channels: ({
             id: string;
@@ -35479,13 +36192,15 @@ export interface AgentBotsGetResponse {
         instructions: string;
         files: {
             accept_owner: boolean;
-            allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[];
+            allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office")[];
             any_type_owner: boolean;
             max_file_bytes: number;
             max_files_per_message: number;
             retention_days: number;
             max_disk_bytes: number;
             vision_fallback: "agent" | "say";
+            supported_kinds: string[];
+            image_types: string[];
         };
         file_usage?: {
             day: string;
@@ -35508,6 +36223,7 @@ export interface AgentBotsGetResponse {
         allowed_computers: string[];
         allowed_agents: string[];
         yolo: boolean;
+        yolo_unasked: boolean;
         guardrail_check: "strict" | "lenient" | "off";
         guardrail_claude: {
             checks: number;
@@ -35579,6 +36295,13 @@ export interface AgentBotsGetResponse {
         working_delegates?: number;
         waiting_delegates?: number;
         last_activity?: string | null;
+        unseen_report?: {
+            seq: number;
+            at: string;
+            title: string;
+            first_line: string;
+            failed: boolean;
+        };
         queued: number;
         turn_running: boolean;
         turn_id?: string;
@@ -35593,6 +36316,23 @@ export interface AgentBotsGetResponse {
             cut?: boolean;
             text?: string;
             text_cut?: boolean;
+            plain?: {
+                text?: string;
+                content?: boolean;
+                head?: string;
+                task?: boolean;
+                unknown_tool?: string;
+                show?: string;
+                args?: {
+                    name: string;
+                    value: string;
+                }[];
+                more?: boolean;
+                fields?: {
+                    name: string;
+                    value: string;
+                }[];
+            };
         } | null;
         channels: ({
             id: string;
@@ -35736,7 +36476,7 @@ export interface AgentBotsUpdateRequest {
     /** The Bot's Files settings. Only the supplied fields change. */
     files?: {
         accept_owner?: boolean;
-        allowed_kinds?: ("image" | "text" | "markdown" | "csv" | "json")[];
+        allowed_kinds?: ("image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office")[];
         any_type_owner?: boolean;
         max_file_bytes?: number;
         max_files_per_message?: number;
@@ -35761,13 +36501,15 @@ export interface AgentBotsUpdateResponse {
         instructions: string;
         files: {
             accept_owner: boolean;
-            allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[];
+            allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office")[];
             any_type_owner: boolean;
             max_file_bytes: number;
             max_files_per_message: number;
             retention_days: number;
             max_disk_bytes: number;
             vision_fallback: "agent" | "say";
+            supported_kinds: string[];
+            image_types: string[];
         };
         file_usage?: {
             day: string;
@@ -35790,6 +36532,7 @@ export interface AgentBotsUpdateResponse {
         allowed_computers: string[];
         allowed_agents: string[];
         yolo: boolean;
+        yolo_unasked: boolean;
         guardrail_check: "strict" | "lenient" | "off";
         guardrail_claude: {
             checks: number;
@@ -35861,6 +36604,13 @@ export interface AgentBotsUpdateResponse {
         working_delegates?: number;
         waiting_delegates?: number;
         last_activity?: string | null;
+        unseen_report?: {
+            seq: number;
+            at: string;
+            title: string;
+            first_line: string;
+            failed: boolean;
+        };
         queued: number;
         turn_running: boolean;
         turn_id?: string;
@@ -35875,6 +36625,23 @@ export interface AgentBotsUpdateResponse {
             cut?: boolean;
             text?: string;
             text_cut?: boolean;
+            plain?: {
+                text?: string;
+                content?: boolean;
+                head?: string;
+                task?: boolean;
+                unknown_tool?: string;
+                show?: string;
+                args?: {
+                    name: string;
+                    value: string;
+                }[];
+                more?: boolean;
+                fields?: {
+                    name: string;
+                    value: string;
+                }[];
+            };
         } | null;
         channels: ({
             id: string;
@@ -35922,7 +36689,7 @@ export interface AgentBotsGetArchiveResponse {
                 ref: string;
                 name: string;
                 media_type: string;
-                kind: "image" | "text" | "markdown" | "csv" | "json" | "other";
+                kind: "image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office" | "other";
                 size: number;
                 width?: number;
                 height?: number;
@@ -35952,6 +36719,7 @@ export interface AgentBotsGetArchiveResponse {
                 type: "confirm" | "question";
                 tool?: string;
                 summary?: string;
+                plain_text?: string;
                 question?: string;
                 choices?: string[];
                 more_questions?: number;
@@ -35961,7 +36729,9 @@ export interface AgentBotsGetArchiveResponse {
             report?: {
                 outcome: "completed" | "failed" | "stopped_by_user" | "stopped_by_bot" | "cancelled" | "interrupted" | "incomplete_input" | "unknown";
                 head_len: number;
+                error_code?: string;
             };
+            plain_text?: string;
             voice?: {
                 origin: "rest" | "mcp" | "ws" | "realtime" | "twilio";
                 duration_ms: number;
@@ -37576,6 +38346,7 @@ export interface AgentBotsListDelegatesResponse {
                 gate_id: string;
                 type: "confirm" | "question";
                 summary: string;
+                plain_text?: string;
                 generation: number;
                 since?: string;
                 cut?: boolean;
@@ -37650,7 +38421,7 @@ export interface AgentBotsFilesListResponse {
             ref: string;
             name: string;
             media_type: string;
-            kind: "image" | "text" | "markdown" | "csv" | "json" | "other";
+            kind: "image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office" | "other";
             size?: number;
             width?: number;
             height?: number;
@@ -37675,7 +38446,7 @@ export type AgentBotsFilesUploadResponse = {
             ref: string;
             name: string;
             media_type: string;
-            kind: "image" | "text" | "markdown" | "csv" | "json" | "other";
+            kind: "image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office" | "other";
             size?: number;
             width?: number;
             height?: number;
@@ -37698,7 +38469,7 @@ export type AgentBotsFilesUploadResponse = {
             ref: string;
             name: string;
             media_type: string;
-            kind: "image" | "text" | "markdown" | "csv" | "json" | "other";
+            kind: "image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office" | "other";
             size?: number;
             width?: number;
             height?: number;
@@ -37722,7 +38493,7 @@ export interface AgentBotsFilesGetResponse {
             ref: string;
             name: string;
             media_type: string;
-            kind: "image" | "text" | "markdown" | "csv" | "json" | "other";
+            kind: "image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office" | "other";
             size?: number;
             width?: number;
             height?: number;
@@ -37746,7 +38517,7 @@ export interface AgentBotsFilesDeleteResponse {
             ref: string;
             name: string;
             media_type: string;
-            kind: "image" | "text" | "markdown" | "csv" | "json" | "other";
+            kind: "image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office" | "other";
             size?: number;
             width?: number;
             height?: number;
@@ -37827,13 +38598,15 @@ export interface AgentBotsSetGuardrailsResponse {
         instructions: string;
         files: {
             accept_owner: boolean;
-            allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[];
+            allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office")[];
             any_type_owner: boolean;
             max_file_bytes: number;
             max_files_per_message: number;
             retention_days: number;
             max_disk_bytes: number;
             vision_fallback: "agent" | "say";
+            supported_kinds: string[];
+            image_types: string[];
         };
         file_usage?: {
             day: string;
@@ -37856,6 +38629,7 @@ export interface AgentBotsSetGuardrailsResponse {
         allowed_computers: string[];
         allowed_agents: string[];
         yolo: boolean;
+        yolo_unasked: boolean;
         guardrail_check: "strict" | "lenient" | "off";
         guardrail_claude: {
             checks: number;
@@ -37927,6 +38701,13 @@ export interface AgentBotsSetGuardrailsResponse {
         working_delegates?: number;
         waiting_delegates?: number;
         last_activity?: string | null;
+        unseen_report?: {
+            seq: number;
+            at: string;
+            title: string;
+            first_line: string;
+            failed: boolean;
+        };
         queued: number;
         turn_running: boolean;
         turn_id?: string;
@@ -37941,6 +38722,23 @@ export interface AgentBotsSetGuardrailsResponse {
             cut?: boolean;
             text?: string;
             text_cut?: boolean;
+            plain?: {
+                text?: string;
+                content?: boolean;
+                head?: string;
+                task?: boolean;
+                unknown_tool?: string;
+                show?: string;
+                args?: {
+                    name: string;
+                    value: string;
+                }[];
+                more?: boolean;
+                fields?: {
+                    name: string;
+                    value: string;
+                }[];
+            };
         } | null;
         channels: ({
             id: string;
@@ -37983,7 +38781,7 @@ export interface AgentBotsGetLogsResponse {
                 ref: string;
                 name: string;
                 media_type: string;
-                kind: "image" | "text" | "markdown" | "csv" | "json" | "other";
+                kind: "image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office" | "other";
                 size: number;
                 width?: number;
                 height?: number;
@@ -38013,6 +38811,7 @@ export interface AgentBotsGetLogsResponse {
                 type: "confirm" | "question";
                 tool?: string;
                 summary?: string;
+                plain_text?: string;
                 question?: string;
                 choices?: string[];
                 more_questions?: number;
@@ -38022,7 +38821,9 @@ export interface AgentBotsGetLogsResponse {
             report?: {
                 outcome: "completed" | "failed" | "stopped_by_user" | "stopped_by_bot" | "cancelled" | "interrupted" | "incomplete_input" | "unknown";
                 head_len: number;
+                error_code?: string;
             };
+            plain_text?: string;
             voice?: {
                 origin: "rest" | "mcp" | "ws" | "realtime" | "twilio";
                 duration_ms: number;
@@ -38056,6 +38857,8 @@ export interface AgentBotsMessagesSendRequest {
         name: string;
         data: string;
     })[];
+    /** The time zone you are in, like Asia/Singapore (in a browser: Intl.DateTimeFormat().resolvedOptions().timeZone). The Bot takes a time of day you name without a zone as a time there, also in later messages without this field, until a message names another one. An old name (Asia/Calcutta) counts as today's (Asia/Kolkata). One this computer does not know changes nothing: the message is taken and the zone stays as it was. Without any it asks you once. Schedules that exist stay as they are. Offered with the capability bot_message_time_zone. */
+    time_zone?: string;
 }
 /**
  * Where the message is.
@@ -38073,7 +38876,7 @@ export interface AgentBotsMessagesSendResponse {
             ref: string;
             name: string;
             media_type: string;
-            kind: "image" | "text" | "markdown" | "csv" | "json" | "other";
+            kind: "image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office" | "other";
             size: number;
             width?: number;
             height?: number;
@@ -38454,6 +39257,20 @@ export interface AgentBotsResetResponse {
         archived: number;
     };
 }
+export interface AgentBotsMarkSeenRequest {
+    /** The newest row of the log that was shown. */
+    seq: number;
+}
+/**
+ * Whether a report waited.
+ */
+export interface AgentBotsMarkSeenResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        cleared: boolean;
+    };
+}
 /**
  * Whether the Bot's speech settings are ready for a voice connection.
  */
@@ -38717,6 +39534,55 @@ export interface AgentFeedsListResponse {
                 enough: boolean;
             };
             work: {
+                bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                others: ({
+                    bot: string;
+                    state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                })[];
                 state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                 bot: string;
                 sends_at: string | null;
@@ -38758,6 +39624,8 @@ export interface AgentFeedsListResponse {
                     text_cut: boolean;
                     helps: boolean;
                     why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
                     began_at: string | null;
                     ended_at: string | null;
                 })[];
@@ -38989,6 +39857,55 @@ export interface AgentFeedsCreateResponse {
             enough: boolean;
         };
         work: {
+            bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+            others: ({
+                bot: string;
+                state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+            })[];
             state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
             bot: string;
             sends_at: string | null;
@@ -39030,6 +39947,8 @@ export interface AgentFeedsCreateResponse {
                 text_cut: boolean;
                 helps: boolean;
                 why: "" | "signed_out" | "limit" | "failed";
+                mended: boolean;
+                can: "again"[];
                 began_at: string | null;
                 ended_at: string | null;
             })[];
@@ -39318,6 +40237,55 @@ export interface AgentFeedsGetResponse {
             enough: boolean;
         };
         work: {
+            bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+            others: ({
+                bot: string;
+                state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+            })[];
             state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
             bot: string;
             sends_at: string | null;
@@ -39359,6 +40327,8 @@ export interface AgentFeedsGetResponse {
                 text_cut: boolean;
                 helps: boolean;
                 why: "" | "signed_out" | "limit" | "failed";
+                mended: boolean;
+                can: "again"[];
                 began_at: string | null;
                 ended_at: string | null;
             })[];
@@ -39589,6 +40559,55 @@ export interface AgentFeedsUpdateResponse {
             enough: boolean;
         };
         work: {
+            bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+            others: ({
+                bot: string;
+                state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+            })[];
             state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
             bot: string;
             sends_at: string | null;
@@ -39630,6 +40649,8 @@ export interface AgentFeedsUpdateResponse {
                 text_cut: boolean;
                 helps: boolean;
                 why: "" | "signed_out" | "limit" | "failed";
+                mended: boolean;
+                can: "again"[];
                 began_at: string | null;
                 ended_at: string | null;
             })[];
@@ -39819,6 +40840,55 @@ export interface AgentFeedsBotsUpdateResponse {
             enough: boolean;
         };
         work: {
+            bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+            others: ({
+                bot: string;
+                state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+            })[];
             state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
             bot: string;
             sends_at: string | null;
@@ -39860,6 +40930,8 @@ export interface AgentFeedsBotsUpdateResponse {
                 text_cut: boolean;
                 helps: boolean;
                 why: "" | "signed_out" | "limit" | "failed";
+                mended: boolean;
+                can: "again"[];
                 began_at: string | null;
                 ended_at: string | null;
             })[];
@@ -40047,6 +41119,55 @@ export interface AgentFeedsCardsListResponse {
                 enough: boolean;
             };
             work: {
+                bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                others: ({
+                    bot: string;
+                    state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                })[];
                 state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                 bot: string;
                 sends_at: string | null;
@@ -40088,6 +41209,8 @@ export interface AgentFeedsCardsListResponse {
                     text_cut: boolean;
                     helps: boolean;
                     why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
                     began_at: string | null;
                     ended_at: string | null;
                 })[];
@@ -40749,6 +41872,55 @@ export interface AgentFeedsCardsAnswerResponse {
                     enough: boolean;
                 };
                 work: {
+                    bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    others: ({
+                        bot: string;
+                        state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                        sends_at: string | null;
+                        trouble: string;
+                        waiting: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        sent: ({
+                            id: string;
+                            message: string;
+                            at: string;
+                            items: ({
+                                point: number;
+                                state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                                card: string;
+                                note: string;
+                                id: string;
+                                what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                                question: string;
+                                value: string;
+                                before: string;
+                                file_ids: string;
+                                asked_again: string;
+                            })[];
+                            state: "sent" | "working" | "answered" | "over";
+                            turn: string;
+                            reply: number;
+                            text: string;
+                            text_cut: boolean;
+                            helps: boolean;
+                            why: "" | "signed_out" | "limit" | "failed";
+                            mended: boolean;
+                            can: "again"[];
+                            began_at: string | null;
+                            ended_at: string | null;
+                        })[];
+                    })[];
                     state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                     bot: string;
                     sends_at: string | null;
@@ -40790,6 +41962,8 @@ export interface AgentFeedsCardsAnswerResponse {
                         text_cut: boolean;
                         helps: boolean;
                         why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
                         began_at: string | null;
                         ended_at: string | null;
                     })[];
@@ -41155,6 +42329,55 @@ export interface AgentFeedsCardsReportMeasurementResponse {
                 enough: boolean;
             };
             work: {
+                bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                others: ({
+                    bot: string;
+                    state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                })[];
                 state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                 bot: string;
                 sends_at: string | null;
@@ -41196,6 +42419,8 @@ export interface AgentFeedsCardsReportMeasurementResponse {
                     text_cut: boolean;
                     helps: boolean;
                     why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
                     began_at: string | null;
                     ended_at: string | null;
                 })[];
@@ -41574,6 +42799,55 @@ export interface AgentFeedsDirectionSetResponse {
                 enough: boolean;
             };
             work: {
+                bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                others: ({
+                    bot: string;
+                    state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                })[];
                 state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                 bot: string;
                 sends_at: string | null;
@@ -41615,6 +42889,8 @@ export interface AgentFeedsDirectionSetResponse {
                     text_cut: boolean;
                     helps: boolean;
                     why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
                     began_at: string | null;
                     ended_at: string | null;
                 })[];
@@ -41959,6 +43235,55 @@ export interface AgentFeedsDirectionTellResponse {
                 enough: boolean;
             };
             work: {
+                bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                others: ({
+                    bot: string;
+                    state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                })[];
                 state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                 bot: string;
                 sends_at: string | null;
@@ -42000,6 +43325,8 @@ export interface AgentFeedsDirectionTellResponse {
                     text_cut: boolean;
                     helps: boolean;
                     why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
                     began_at: string | null;
                     ended_at: string | null;
                 })[];
@@ -42572,6 +43899,55 @@ export interface AgentFeedsMakingTellResponse {
                 enough: boolean;
             };
             work: {
+                bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                others: ({
+                    bot: string;
+                    state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                })[];
                 state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                 bot: string;
                 sends_at: string | null;
@@ -42613,6 +43989,8 @@ export interface AgentFeedsMakingTellResponse {
                     text_cut: boolean;
                     helps: boolean;
                     why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
                     began_at: string | null;
                     ended_at: string | null;
                 })[];
@@ -43044,6 +44422,55 @@ export interface AgentFeedsMapDecideResponse {
                     enough: boolean;
                 };
                 work: {
+                    bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    others: ({
+                        bot: string;
+                        state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                        sends_at: string | null;
+                        trouble: string;
+                        waiting: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        sent: ({
+                            id: string;
+                            message: string;
+                            at: string;
+                            items: ({
+                                point: number;
+                                state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                                card: string;
+                                note: string;
+                                id: string;
+                                what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                                question: string;
+                                value: string;
+                                before: string;
+                                file_ids: string;
+                                asked_again: string;
+                            })[];
+                            state: "sent" | "working" | "answered" | "over";
+                            turn: string;
+                            reply: number;
+                            text: string;
+                            text_cut: boolean;
+                            helps: boolean;
+                            why: "" | "signed_out" | "limit" | "failed";
+                            mended: boolean;
+                            can: "again"[];
+                            began_at: string | null;
+                            ended_at: string | null;
+                        })[];
+                    })[];
                     state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                     bot: string;
                     sends_at: string | null;
@@ -43085,6 +44512,8 @@ export interface AgentFeedsMapDecideResponse {
                         text_cut: boolean;
                         helps: boolean;
                         why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
                         began_at: string | null;
                         ended_at: string | null;
                     })[];
@@ -43459,6 +44888,55 @@ export interface AgentFeedsMapReopenResponse {
                     enough: boolean;
                 };
                 work: {
+                    bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    others: ({
+                        bot: string;
+                        state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                        sends_at: string | null;
+                        trouble: string;
+                        waiting: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        sent: ({
+                            id: string;
+                            message: string;
+                            at: string;
+                            items: ({
+                                point: number;
+                                state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                                card: string;
+                                note: string;
+                                id: string;
+                                what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                                question: string;
+                                value: string;
+                                before: string;
+                                file_ids: string;
+                                asked_again: string;
+                            })[];
+                            state: "sent" | "working" | "answered" | "over";
+                            turn: string;
+                            reply: number;
+                            text: string;
+                            text_cut: boolean;
+                            helps: boolean;
+                            why: "" | "signed_out" | "limit" | "failed";
+                            mended: boolean;
+                            can: "again"[];
+                            began_at: string | null;
+                            ended_at: string | null;
+                        })[];
+                    })[];
                     state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                     bot: string;
                     sends_at: string | null;
@@ -43500,6 +44978,8 @@ export interface AgentFeedsMapReopenResponse {
                         text_cut: boolean;
                         helps: boolean;
                         why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
                         began_at: string | null;
                         ended_at: string | null;
                     })[];
@@ -43843,6 +45323,55 @@ export interface AgentFeedsPauseResponse {
             enough: boolean;
         };
         work: {
+            bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+            others: ({
+                bot: string;
+                state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+            })[];
             state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
             bot: string;
             sends_at: string | null;
@@ -43884,6 +45413,8 @@ export interface AgentFeedsPauseResponse {
                 text_cut: boolean;
                 helps: boolean;
                 why: "" | "signed_out" | "limit" | "failed";
+                mended: boolean;
+                can: "again"[];
                 began_at: string | null;
                 ended_at: string | null;
             })[];
@@ -44071,6 +45602,55 @@ export interface AgentFeedsSendDecisionsResponse {
                 enough: boolean;
             };
             work: {
+                bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                others: ({
+                    bot: string;
+                    state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                })[];
                 state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                 bot: string;
                 sends_at: string | null;
@@ -44112,6 +45692,8 @@ export interface AgentFeedsSendDecisionsResponse {
                     text_cut: boolean;
                     helps: boolean;
                     why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
                     began_at: string | null;
                     ended_at: string | null;
                 })[];
@@ -44454,6 +46036,55 @@ export interface AgentFeedsStartResponse {
             enough: boolean;
         };
         work: {
+            bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+            others: ({
+                bot: string;
+                state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                sends_at: string | null;
+                trouble: string;
+                waiting: ({
+                    point: number;
+                    state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                    card: string;
+                    note: string;
+                    id: string;
+                    what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                    question: string;
+                    value: string;
+                    before: string;
+                    file_ids: string;
+                    asked_again: string;
+                })[];
+                sent: ({
+                    id: string;
+                    message: string;
+                    at: string;
+                    items: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    state: "sent" | "working" | "answered" | "over";
+                    turn: string;
+                    reply: number;
+                    text: string;
+                    text_cut: boolean;
+                    helps: boolean;
+                    why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
+                    began_at: string | null;
+                    ended_at: string | null;
+                })[];
+            })[];
             state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
             bot: string;
             sends_at: string | null;
@@ -44495,6 +46126,8 @@ export interface AgentFeedsStartResponse {
                 text_cut: boolean;
                 helps: boolean;
                 why: "" | "signed_out" | "limit" | "failed";
+                mended: boolean;
+                can: "again"[];
                 began_at: string | null;
                 ended_at: string | null;
             })[];
@@ -44686,6 +46319,55 @@ export interface AgentFeedsCardsUndoResponse {
                 enough: boolean;
             };
             work: {
+                bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                others: ({
+                    bot: string;
+                    state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                })[];
                 state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                 bot: string;
                 sends_at: string | null;
@@ -44727,6 +46409,8 @@ export interface AgentFeedsCardsUndoResponse {
                     text_cut: boolean;
                     helps: boolean;
                     why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
                     began_at: string | null;
                     ended_at: string | null;
                 })[];
@@ -45078,6 +46762,55 @@ export interface AgentFeedsWishesAddResponse {
                 enough: boolean;
             };
             work: {
+                bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                others: ({
+                    bot: string;
+                    state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                })[];
                 state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                 bot: string;
                 sends_at: string | null;
@@ -45119,6 +46852,8 @@ export interface AgentFeedsWishesAddResponse {
                     text_cut: boolean;
                     helps: boolean;
                     why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
                     began_at: string | null;
                     ended_at: string | null;
                 })[];
@@ -45463,6 +47198,55 @@ export interface AgentFeedsWishesRemoveResponse {
                 enough: boolean;
             };
             work: {
+                bot_state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                others: ({
+                    bot: string;
+                    state: "off" | "paused" | "idle" | "waits" | "sending" | "trouble";
+                    sends_at: string | null;
+                    trouble: string;
+                    waiting: ({
+                        point: number;
+                        state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                        card: string;
+                        note: string;
+                        id: string;
+                        what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                        question: string;
+                        value: string;
+                        before: string;
+                        file_ids: string;
+                        asked_again: string;
+                    })[];
+                    sent: ({
+                        id: string;
+                        message: string;
+                        at: string;
+                        items: ({
+                            point: number;
+                            state: "waits" | "sent" | "working" | "done" | "noted" | "later" | "not_done" | "question" | "ignored" | "said" | "over";
+                            card: string;
+                            note: string;
+                            id: string;
+                            what: "decided" | "for_you" | "not_sure" | "wanted" | "again" | "words" | "measured" | "open" | "goal" | "folder" | "wish";
+                            question: string;
+                            value: string;
+                            before: string;
+                            file_ids: string;
+                            asked_again: string;
+                        })[];
+                        state: "sent" | "working" | "answered" | "over";
+                        turn: string;
+                        reply: number;
+                        text: string;
+                        text_cut: boolean;
+                        helps: boolean;
+                        why: "" | "signed_out" | "limit" | "failed";
+                        mended: boolean;
+                        can: "again"[];
+                        began_at: string | null;
+                        ended_at: string | null;
+                    })[];
+                })[];
                 state: "off" | "no_bot" | "paused" | "idle" | "waits" | "sending" | "trouble";
                 bot: string;
                 sends_at: string | null;
@@ -45504,6 +47288,8 @@ export interface AgentFeedsWishesRemoveResponse {
                     text_cut: boolean;
                     helps: boolean;
                     why: "" | "signed_out" | "limit" | "failed";
+                    mended: boolean;
+                    can: "again"[];
                     began_at: string | null;
                     ended_at: string | null;
                 })[];
@@ -47080,12 +48866,33 @@ export interface AgentMemoryConsolidateResponse {
     };
 }
 /**
- * The reply {status, datahost:{realm, state, host, server_node, reason, self_id, can_use_self, hosts, only_copy, sync_problem?, went_back?, moved?}}. `datahost.realm` is the id of the realm this classification is about, reported in the same vocabulary PUT /api/v1/agent/memory/datahost accepts: "global" for the global partition, otherwise a 24-hex realm id, so it can be fed straight back as that call's `expect_realm`. In the two states classified BEFORE a realm is selected (fleet_disabled and realm_blocked), no realm was determined and `realm` is empty; it is not reported as "global", because "unclassified" is not a realm claim. Every other field is the daemon's reply verbatim. A leader reports can_use_self false: it already serves the realm.
+ * The reply {status, datahost:{realm, state, host, server_node, reason, reason_code?, self_id, can_use_self, hosts, only_copy, sync_problem?, went_back?, moved?}}. `datahost.realm` is the id of the realm this classification is about, reported in the same vocabulary PUT /api/v1/agent/memory/datahost accepts: "global" for the global partition, otherwise a 24-hex realm id, so it can be fed straight back as that call's `expect_realm`. In the two states classified BEFORE a realm is selected (fleet_disabled and realm_blocked), no realm was determined and `realm` is empty; it is not reported as "global", because "unclassified" is not a realm claim. Every other field is the daemon's reply verbatim. A leader reports can_use_self false: it already serves the realm.
  */
 export interface AgentMemoryGetDataHostResponse {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        datahost?: {
+            realm: string;
+            state: string;
+            host: string;
+            server_node: string;
+            reason: string;
+            reason_code?: "computer_off" | "computer_gone" | "computer_not_open" | "memory_no_answer" | "agent_signed_out";
+            self_id: string;
+            can_use_self: boolean;
+            hosts: {
+                id: string;
+                name?: string;
+                is_current: boolean;
+                is_self: boolean;
+            }[] | null;
+            only_copy: boolean | null;
+            sync_problem?: Record<string, unknown>;
+            went_back?: Record<string, unknown>;
+            moved?: Record<string, unknown>;
+        };
+    };
 }
 export interface AgentMemoryClaimDataHostRequest {
     /** Assign THIS computer. Only true is implemented; false is refused 400 unsupported. */
@@ -47405,6 +49212,11 @@ export interface AgentMemoryGetStatusResponse {
             last_result?: "ok" | "failed" | "unknown";
             rerun_needed?: boolean;
         };
+        available?: boolean;
+        degraded?: boolean;
+        degraded_reads?: string[];
+        reason?: string;
+        remedy?: string;
         totals?: {
             projects?: number;
             sessions?: number;
@@ -48161,6 +49973,7 @@ export interface AgentSessionsListResponse {
                 };
             };
             state?: "idle" | "running" | "parked" | "closed";
+            card_status?: "waiting" | "not_decided";
             pending_gate?: boolean;
             origin?: {
                 kind: "bot";
@@ -48189,7 +50002,7 @@ export interface AgentSessionsCreateRequest {
     config_dir?: string;
     /** Model for this session. On a fresh create/fork it OVERRIDES the chat agent's pinned model for this session only (it is NOT written to the agent; use PATCH /api/v1/agent/sessions/{id}/model to change it and rewrite the model line of the agent file that sources it, which then applies to later sessions that use that file). Omit it to use the agent's pinned model (or your default); a fork that omits it goes on with the model its parent runs on, and is refused with the reason, with no session created, when that model cannot be used any more; a keyed fork must then retry with a model named and a new Idempotency-Key. A model with no known provider prefix, or a fusion composite that does not exist, is refused 422 unknown_model and no session is created (GET /api/v1/agent/models lists the choices); a speech model is refused 422 model_unavailable with details.reason speech_model. Rejected (400) together with attach (a resumed session keeps its model). On a fork with backend:"llm" it is a Hoody model, whatever the parent runs on; omitted, a fork of a Claude Code or Antigravity session uses its agent's pinned model (or your default). With backend:"acp", and on a fork of a Claude Code session that omits backend (such a fork keeps Claude Code), it is the Claude Code model, as PATCH /api/v1/agent/sessions/{id}/model takes it (a Claude alias such as opus, sonnet or haiku, or a Claude model id, with or without the anthropic/ prefix), and needs no provider credential; on such a fork it replaces the model the fork would inherit, and omitting it keeps the parent's. Another model is refused 422 model_unavailable with details.reason not_claude on a create, and 422 unknown_model on such a fork. With delegated_agent antigravity it is an Antigravity model id (with or without the antigravity/ prefix; antigravity.models of GET /api/v1/agent/acp/agents lists them); another value, a Claude Code alias such as sonnet included, is refused 422 model_unavailable with details.reason not_antigravity, and an id Antigravity does not offer on the session's computer fails its first turn with model_unavailable. */
     model?: string;
-    /** Initial chat-agent name. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent and no session is created; a keyed create must then retry with a new Idempotency-Key. Rejected (400) together with fork (a fork inherits its parent's chat agent) or attach (a resumed session keeps its agent). The bot agent is refused 400 bad_request: it runs only inside a Bot (POST /api/v1/agent/bots). A fork of a Bot's session continues on the default chat agent. The script-writer agent freezes the script-writer tool ceiling on the session (started.tool_ceiling): it can run only hoody_exec_validate, hoody_exec_routes and hoody_exec_monitor, and its agent cannot be changed later; it is refused 400 bad_request together with backend acp, frame_tools or outcome_claims. A fork of a script-writer session keeps the agent and the ceiling. The github-installer agent (capability github_installer) works the same way with its own ceiling (started.tool_ceiling "github-installer"): it can run only bash, bash_job_wait, read_file, glob_files, grep, write_file, edit_file, ask_question_to_user, hoody_daemon_programs and hoody_daemon_control; it is refused 400 bad_request on the same options; and a Bot cannot dispatch a delegate onto it. The hub-designer agent (capability hub_designer) works the same way (started.tool_ceiling "hub-designer"): it can run only hoody_hub_theme, hoody_exec_scripts, hoody_exec_validate, hoody_exec_routes, hoody_exec_run, hoody_list_computers and ask_question_to_user. It also runs on Claude Code (backend acp with delegated_agent claude), with the same tools; it is refused 400 bad_request with delegated_agent antigravity, frame_tools or outcome_claims, and a Bot cannot dispatch a delegate onto it. */
+    /** Initial chat-agent name. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent and no session is created; a keyed create must then retry with a new Idempotency-Key. Rejected (400) together with fork (a fork inherits its parent's chat agent) or attach (a resumed session keeps its agent). The bot agent is refused 400 bad_request: it runs only inside a Bot (POST /api/v1/agent/bots). A fork of a Bot's session continues on the default chat agent. The script-writer agent freezes the script-writer tool ceiling on the session (started.tool_ceiling): it can run only hoody_exec_validate, hoody_exec_routes and hoody_exec_monitor, and its agent cannot be changed later. It runs natively or on Claude Code (capability script_writer_claude, backend acp with delegated_agent claude) with the same fixed tools. It is refused 400 bad_request with delegated_agent antigravity, frame_tools or outcome_claims. A fork of a script-writer session keeps the agent and the ceiling. The github-installer agent (capability github_installer) works the same way with its own ceiling (started.tool_ceiling "github-installer"): it can run only bash, bash_job_wait, read_file, glob_files, grep, write_file, edit_file, ask_question_to_user, hoody_daemon_programs and hoody_daemon_control; it is refused 400 bad_request with backend acp, frame_tools or outcome_claims; and a Bot cannot dispatch a delegate onto it. The hub-designer agent (capability hub_designer) works the same way (started.tool_ceiling "hub-designer"): it can run only hoody_hub_theme, hoody_exec_scripts, hoody_exec_validate, hoody_exec_routes, hoody_exec_run, hoody_list_computers and ask_question_to_user. It also runs on Claude Code (backend acp with delegated_agent claude), with the same tools; it is refused 400 bad_request with delegated_agent antigravity, frame_tools or outcome_claims, and a Bot cannot dispatch a delegate onto it. */
     agent?: string;
     /** Initial tool mode for a new session: standard (the default) or orchestrator. A tool_mode its first turn carries replaces it; that first turn then fixes the mode for the session's lifetime (tool_mode_locked). A fork takes its parent's mode instead, and an attach keeps the session's own (see the operation description). Any other value is refused 400 invalid_tool_mode. */
     tool_mode?: "standard" | "orchestrator";
@@ -48364,6 +50177,7 @@ export interface AgentSessionsGetResponse {
                 };
             };
             state?: "idle" | "running" | "parked" | "closed";
+            card_status?: "waiting" | "not_decided";
             pending_gate?: boolean;
             origin?: {
                 kind: "bot";
@@ -48567,6 +50381,7 @@ export interface AgentSessionsApprovalGetResponse {
         auto_write?: boolean;
         auto_dir_access?: boolean;
         backend_auto_approving?: boolean;
+        asks_every_change?: "no" | "chosen" | "opened_by_chat";
         rules?: ({
             tool: string;
             decision: "allow" | "deny";
@@ -48597,6 +50412,7 @@ export interface AgentSessionsApprovalUpdateResponse {
         auto_write?: boolean;
         auto_dir_access?: boolean;
         backend_auto_approving?: boolean;
+        asks_every_change?: "no" | "chosen" | "opened_by_chat";
         rules?: ({
             tool: string;
             decision: "allow" | "deny";
@@ -48803,6 +50619,8 @@ export interface AgentSessionsAutoReviewListReportsResponse {
             answer_revised?: boolean;
             status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused";
             reason?: string;
+            cause?: string;
+            retry_at?: string;
             message?: string;
             headline?: string;
             trigger?: string;
@@ -49531,6 +51349,23 @@ export interface AgentSessionsGetSnapshotResponse {
             status?: string;
             params?: Record<string, unknown> | null;
             detail?: string;
+            plain?: {
+                text?: string;
+                content?: boolean;
+                head?: string;
+                task?: boolean;
+                unknown_tool?: string;
+                show?: string;
+                args?: {
+                    name: string;
+                    value: string;
+                }[];
+                more?: boolean;
+                fields?: {
+                    name: string;
+                    value: string;
+                }[];
+            };
             offer_session_allow?: boolean;
             exec_trust?: {
                 computer_id: string;
@@ -49553,7 +51388,7 @@ export interface AgentSessionsGetSnapshotResponse {
             placeholder?: string;
             category?: string;
             frame_request?: {
-                kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look";
+                kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look" | "bot.link_note" | "bot.link_end";
                 request: string;
                 id: string;
                 tool_use_id?: string;
@@ -49814,6 +51649,13 @@ export interface AgentSessionsGetTranscriptResponse {
                 kind: "text" | "thinking" | "tool_use" | "tool_result" | "outcome_claims" | "image";
                 text?: string;
                 rules_len?: number;
+                from?: "user" | "user_via_bot" | "bot" | "session" | "system" | "several";
+                sent_at?: string;
+                parts?: ({
+                    from: "user" | "user_via_bot" | "bot" | "session" | "system";
+                    sent_at: string;
+                    text: string;
+                })[];
                 tool_id?: string;
                 tool_name?: string;
                 input?: Record<string, unknown>;
@@ -51239,6 +53081,13 @@ export interface AgentTimersGetResponse {
         kind: "watch" | "job" | "reminder";
         rings: boolean;
         when: string;
+        over: boolean;
+        paused: boolean;
+        next_run?: string;
+        zone?: string;
+        at?: string;
+        days?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+        every_seconds?: number;
         session_id: string;
         bot_id?: string;
         last_run?: {
@@ -51250,6 +53099,57 @@ export interface AgentTimersGetResponse {
             say?: string;
         };
         sign_in?: string;
+    };
+}
+export interface AgentTimersUpdateRequest {
+    /** With at and zone: the days it rings. */
+    days?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+    /** With days and zone: the time of day there, for example 08:00. */
+    at?: string;
+    /** With days and at: the time zone, for example Europe/Berlin. */
+    zone?: string;
+    /** Alone: ring every so many seconds, the first time that long from now. From 60 to 604800; minutes must divide the hour and hours the day. */
+    every_seconds?: number;
+    /** The id of the timer's cron entry. Needed only when the timer has not noted it; another one than the noted is 409 timer_other_entry. */
+    entry_id?: string;
+}
+/**
+ * The timer's times now.
+ */
+export interface AgentTimersUpdateResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        timer_id: string;
+        when: string;
+        next_run?: string;
+        zone?: string;
+        at?: string;
+        days?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+        every_seconds?: number;
+    };
+}
+/**
+ * How it went.
+ */
+export interface AgentTimersDeleteResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        state: "ended" | "finishing" | "gone" | "other_computer";
+        label?: string;
+        computer_id?: string;
+    };
+}
+/**
+ * Where the work shows.
+ */
+export interface AgentTimersRunResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        timer_id: string;
+        session_id: string;
     };
 }
 /**
@@ -52189,6 +54089,8 @@ export interface ProxyAlias {
     index: number;
     /** Landing path served when the alias is opened with no path (a root request), e.g. "/api/v1"; a query written in it is sent too. With allow_path_override true, requests that carry their own path are forwarded as-sent, resolved from the computer root, and target_path is never used as a path prefix. With allow_path_override false, it is the only path the alias serves. */
     target_path?: string | null;
+    /** The one file this address shows, when program is "file-link"; null for every other alias. */
+    file_path?: string | null;
     /** When false, the alias serves only the root, or target_path itself: once the proxy permissions allow the request, a request to either lands on target_path and any other path is refused (404). A parameter written in target_path always keeps its value, the visitor's other parameters are passed on, and the method, request body and WebSocket upgrade are forwarded as sent. When true, a root request lands on target_path with its query plus the visitor's parameters, and a request that carries its own path is forwarded as sent, except the paths the proxy refuses for the program (for exec, its management API under /api/v1/exec/). A create that leaves it out stores false for the "exec" and "curl" programs and true for every other program and protocol. Either way anyone who has the link can open the alias: use proxy permissions to restrict who may. */
     allow_path_override: boolean;
     /** ISO 8601 expiration date, or null if it never expires */
@@ -52249,6 +54151,8 @@ export interface ProxyAliasWithServer {
     index: number;
     /** Landing path served when the alias is opened with no path (a root request), e.g. "/api/v1"; a query written in it is sent too. With allow_path_override true, requests that carry their own path are forwarded as-sent, resolved from the computer root, and target_path is never used as a path prefix. With allow_path_override false, it is the only path the alias serves. */
     target_path?: string | null;
+    /** The one file this address shows, when program is "file-link"; null for every other alias. */
+    file_path?: string | null;
     /** When false, the alias serves only the root, or target_path itself: once the proxy permissions allow the request, a request to either lands on target_path and any other path is refused (404). A parameter written in target_path always keeps its value, the visitor's other parameters are passed on, and the method, request body and WebSocket upgrade are forwarded as sent. When true, a root request lands on target_path with its query plus the visitor's parameters, and a request that carries its own path is forwarded as sent, except the paths the proxy refuses for the program (for exec, its management API under /api/v1/exec/). A create that leaves it out stores false for the "exec" and "curl" programs and true for every other program and protocol. Either way anyone who has the link can open the alias: use proxy permissions to restrict who may. */
     allow_path_override: boolean;
     /** ISO 8601 expiration date, or null if it never expires */
@@ -52309,6 +54213,8 @@ export interface ProxyAliasWithRelations {
     index?: number;
     /** Landing path served when the alias is opened with no path (a root request), e.g. "/api/v1"; a query written in it is sent too. With allow_path_override true, requests that carry their own path are forwarded as-sent, resolved from the computer root, and target_path is never used as a path prefix. With allow_path_override false, it is the only path the alias serves. */
     target_path?: string | null;
+    /** The one file this address shows, when program is "file-link"; null for every other alias. */
+    file_path?: string | null;
     /** When false, the alias serves only the root, or target_path itself: once the proxy permissions allow the request, a request to either lands on target_path and any other path is refused (404). A parameter written in target_path always keeps its value, the visitor's other parameters are passed on, and the method, request body and WebSocket upgrade are forwarded as sent. When true, a root request lands on target_path with its query plus the visitor's parameters, and a request that carries its own path is forwarded as sent, except the paths the proxy refuses for the program (for exec, its management API under /api/v1/exec/). A create that leaves it out stores false for the "exec" and "curl" programs and true for every other program and protocol. Either way anyone who has the link can open the alias: use proxy permissions to restrict who may. */
     allow_path_override?: boolean;
     /** ISO 8601 expiration date, or null if it never expires */
@@ -53120,7 +55026,7 @@ export interface LaunchPreview {
     /** The fingerprint profile keys the launch would take. */
     profileKeys?: string[];
     warnings?: ({
-        code?: "FINGERPRINT_NOT_FOUND" | "FINGERPRINT_INVALID" | "INSTANCE_RUNNING" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "REQUIRES_RESTART" | "WEBRTC_NOT_PROXIED" | "STEALTH_IGNORED" | "IGNORED_WITHOUT_VIEWPORT" | "IGNORED_OPTION" | "REQUIRES_RESTART" | "INSTANCE_CHANGED";
+        code?: "FINGERPRINT_NOT_FOUND" | "FINGERPRINT_INVALID" | "INSTANCE_RUNNING" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "INSTANCE_EXISTS" | "REQUIRES_RESTART" | "WEBRTC_NOT_PROXIED" | "STEALTH_IGNORED" | "IGNORED_WITHOUT_VIEWPORT" | "IGNORED_OPTION" | "REQUIRES_RESTART" | "INSTANCE_CHANGED";
         message?: string;
         field?: string | null;
     })[];
@@ -54568,6 +56474,10 @@ export interface CurlHealthResponse {
 export interface PaginatedJobSummaries {
     items: JobSummary[];
     meta: PaginationMeta;
+    /** The `schedule_id` the list was filtered by; left out without that
+  filter. A service that does not know the filter ignores it and answers
+  with every job, so a caller tells the two apart by this field. */
+    schedule_id?: string;
 }
 /**
  * Job record
@@ -54600,6 +56510,9 @@ export interface Job {
      * @minimum 0
      */
     retry_count: number;
+    /** The schedule that made this job. Left out for a job of a request sent
+  with `mode=async`, and for one stored before jobs named their schedule. */
+    schedule_id?: string;
     session_id?: string | null;
     started_at?: string | null;
     status: JobStatus;
@@ -57793,7 +59706,7 @@ export interface CreateVmRequest {
      * @maxItems 128
      */
     ports?: PortForward[];
-    /** Start this VM automatically when hoody-vm starts. Off by default. This is the only thing that brings a VM back after the computer restarts; VMs that survive a restart of the service alone are reconnected regardless. A VM with `autostart` set comes back at the next computer start even if it was stopped on purpose. A VM refused at startup (typically for lack of capacity) is reported, and the service and other VMs are unaffected. */
+    /** Start this VM automatically when hoody-vm starts. Off by default. This is the only thing that brings a VM back after the computer restarts; VMs that survive a restart of the service alone are reconnected regardless. A VM with `autostart` set comes back at the next computer start even if it was stopped on purpose. While a VM has it set, hoody-vm starts together with the computer; on a computer whose program settings are older than this, hoody-vm and the VM start at the first request to hoody-vm. A VM refused at startup (typically for lack of capacity) is reported, and the service and other VMs are unaffected. */
     autostart?: boolean;
     /** Give the guest a TPM 2.0 (backed by swtpm). Omitted means yes if the host supports it (`capabilities.provisioning.tpm`). Windows 11 setup stops before disk selection without a TPM. Asking for `true` on a host without TPM support is refused; omitting it there is not. Separate from `secure_boot`, which Windows 11 also needs. Fixed at create. The TPM is created once, at create: if its state later goes missing, the VM refuses to start rather than presenting the guest a different TPM. */
     tpm?: boolean;
@@ -58884,6 +60797,9 @@ export interface JobSummary {
     id: string;
     method?: string | null;
     name?: string | null;
+    /** The schedule that made this job. Left out for a job of a request sent
+  with `mode=async`, and for one stored before jobs named their schedule. */
+    schedule_id?: string;
     status: JobStatus;
     url: string;
 }
@@ -62976,13 +64892,15 @@ export interface AgentBotsStreamLogsEvents {
         instructions?: string;
         files?: {
             accept_owner: boolean;
-            allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[];
+            allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office")[];
             any_type_owner: boolean;
             max_file_bytes: number;
             max_files_per_message: number;
             retention_days: number;
             max_disk_bytes: number;
             vision_fallback: "agent" | "say";
+            supported_kinds: string[];
+            image_types: string[];
         };
         file_usage?: {
             day: string;
@@ -63005,6 +64923,7 @@ export interface AgentBotsStreamLogsEvents {
         allowed_computers?: string[];
         allowed_agents?: string[];
         yolo?: boolean;
+        yolo_unasked?: boolean;
         guardrail_check?: "strict" | "lenient" | "off";
         guardrail_claude?: {
             checks: number;
@@ -63076,6 +64995,13 @@ export interface AgentBotsStreamLogsEvents {
         working_delegates?: number;
         waiting_delegates?: number;
         last_activity?: string | null;
+        unseen_report?: {
+            seq: number;
+            at: string;
+            title: string;
+            first_line: string;
+            failed: boolean;
+        };
         queued?: number;
         turn_running?: boolean;
         turn_id?: string;
@@ -63090,6 +65016,23 @@ export interface AgentBotsStreamLogsEvents {
             cut?: boolean;
             text?: string;
             text_cut?: boolean;
+            plain?: {
+                text?: string;
+                content?: boolean;
+                head?: string;
+                task?: boolean;
+                unknown_tool?: string;
+                show?: string;
+                args?: {
+                    name: string;
+                    value: string;
+                }[];
+                more?: boolean;
+                fields?: {
+                    name: string;
+                    value: string;
+                }[];
+            };
         } | null;
         channels?: ({
             id: string;
@@ -63125,7 +65068,7 @@ export interface AgentBotsStreamLogsEvents {
             ref: string;
             name: string;
             media_type: string;
-            kind: "image" | "text" | "markdown" | "csv" | "json" | "other";
+            kind: "image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office" | "other";
             size: number;
             width?: number;
             height?: number;
@@ -63155,6 +65098,7 @@ export interface AgentBotsStreamLogsEvents {
             type: "confirm" | "question";
             tool?: string;
             summary?: string;
+            plain_text?: string;
             question?: string;
             choices?: string[];
             more_questions?: number;
@@ -63164,7 +65108,9 @@ export interface AgentBotsStreamLogsEvents {
         report?: {
             outcome: "completed" | "failed" | "stopped_by_user" | "stopped_by_bot" | "cancelled" | "interrupted" | "incomplete_input" | "unknown";
             head_len: number;
+            error_code?: string;
         };
+        plain_text?: string;
         voice?: {
             origin: "rest" | "mcp" | "ws" | "realtime" | "twilio";
             duration_ms: number;
@@ -63451,6 +65397,7 @@ export interface AgentSessionsConnectEvents {
             note: string;
             ack: string;
         };
+        woken_by_timer?: boolean;
     };
     /** Where the automatic review of a turn's work stands. state reviewing: a round is running and the agent's answer so far is provisional. state correcting: findings went to the agent, which is working on them. state done: the review is over and the event is its report (status, reason, counts, findings, models, spend), the same object the session keeps for its reports read. A review a person asked for sends the same events with requested true. Sent before event.agent_done of the reviewed turn. */
     "event.auto_review": {
@@ -63463,6 +65410,8 @@ export interface AgentSessionsConnectEvents {
         answer_revised?: boolean;
         status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused";
         reason?: string;
+        cause?: string;
+        retry_at?: string;
         message?: string;
         headline?: string;
         trigger?: string;
@@ -63623,6 +65572,23 @@ export interface AgentSessionsConnectEvents {
         gate_cause?: string;
         limit?: string;
         limit_model?: string;
+        plain?: {
+            text?: string;
+            content?: boolean;
+            head?: string;
+            task?: boolean;
+            unknown_tool?: string;
+            show?: string;
+            args?: {
+                name: string;
+                value: string;
+            }[];
+            more?: boolean;
+            fields?: {
+                name: string;
+                value: string;
+            }[];
+        };
         risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
         human_only: boolean;
         generation?: number;
@@ -63978,6 +65944,13 @@ export interface AgentSessionsConnectEvents {
     "event.user_echo": {
         text?: string;
         rules_len?: number;
+        from?: "user" | "user_via_bot" | "bot" | "session" | "system" | "several";
+        sent_at?: string;
+        parts?: ({
+            from: "user" | "user_via_bot" | "bot" | "session" | "system";
+            sent_at: string;
+            text: string;
+        })[];
         echo_tag?: string;
         loop_id?: string;
         run?: number;
@@ -64005,7 +65978,7 @@ export interface AgentSessionsConnectEvents {
         placeholder?: string;
         category?: string;
         frame_request?: {
-            kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look";
+            kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look" | "bot.link_note" | "bot.link_end";
             request: string;
             id: string;
             tool_use_id?: string;
@@ -64132,6 +66105,7 @@ export interface AgentSessionsStreamManyEvents {
                     note: string;
                     ack: string;
                 };
+                woken_by_timer?: boolean;
             };
         };
     };
@@ -64154,6 +66128,8 @@ export interface AgentSessionsStreamManyEvents {
                 answer_revised?: boolean;
                 status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused";
                 reason?: string;
+                cause?: string;
+                retry_at?: string;
                 message?: string;
                 headline?: string;
                 trigger?: string;
@@ -64454,6 +66430,23 @@ export interface AgentSessionsStreamManyEvents {
                 gate_cause?: string;
                 limit?: string;
                 limit_model?: string;
+                plain?: {
+                    text?: string;
+                    content?: boolean;
+                    head?: string;
+                    task?: boolean;
+                    unknown_tool?: string;
+                    show?: string;
+                    args?: {
+                        name: string;
+                        value: string;
+                    }[];
+                    more?: boolean;
+                    fields?: {
+                        name: string;
+                        value: string;
+                    }[];
+                };
                 risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
                 human_only: boolean;
                 generation?: number;
@@ -65409,6 +67402,13 @@ export interface AgentSessionsStreamManyEvents {
             data: {
                 text?: string;
                 rules_len?: number;
+                from?: "user" | "user_via_bot" | "bot" | "session" | "system" | "several";
+                sent_at?: string;
+                parts?: ({
+                    from: "user" | "user_via_bot" | "bot" | "session" | "system";
+                    sent_at: string;
+                    text: string;
+                })[];
                 echo_tag?: string;
                 loop_id?: string;
                 run?: number;
@@ -65446,7 +67446,7 @@ export interface AgentSessionsStreamManyEvents {
                 placeholder?: string;
                 category?: string;
                 frame_request?: {
-                    kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look";
+                    kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look" | "bot.link_note" | "bot.link_end";
                     request: string;
                     id: string;
                     tool_use_id?: string;
@@ -66061,13 +68061,15 @@ export interface AgentBotsStreamLogsFrames {
         instructions?: string;
         files?: {
             accept_owner: boolean;
-            allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json")[];
+            allowed_kinds: ("image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office")[];
             any_type_owner: boolean;
             max_file_bytes: number;
             max_files_per_message: number;
             retention_days: number;
             max_disk_bytes: number;
             vision_fallback: "agent" | "say";
+            supported_kinds: string[];
+            image_types: string[];
         };
         file_usage?: {
             day: string;
@@ -66090,6 +68092,7 @@ export interface AgentBotsStreamLogsFrames {
         allowed_computers?: string[];
         allowed_agents?: string[];
         yolo?: boolean;
+        yolo_unasked?: boolean;
         guardrail_check?: "strict" | "lenient" | "off";
         guardrail_claude?: {
             checks: number;
@@ -66161,6 +68164,13 @@ export interface AgentBotsStreamLogsFrames {
         working_delegates?: number;
         waiting_delegates?: number;
         last_activity?: string | null;
+        unseen_report?: {
+            seq: number;
+            at: string;
+            title: string;
+            first_line: string;
+            failed: boolean;
+        };
         queued?: number;
         turn_running?: boolean;
         turn_id?: string;
@@ -66175,6 +68185,23 @@ export interface AgentBotsStreamLogsFrames {
             cut?: boolean;
             text?: string;
             text_cut?: boolean;
+            plain?: {
+                text?: string;
+                content?: boolean;
+                head?: string;
+                task?: boolean;
+                unknown_tool?: string;
+                show?: string;
+                args?: {
+                    name: string;
+                    value: string;
+                }[];
+                more?: boolean;
+                fields?: {
+                    name: string;
+                    value: string;
+                }[];
+            };
         } | null;
         channels?: ({
             id: string;
@@ -66210,7 +68237,7 @@ export interface AgentBotsStreamLogsFrames {
             ref: string;
             name: string;
             media_type: string;
-            kind: "image" | "text" | "markdown" | "csv" | "json" | "other";
+            kind: "image" | "text" | "markdown" | "csv" | "json" | "pdf" | "office" | "other";
             size: number;
             width?: number;
             height?: number;
@@ -66240,6 +68267,7 @@ export interface AgentBotsStreamLogsFrames {
             type: "confirm" | "question";
             tool?: string;
             summary?: string;
+            plain_text?: string;
             question?: string;
             choices?: string[];
             more_questions?: number;
@@ -66249,7 +68277,9 @@ export interface AgentBotsStreamLogsFrames {
         report?: {
             outcome: "completed" | "failed" | "stopped_by_user" | "stopped_by_bot" | "cancelled" | "interrupted" | "incomplete_input" | "unknown";
             head_len: number;
+            error_code?: string;
         };
+        plain_text?: string;
         voice?: {
             origin: "rest" | "mcp" | "ws" | "realtime" | "twilio";
             duration_ms: number;
@@ -66347,6 +68377,7 @@ export interface AgentSessionsStreamFrames {
                     note: string;
                     ack: string;
                 };
+                woken_by_timer?: boolean;
             };
         };
     };
@@ -66373,6 +68404,8 @@ export interface AgentSessionsStreamFrames {
                 answer_revised?: boolean;
                 status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused";
                 reason?: string;
+                cause?: string;
+                retry_at?: string;
                 message?: string;
                 headline?: string;
                 trigger?: string;
@@ -66729,6 +68762,23 @@ export interface AgentSessionsStreamFrames {
                 gate_cause?: string;
                 limit?: string;
                 limit_model?: string;
+                plain?: {
+                    text?: string;
+                    content?: boolean;
+                    head?: string;
+                    task?: boolean;
+                    unknown_tool?: string;
+                    show?: string;
+                    args?: {
+                        name: string;
+                        value: string;
+                    }[];
+                    more?: boolean;
+                    fields?: {
+                        name: string;
+                        value: string;
+                    }[];
+                };
                 risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
                 human_only: boolean;
                 generation?: number;
@@ -67924,6 +69974,13 @@ export interface AgentSessionsStreamFrames {
             data: {
                 text?: string;
                 rules_len?: number;
+                from?: "user" | "user_via_bot" | "bot" | "session" | "system" | "several";
+                sent_at?: string;
+                parts?: ({
+                    from: "user" | "user_via_bot" | "bot" | "session" | "system";
+                    sent_at: string;
+                    text: string;
+                })[];
                 echo_tag?: string;
                 loop_id?: string;
                 run?: number;
@@ -67965,7 +70022,7 @@ export interface AgentSessionsStreamFrames {
                 placeholder?: string;
                 category?: string;
                 frame_request?: {
-                    kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look";
+                    kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look" | "bot.link_note" | "bot.link_end";
                     request: string;
                     id: string;
                     tool_use_id?: string;
@@ -68217,6 +70274,7 @@ export interface AgentSessionsStreamManyFrames {
                     note: string;
                     ack: string;
                 };
+                woken_by_timer?: boolean;
             };
         };
     };
@@ -68239,6 +70297,8 @@ export interface AgentSessionsStreamManyFrames {
                 answer_revised?: boolean;
                 status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused";
                 reason?: string;
+                cause?: string;
+                retry_at?: string;
                 message?: string;
                 headline?: string;
                 trigger?: string;
@@ -68539,6 +70599,23 @@ export interface AgentSessionsStreamManyFrames {
                 gate_cause?: string;
                 limit?: string;
                 limit_model?: string;
+                plain?: {
+                    text?: string;
+                    content?: boolean;
+                    head?: string;
+                    task?: boolean;
+                    unknown_tool?: string;
+                    show?: string;
+                    args?: {
+                        name: string;
+                        value: string;
+                    }[];
+                    more?: boolean;
+                    fields?: {
+                        name: string;
+                        value: string;
+                    }[];
+                };
                 risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
                 human_only: boolean;
                 generation?: number;
@@ -69494,6 +71571,13 @@ export interface AgentSessionsStreamManyFrames {
             data: {
                 text?: string;
                 rules_len?: number;
+                from?: "user" | "user_via_bot" | "bot" | "session" | "system" | "several";
+                sent_at?: string;
+                parts?: ({
+                    from: "user" | "user_via_bot" | "bot" | "session" | "system";
+                    sent_at: string;
+                    text: string;
+                })[];
                 echo_tag?: string;
                 loop_id?: string;
                 run?: number;
@@ -69531,7 +71615,7 @@ export interface AgentSessionsStreamManyFrames {
                 placeholder?: string;
                 category?: string;
                 frame_request?: {
-                    kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look";
+                    kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look" | "bot.link_note" | "bot.link_end";
                     request: string;
                     id: string;
                     tool_use_id?: string;
@@ -70221,7 +72305,7 @@ export type ApiMailHooksDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "T
 /** The error codes api_rotateMailHookSecret documents (x-error-codes); see isApiErrorCode. */
 export type ApiMailHooksRotateSecretErrorCode = "IDEMPOTENCY_KEY_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "MAIL_HOOK_SECRET_ROTATING" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "MAIL_UNAVAILABLE";
 /** The error codes api_testMailHook documents (x-error-codes); see isApiErrorCode. */
-export type ApiMailHooksTestErrorCode = "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "MAIL_SEND_LIMIT_REACHED" | "MAIL_UNAVAILABLE";
+export type ApiMailHooksTestErrorCode = "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "MAIL_HOOKS_SUSPENDED" | "NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "MAIL_SEND_LIMIT_REACHED" | "MAIL_UNAVAILABLE";
 /** The error codes api_listMailHookDeliveries documents (x-error-codes); see isApiErrorCode. */
 export type ApiMailHooksListDeliveriesErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "INVALID_CURSOR" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_getMailAiFilter documents (x-error-codes); see isApiErrorCode. */
@@ -70229,7 +72313,7 @@ export type ApiMailAiFilterGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "T
 /** The error codes api_setMailAiFilter documents (x-error-codes); see isApiErrorCode. */
 export type ApiMailAiFilterSetErrorCode = "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "MAIL_FEATURE_NOT_INCLUDED" | "NOT_FOUND" | "MAIL_FEATURE_UNAVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_testMailAiFilter documents (x-error-codes); see isApiErrorCode. */
-export type ApiMailAiFilterTestErrorCode = "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "MAIL_FEATURE_NOT_INCLUDED" | "NOT_FOUND" | "MAIL_FEATURE_UNAVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "MAIL_SEND_LIMIT_REACHED" | "MAIL_SETTINGS_SYNCING" | "MAIL_UNAVAILABLE";
+export type ApiMailAiFilterTestErrorCode = "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "MAIL_FEATURE_NOT_INCLUDED" | "MAIL_HOOKS_SUSPENDED" | "NOT_FOUND" | "MAIL_FEATURE_UNAVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "MAIL_SEND_LIMIT_REACHED" | "MAIL_SETTINGS_SYNCING" | "MAIL_UNAVAILABLE";
 /** The error codes api_getMailAutoReply documents (x-error-codes); see isApiErrorCode. */
 export type ApiMailAutoReplyGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 /** The error codes api_setMailAutoReply documents (x-error-codes); see isApiErrorCode. */
@@ -70475,7 +72559,7 @@ export type ApiPoolsInvitationsRejectErrorCode = "MISSING_TOKEN" | "INVALID_TOKE
 /** The error codes api_browseRentalMarketplace documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersListMarketplaceErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_rentServer documents (x-error-codes); see isApiErrorCode. */
-export type ApiServersRentErrorCode = "INSUFFICIENT_BALANCE" | "INVALID_DURATION" | "NO_PRICING" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SERVER_UNAVAILABLE" | "SETUP_FEE_CONFIRMATION_REQUIRED" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "PRICING_INVALID";
+export type ApiServersRentErrorCode = "INSUFFICIENT_BALANCE" | "INVALID_DURATION" | "NO_PRICING" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SERVER_UNAVAILABLE" | "SETUP_FEE_CONFIRMATION_REQUIRED" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "SALE_CODE_STATE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "PRICING_INVALID";
 /** The error codes api_listUserRentals documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes api_getUserRentalById documents (x-error-codes); see isApiErrorCode. */
@@ -70551,9 +72635,9 @@ export type ApiServersListReservationsErrorCode = "MISSING_TOKEN" | "INVALID_TOK
 /** The error codes api_getMyReservation documents (x-error-codes); see isApiErrorCode. */
 export type ApiServersGetReservationErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED";
 /** The error codes browser_startInstance documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesStartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "CHECKPOINT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY" | "TIMEOUT";
+export type BrowserInstancesStartErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "INSTANCE_EXISTS" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "CHECKPOINT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "INSTANCE_QUARANTINED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY" | "TIMEOUT";
 /** The error codes browser_startInstancePost documents (x-error-codes); see isApiErrorCode. */
-export type BrowserInstancesLaunchErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TIMEOUT" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "CHECKPOINT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "INSTANCE_QUARANTINED" | "ATTACH_FAILED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY";
+export type BrowserInstancesLaunchErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "TIMEOUT" | "INSTANCE_EXISTS" | "INSTANCE_BACKEND_MISMATCH" | "INSTANCE_CHANGED" | "PORT_IN_USE" | "CHECKPOINT_IN_USE" | "REQUIRES_RESTART" | "HANDOFF_ACTIVE" | "SHARE_ENDED" | "PAYLOAD_TOO_LARGE" | "INSTANCE_START_TIMEOUT" | "BROWSER_LAUNCH_ERROR" | "CHILD_PROCESS_ERROR" | "INTERNAL_ERROR" | "NOT_SUPPORTED" | "NOT_ON_SHARED_BROWSER" | "INSTANCE_QUARANTINED" | "ATTACH_FAILED" | "INSTALL_IN_PROGRESS" | "DISPLAY_UNAVAILABLE" | "SHUTTING_DOWN" | "BROWSER_AWAY";
 /** The error codes browser_stopInstance documents (x-error-codes); see isApiErrorCode. */
 export type BrowserInstancesStopErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELECTOR_CONFLICT" | "SHARE_KEY_REQUIRED" | "NOT_FOUND" | "INSTANCE_CHANGED" | "SHARE_ENDED" | "INSTANCE_QUARANTINED" | "TIMEOUT";
 /** The error codes browser_restartInstance documents (x-error-codes); see isApiErrorCode. */
@@ -71432,6 +73516,10 @@ export type NotesDocumentSetErrorCode = "bad_request" | "validation_error" | "un
 export type NotesDocumentUpdateErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "version_conflict" | "unknown";
 /** The error codes notes_appendDocument documents (x-error-codes); see isApiErrorCode. */
 export type NotesDocumentAppendErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "version_conflict" | "unknown";
+/** The error codes notes_editDocument documents (x-error-codes); see isApiErrorCode. */
+export type NotesDocumentEditErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "block_busy" | "text_not_found" | "page_too_large" | "unknown";
+/** The error codes notes_undoDocumentEdit documents (x-error-codes); see isApiErrorCode. */
+export type NotesDocumentUndoEditErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "page_changed" | "unknown";
 /** The error codes notes_repairDocument documents (x-error-codes); see isApiErrorCode. */
 export type NotesDocumentRepairErrorCode = "bad_request" | "validation_error" | "unauthorized" | "notebook_readonly" | "forbidden" | "notebook_no_access" | "not_found" | "notebook_not_found" | "version_conflict" | "unknown";
 /** The error codes notes_listCollaborators documents (x-error-codes); see isApiErrorCode. */
@@ -71583,7 +73671,7 @@ export type VmVmsGetErrorCode = "NameInvalid" | "NotFound" | "OperationInProgres
 /** The error codes vm_updateVm documents (x-error-codes); see isApiErrorCode. */
 export type VmVmsUpdateErrorCode = "NameInvalid" | "NotFound" | "OperationInProgress" | "BadState" | "Orphaned" | "SpecInvalid" | "RequestBodyStalled" | "InsufficientSpace" | "PortForwardConflict" | "DisplayRangeExhausted" | "DisplayInUse" | "DisplayUnavailable" | "StorageFailed";
 /** The error codes vm_deleteVm documents (x-error-codes); see isApiErrorCode. */
-export type VmVmsDeleteErrorCode = "NameInvalid" | "NotFound" | "OperationInProgress" | "BadState" | "Orphaned" | "SpecInvalid" | "StorageFailed";
+export type VmVmsDeleteErrorCode = "NameInvalid" | "NotFound" | "OperationInProgress" | "BadState" | "Orphaned" | "SpecInvalid" | "InsufficientSpace" | "StorageFailed";
 /** The error codes vm_startVm documents (x-error-codes); see isApiErrorCode. */
 export type VmVmsStartErrorCode = "NameInvalid" | "NotFound" | "OperationInProgress" | "BadState" | "Orphaned" | "KvmUnavailable" | "KvmCapExceeded" | "MemoryExceedsCgroup" | "SidecarUnavailable" | "AudioBackendUnavailable" | "DisplayUnavailable" | "DisplayInUse" | "QemuExecFailed" | "QemuExitedBeforeReady" | "QmpHandshakeFailed" | "StartupIndeterminate" | "JournalFailed" | "StorageFailed" | "InsufficientSpace" | "TpmStateMissing" | "SpecInvalid";
 /** The error codes vm_stopVm documents (x-error-codes); see isApiErrorCode. */
@@ -71599,7 +73687,7 @@ export type VmVmsResetErrorCode = "NameInvalid" | "NotFound" | "OperationInProgr
 /** The error codes vm_sendVmKeys documents (x-error-codes); see isApiErrorCode. */
 export type VmVmsPressKeysErrorCode = "NameInvalid" | "NotFound" | "OperationInProgress" | "BadState" | "Orphaned" | "SpecInvalid" | "RequestBodyStalled" | "MonitorCommandIndeterminate";
 /** The error codes vm_changeVmCdrom documents (x-error-codes); see isApiErrorCode. */
-export type VmVmsChangeCdromErrorCode = "NameInvalid" | "NotFound" | "OperationInProgress" | "BadState" | "Orphaned" | "SpecInvalid" | "RequestBodyStalled" | "MonitorCommandIndeterminate" | "StorageFailed";
+export type VmVmsChangeCdromErrorCode = "NameInvalid" | "NotFound" | "OperationInProgress" | "BadState" | "Orphaned" | "SpecInvalid" | "RequestBodyStalled" | "MonitorCommandIndeterminate" | "StorageFailed" | "InsufficientSpace";
 /** The error codes vm_ejectVmCdrom documents (x-error-codes); see isApiErrorCode. */
 export type VmVmsEjectCdromErrorCode = "NameInvalid" | "NotFound" | "OperationInProgress" | "BadState" | "Orphaned" | "SpecInvalid" | "MonitorCommandIndeterminate" | "StorageFailed";
 /** The error codes vm_listSnapshots documents (x-error-codes); see isApiErrorCode. */
@@ -71657,7 +73745,7 @@ export type VmGuestAgentGetInventoryErrorCode = "NameInvalid" | "NotFound" | "Op
 /** The error codes vm_forceMarkDead documents (x-error-codes); see isApiErrorCode. */
 export type VmVmsForceMarkDeadErrorCode = "NameInvalid" | "NotFound" | "OperationInProgress" | "BadState" | "Orphaned" | "SpecInvalid";
 /** The error codes vm_forceAdopt documents (x-error-codes); see isApiErrorCode. */
-export type VmVmsForceAdoptErrorCode = "NameInvalid" | "NotFound" | "OperationInProgress" | "BadState" | "Orphaned" | "SpecInvalid";
+export type VmVmsForceAdoptErrorCode = "NameInvalid" | "NotFound" | "OperationInProgress" | "BadState" | "Orphaned" | "JournalFailed" | "SpecInvalid";
 /** The error codes vm_listUnidentifiedRuns documents (x-error-codes); see isApiErrorCode. */
 export type VmUnidentifiedRunsListErrorCode = "SpecInvalid";
 /** The error codes vm_forceMarkUnidentifiedRunDead documents (x-error-codes); see isApiErrorCode. */
@@ -71834,6 +73922,8 @@ export type AgentBotsClearArchiveErrorCode = "bad_request" | "realm_scope_unsupp
 export type AgentBotsConnectRealtimeErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "voice_busy" | "realm_blocked" | "bot_owned_elsewhere" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_resetBot documents (x-error-codes); see isApiErrorCode. */
 export type AgentBotsResetErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "untrusted_setting" | "bot_changed" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+/** The error codes agent_markBotSeen documents (x-error-codes); see isApiErrorCode. */
+export type AgentBotsMarkSeenErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "bot_changed" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_streamBotLog documents (x-error-codes); see isApiErrorCode. */
 export type AgentBotsStreamLogsErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "bot_owned_elsewhere" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 /** The error codes agent_streamBotTwilio documents (x-error-codes); see isApiErrorCode. */
@@ -72384,6 +74474,12 @@ export type AgentUsageGetStatsErrorCode = "bad_request" | "realm_scope_unsupport
 export type AgentStopAllWorkErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "restriction_unknown";
 /** The error codes agent_getTimer documents (x-error-codes); see isApiErrorCode. */
 export type AgentTimersGetErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "forbidden" | "not_found" | "rate_limited" | "internal_error" | "store_failed";
+/** The error codes agent_changeTimer documents (x-error-codes); see isApiErrorCode. */
+export type AgentTimersUpdateErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "forbidden" | "not_found" | "timer_busy" | "timer_other_entry" | "timer_refused" | "timer_entry_unchanged" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "timer_entry_unknown";
+/** The error codes agent_endTimer documents (x-error-codes); see isApiErrorCode. */
+export type AgentTimersDeleteErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "forbidden" | "timer_busy" | "timer_other_entry" | "rate_limited" | "internal_error" | "store_failed";
+/** The error codes agent_runTimer documents (x-error-codes); see isApiErrorCode. */
+export type AgentTimersRunErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "forbidden" | "not_found" | "timer_busy" | "timer_refused" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed";
 /** The error codes agent_listTodos documents (x-error-codes); see isApiErrorCode. */
 export type AgentTodosListErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "restriction_unknown";
 /** The error codes agent_createTodo documents (x-error-codes); see isApiErrorCode. */

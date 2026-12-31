@@ -302,6 +302,8 @@ export class InstancesServiceBase {
   
   **Generation guard**: with `expectedGeneration`, `/start` answers only for the running instance with that `instanceGeneration`; another instance, one still starting, or none is `409 INSTANCE_CHANGED` and nothing is created.
   
+  **A browser of your own**: with `exclusive=true`, `/start` never returns a browser that was already there. When one runs or is starting at the address, the answer is `409 INSTANCE_EXISTS`.
+  
   The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
   WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
   
@@ -309,7 +311,7 @@ export class InstancesServiceBase {
   **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
      */
     async start(options, _templateVars) {
-        const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, exclusive, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'browser.instances.start', [['XHoodyShareKey', 'shareKey']]);
         this._refuseTemplateVarsIn(options, 'options', 'browser.instances.start');
@@ -454,6 +456,9 @@ export class InstancesServiceBase {
         }
         // Runtime constraint validation for expectedGeneration
         if (expectedGeneration !== undefined && expectedGeneration !== null) {
+        }
+        // Runtime constraint validation for exclusive
+        if (exclusive !== undefined && exclusive !== null) {
         }
         // Runtime constraint validation for stealth
         if (stealth !== undefined && stealth !== null) {
@@ -606,6 +611,9 @@ export class InstancesServiceBase {
         if (expectedGeneration !== undefined) {
             requestData.query['expectedGeneration'] = expectedGeneration;
         }
+        if (exclusive !== undefined) {
+            requestData.query['exclusive'] = exclusive;
+        }
         if (stealth !== undefined) {
             requestData.query['stealth'] = stealth;
         }
@@ -709,6 +717,8 @@ export class InstancesServiceBase {
   **Size limits**: the options of one instance are capped at 96 KiB (`400 VALIDATION_ERROR` above that). On GET, options travel in the query string, and the whole request head (request line with query string, plus all headers) may be at most 16 KiB (16,384 bytes): a larger request is refused with a bare `431` (no JSON body, no CORS headers) before the 96 KiB check. `POST /api/v1/browser/start` takes the same options in a JSON object body (merged over the query; the body wins on a repeated key), up to the 96 KiB cap and the server's request body limit. Send proxy credentials that way, and `extraHTTPHeaders` only that way (in a query string it is `400 VALIDATION_ERROR`).
   
   **Generation guard**: with `expectedGeneration`, `/start` answers only for the running instance with that `instanceGeneration`; another instance, one still starting, or none is `409 INSTANCE_CHANGED` and nothing is created.
+  
+  **A browser of your own**: with `exclusive=true`, `/start` never returns a browser that was already there. When one runs or is starting at the address, the answer is `409 INSTANCE_EXISTS`.
   
   The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
   WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).

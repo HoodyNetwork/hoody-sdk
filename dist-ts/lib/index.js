@@ -140,6 +140,8 @@ export { CurlChannel, CurlChannelStream, createCurlFetch, ChannelError as CurlCh
 // must not be the smaller one.
 export { generateNotesFileId, encodeTusMetadata, NOTES_UPLOAD_CHUNK_BYTES, } from './notes-upload.js';
 export { exportStream as notesExportStream } from './notes-export.js';
+// -- Notes pages by id or path (box.notes.pages) --
+export { NotesPageError } from './notes-pages.js';
 // -- Bot chat (box.agent.bots.ask / followLogs) --
 export { BOT_MESSAGE_IDEMPOTENCY_CAPABILITY } from './bot-chat.js';
 // -- Ready-made Bots (box.agent.bots.createFromTemplate / templateStatus / removeFromTemplate); the templates: hoody-sdk/bot-templates --

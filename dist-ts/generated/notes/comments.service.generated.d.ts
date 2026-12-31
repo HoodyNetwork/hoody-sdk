@@ -82,6 +82,7 @@ export declare abstract class CommentsServiceBase {
      * Returns all comments for a document node.
      */
     list(notebookId: string, nodeId: string, options?: {
+        count?: "open";
         limit?: number;
         offset?: number;
         cursor?: string;
@@ -132,13 +133,8 @@ export declare abstract class CommentsServiceBase {
      *
      * Creates a new comment on a document node.
      */
-    create(notebookId: string, nodeId: string, data: NotesCommentsCreateRequest, _templateVars?: {
-        projectId?: string;
-        computerId?: string;
-        serviceIndex?: string | number;
-        serverName?: string;
-        server?: string;
-    }, requestOptions?: {
+    create(notebookId: string, nodeId: string, data: NotesCommentsCreateRequest, options?: {
+        idempotencyKey?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -154,6 +150,12 @@ export declare abstract class CommentsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
     }): Promise<NotesCommentsCreateResponse>;
     /**
      * List comment anchors

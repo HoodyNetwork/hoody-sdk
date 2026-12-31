@@ -1110,6 +1110,8 @@ export declare class HttpClient {
      * 'account') names the SDK version in X-Hoody-Client-Version: kit CORS allow-lists do not list it, so a
      * kit request never carries it, a direct-kit client's included. A value the caller or the client's
      * configured headers set for that header is kept.
+     * The Node client uses the third argument, the service the request goes to, to tell the agent from which
+     * chat the program was started. A page has no such environment, so it is not read here.
      */
     private buildHeaders;
     /**

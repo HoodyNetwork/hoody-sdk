@@ -104,10 +104,13 @@ export declare abstract class JobsServiceBase {
   - Identify failed requests for retry
   
   Each row's `url` has its credentials masked as in `GET /api/v1/curl/jobs/{id}`, and `method` is the method that was sent: `POST` for a request with a body and no `method`, never null.
+  
+  A job made by a schedule carries its `schedule_id`. With `?schedule_id=` the list holds the runs of that schedule only, `meta.total` counts those, and the answer repeats the `schedule_id`. An id no job carries gives an empty list.
      */
     list(options?: {
         page?: number;
         limit?: number;
+        schedule_id?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

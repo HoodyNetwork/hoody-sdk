@@ -434,12 +434,12 @@ export class DocumentServiceBase {
     /**
      * Create or replace document
      *
-     * Creates a new document or fully replaces an existing document for a node. Blocks written another way are repaired when there is one right repair, and `repairs` in the answer says what was changed: another name for a type, text on a list item, a missing `parentId` or `index`, `root` as the parent, blocks written inside `children` of another block, a table written as `rows` (with `hasHeaderRow` or `headers`). What the app does not have becomes the nearest it has: a call-out a quote, a collapsible part a heading with its content after it (always open), a picture from an address a link to it, another color the nearest of the app. A task holds only text, so tasks inside a task become the next items of the same list; fields and attributes the app does not know are left out. Anything without one clear meaning, such as an unknown block type or a `parentId` that is not in the document, is refused: `400`, nothing is stored, and `problems` names each block and what to send instead. After a repair the result is compared with what was sent: `unsure` in the answer names a text, an address or a ticked task that was not found again. The write went through; look at the result and send that part again if it is missing.
+     * Creates a new document or fully replaces an existing document for a node. Send either `content` (blocks) or `markdown`, not both. With `markdown`, blocks whose text stayed the same keep their ids, comments and colours. To change a page that has drawings, grids or embedded pages, read it with `output=md&markers=1`, edit the text and send it back with its `<!-- notes:block … -->` lines: they keep those blocks. If such a line is missing or unknown, the request is refused with `400` and nothing is saved. The version before the change is kept, at most one every 5 minutes. Blocks written another way are repaired when there is one right repair, and `repairs` in the answer says what was changed: another name for a type, text on a list item, a missing `parentId` or `index`, `root` as the parent, blocks written inside `children` of another block, a table written as `rows` (with `hasHeaderRow` or `headers`). What the app does not have becomes the nearest it has: a call-out a quote, a collapsible part a heading with its content after it (always open), a picture from an address a link to it, another color the nearest of the app. A task holds only text, so tasks inside a task become the next items of the same list; fields and attributes the app does not know are left out. Anything without one clear meaning, such as an unknown block type or a `parentId` that is not in the document, is refused: `400`, nothing is stored, and `problems` names each block and what to send instead. After a repair the result is compared with what was sent: `unsure` in the answer names a text, an address or a ticked task that was not found again. The write went through; look at the result and send that part again if it is missing.
      */
     async set(notebookId, nodeId, data, options, _templateVars) {
-        const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { removeMissing, ifMatch, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
-        refuseRetiredOptions(options, 'notes.document.set', [['IfMatch', 'ifMatch']]);
+        refuseRetiredOptions(options, 'notes.document.set', [['IfMatch', 'ifMatch'], ['IfNoneMatch', 'ifNoneMatch']]);
         this._refuseTemplateVarsIn(options, 'options', 'notes.document.set');
         // Validate required parameter: notebookId
         if (notebookId === undefined || notebookId === null) {
@@ -467,8 +467,20 @@ export class DocumentServiceBase {
         if (data === undefined || data === null) {
             throw new ValidationError('data is required', 'data');
         }
+        // Runtime constraint validation for removeMissing
+        if (removeMissing !== undefined && removeMissing !== null) {
+            if (!['0', '1', 'true', 'false'].includes(removeMissing)) {
+                throw new ValidationError('removeMissing must be one of: 0, 1, true, false', 'removeMissing');
+            }
+        }
         // Runtime constraint validation for ifMatch
         if (ifMatch !== undefined && ifMatch !== null) {
+        }
+        // Runtime constraint validation for ifNoneMatch
+        if (ifNoneMatch !== undefined && ifNoneMatch !== null) {
+            if (!['*'].includes(ifNoneMatch)) {
+                throw new ValidationError('ifNoneMatch must be one of: *', 'ifNoneMatch');
+            }
         }
         const requestData = {};
         requestData.body = data;
@@ -476,6 +488,11 @@ export class DocumentServiceBase {
         // when the request goes out as JSON, and sends it verbatim under a text or raw type.
         if (typeof data === 'string')
             requestData.jsonStringBody = true;
+        // Build query params, filtering out undefined values (allows proxy auto-population)
+        requestData.query = {};
+        if (removeMissing !== undefined) {
+            requestData.query['removeMissing'] = removeMissing;
+        }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
@@ -517,6 +534,9 @@ export class DocumentServiceBase {
         requestData.headers = requestData.headers || {};
         if (ifMatch !== undefined) {
             requestData.headers['If-Match'] = String(ifMatch);
+        }
+        if (ifNoneMatch !== undefined) {
+            requestData.headers['If-None-Match'] = String(ifNoneMatch);
         }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
@@ -710,7 +730,7 @@ export class DocumentServiceBase {
     /**
      * Append blocks to a document
      *
-     * Appends one or more blocks to the END of a node's rich-text document. The server assigns each block id, parentId, and index. A block may not carry id, parentId or index, and its top-level attrs may not use the keys id, parentId, index, type, __proto__, constructor or prototype in any letter case; such a request is rejected. Provide either `text` (a single block from plain text; newlines are NOT split but stored as one literal block) OR `blocks` (flat root blocks), never both. If the document does not exist yet it is created. Pass `X-Idempotency-Key` to make retries safe (a repeated key+body replays the original response; a different body with the same key returns 409). Appendable block types: paragraph, heading1, heading2, heading3, codeBlock, horizontalRule.
+     * Appends one or more blocks to the END of a node's rich-text document. The server assigns each block id, parentId, and index. A block may not carry id, parentId or index, and its top-level attrs may not use the keys id, parentId, index, type, __proto__, constructor or prototype in any letter case; such a request is rejected. Provide exactly one of `text` (a single block from plain text; newlines are NOT split but stored as one literal block), `blocks` (flat root blocks) or `markdown` (any number of blocks, lists in lists and tables included). If the document does not exist yet it is created. Pass `X-Idempotency-Key` to make retries safe (a repeated key+body replays the original response; a different body with the same key returns 409). Block types for `text` and `blocks`: paragraph, heading1, heading2, heading3, codeBlock, horizontalRule.
      */
     async append(notebookId, nodeId, data, options, _templateVars) {
         const { ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -851,6 +871,322 @@ export class DocumentServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        requestData.answersJson = true;
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Make small edits in a document
+     *
+     * This sends one request. `client.notes.pages.edit()` waits while somebody is typing. Replaces words and changes settings (a ticked task, the language of a code block, the look of a table cell) without sending whole blocks. The edits are made in order, all of them or none; people who have the page open see them at once, with Undo. An edit of a block in which somebody has changes that are not sent yet is refused with 409 `block_busy` and `Retry-After: 1`: send the same request with the same key again, for about 30 seconds. All other refusals are final. Changes of tabs that do not report what they write (offline, an older version) are not known here: then one of the two stands. With an `X-Idempotency-Key` the request can be sent again when its answer was lost: the first answer is repeated for 7 days.
+     */
+    async edit(notebookId, nodeId, data, options, _templateVars) {
+        const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'notes.document.edit', [['XIdempotencyKey', 'idempotencyKey']]);
+        this._refuseTemplateVarsIn(options, 'options', 'notes.document.edit');
+        // Validate required parameter: notebookId
+        if (notebookId === undefined || notebookId === null) {
+            throw new ValidationError('notebookId is required', 'notebookId');
+        }
+        // Path parameter notebookId reaches the URL through String(): refuse any other type than its own.
+        if (typeof notebookId !== 'string' && (typeof notebookId !== 'number' || !Number.isFinite(notebookId))) {
+            throw new ValidationError('notes.document.edit(notebookId): expected string, got ' + (notebookId === null ? 'null' : Array.isArray(notebookId) ? 'array' : typeof notebookId === 'number' ? 'number ' + notebookId : typeof notebookId), 'notebookId');
+        }
+        // Runtime constraint validation for notebookId
+        if (notebookId !== undefined && notebookId !== null) {
+        }
+        // Validate required parameter: nodeId
+        if (nodeId === undefined || nodeId === null) {
+            throw new ValidationError('nodeId is required', 'nodeId');
+        }
+        // Path parameter nodeId reaches the URL through String(): refuse any other type than its own.
+        if (typeof nodeId !== 'string' && (typeof nodeId !== 'number' || !Number.isFinite(nodeId))) {
+            throw new ValidationError('notes.document.edit(nodeId): expected string, got ' + (nodeId === null ? 'null' : Array.isArray(nodeId) ? 'array' : typeof nodeId === 'number' ? 'number ' + nodeId : typeof nodeId), 'nodeId');
+        }
+        // Runtime constraint validation for nodeId
+        if (nodeId !== undefined && nodeId !== null) {
+        }
+        // Validate required parameter: data
+        if (data === undefined || data === null) {
+            throw new ValidationError('data is required', 'data');
+        }
+        // Runtime constraint validation for idempotencyKey
+        if (idempotencyKey !== undefined && idempotencyKey !== null) {
+            if (typeof idempotencyKey === 'string' && idempotencyKey.length > 256) {
+                throw new ValidationError('idempotencyKey must be at most 256 characters', 'idempotencyKey');
+            }
+        }
+        const requestData = {};
+        requestData.body = data;
+        // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+        // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+        if (typeof data === 'string')
+            requestData.jsonStringBody = true;
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/edits`, _templateVars || {}, requestData.query, { 'notebookId': notebookId, 'nodeId': nodeId }, requestData.body);
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'notebookId' + '}', () => {
+            const v = String(notebookId);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('notebookId must not be empty', 'notebookId');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('notebookId must not be a "." or ".." path segment', 'notebookId');
+            }
+            return encodeURIComponent(v);
+        });
+        requestUrl = requestUrl.replace('{' + 'nodeId' + '}', () => {
+            const v = String(nodeId);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('nodeId must not be empty', 'nodeId');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('nodeId must not be a "." or ".." path segment', 'nodeId');
+            }
+            return encodeURIComponent(v);
+        });
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (idempotencyKey !== undefined && idempotencyKey !== null) {
+            requestData.headers['X-Idempotency-Key'] = String(idempotencyKey);
+        }
+        // The server deduplicates on this header: a request that sends a key is retry-safe.
+        requestData.declaredIdempotencyKeyHeader = 'X-Idempotency-Key';
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        // One key per call, the same on every retry of it (the client fills one in when the caller
+        // sets none): the server answers a repeat with the first result, so this request may be
+        // retried like an idempotent one.
+        requestData.idempotencyKeyHeader = 'X-Idempotency-Key';
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        requestData.retries ??= 0;
+        requestData.keyedInProgressWait ??= false;
+        requestData.answersJson = true;
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Undo small edits in a document
+     *
+     * This sends one request. `client.notes.pages.undo()` waits while somebody is typing. Takes back a whole request of `POST …/document/edits`, as long as the page is as that request left it and nobody has changes in it that are not sent yet. So only the latest edit of a page can be undone; `lastEdit` in `GET …/document` names it. An undo is an edit too and can be undone. With an `X-Idempotency-Key` the request can be sent again when its answer was lost: the first answer is repeated for 7 days.
+     */
+    async undoEdit(notebookId, nodeId, editId, options, _templateVars) {
+        const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'notes.document.undoEdit', [['XIdempotencyKey', 'idempotencyKey']]);
+        this._refuseTemplateVarsIn(options, 'options', 'notes.document.undoEdit');
+        // Validate required parameter: notebookId
+        if (notebookId === undefined || notebookId === null) {
+            throw new ValidationError('notebookId is required', 'notebookId');
+        }
+        // Path parameter notebookId reaches the URL through String(): refuse any other type than its own.
+        if (typeof notebookId !== 'string' && (typeof notebookId !== 'number' || !Number.isFinite(notebookId))) {
+            throw new ValidationError('notes.document.undoEdit(notebookId): expected string, got ' + (notebookId === null ? 'null' : Array.isArray(notebookId) ? 'array' : typeof notebookId === 'number' ? 'number ' + notebookId : typeof notebookId), 'notebookId');
+        }
+        // Runtime constraint validation for notebookId
+        if (notebookId !== undefined && notebookId !== null) {
+        }
+        // Validate required parameter: nodeId
+        if (nodeId === undefined || nodeId === null) {
+            throw new ValidationError('nodeId is required', 'nodeId');
+        }
+        // Path parameter nodeId reaches the URL through String(): refuse any other type than its own.
+        if (typeof nodeId !== 'string' && (typeof nodeId !== 'number' || !Number.isFinite(nodeId))) {
+            throw new ValidationError('notes.document.undoEdit(nodeId): expected string, got ' + (nodeId === null ? 'null' : Array.isArray(nodeId) ? 'array' : typeof nodeId === 'number' ? 'number ' + nodeId : typeof nodeId), 'nodeId');
+        }
+        // Runtime constraint validation for nodeId
+        if (nodeId !== undefined && nodeId !== null) {
+        }
+        // Validate required parameter: editId
+        if (editId === undefined || editId === null) {
+            throw new ValidationError('editId is required', 'editId');
+        }
+        // Path parameter editId reaches the URL through String(): refuse any other type than its own.
+        if (typeof editId !== 'string' && (typeof editId !== 'number' || !Number.isFinite(editId))) {
+            throw new ValidationError('notes.document.undoEdit(editId): expected string, got ' + (editId === null ? 'null' : Array.isArray(editId) ? 'array' : typeof editId === 'number' ? 'number ' + editId : typeof editId), 'editId');
+        }
+        // Runtime constraint validation for editId
+        if (editId !== undefined && editId !== null) {
+        }
+        // Runtime constraint validation for idempotencyKey
+        if (idempotencyKey !== undefined && idempotencyKey !== null) {
+            if (typeof idempotencyKey === 'string' && idempotencyKey.length > 256) {
+                throw new ValidationError('idempotencyKey must be at most 256 characters', 'idempotencyKey');
+            }
+        }
+        const requestData = {};
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/edits/{editId}/undo`, _templateVars || {}, requestData.query, { 'notebookId': notebookId, 'nodeId': nodeId, 'editId': editId });
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'notebookId' + '}', () => {
+            const v = String(notebookId);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('notebookId must not be empty', 'notebookId');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('notebookId must not be a "." or ".." path segment', 'notebookId');
+            }
+            return encodeURIComponent(v);
+        });
+        requestUrl = requestUrl.replace('{' + 'nodeId' + '}', () => {
+            const v = String(nodeId);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('nodeId must not be empty', 'nodeId');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('nodeId must not be a "." or ".." path segment', 'nodeId');
+            }
+            return encodeURIComponent(v);
+        });
+        requestUrl = requestUrl.replace('{' + 'editId' + '}', () => {
+            const v = String(editId);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('editId must not be empty', 'editId');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('editId must not be a "." or ".." path segment', 'editId');
+            }
+            return encodeURIComponent(v);
+        });
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (idempotencyKey !== undefined && idempotencyKey !== null) {
+            requestData.headers['X-Idempotency-Key'] = String(idempotencyKey);
+        }
+        // The server deduplicates on this header: a request that sends a key is retry-safe.
+        requestData.declaredIdempotencyKeyHeader = 'X-Idempotency-Key';
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        // One key per call, the same on every retry of it (the client fills one in when the caller
+        // sets none): the server answers a repeat with the first result, so this request may be
+        // retried like an idempotent one.
+        requestData.idempotencyKeyHeader = 'X-Idempotency-Key';
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        requestData.retries ??= 0;
+        requestData.keyedInProgressWait ??= false;
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -1172,10 +1508,10 @@ export class DocumentServiceBase {
     /**
      * Get document content
      *
-     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
+     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries. `output=md&markers=1` gives Markdown to edit and send back with `PUT`: a block Markdown cannot carry (a drawing, a grid, an embedded page) stands there as a `<!-- notes:block … -->` line, and the ETag names the version it was read from.
      */
     async __getDocument200Text(notebookId, nodeId, options, _templateVars) {
-        const { blockIds, lines, output, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { blockIds, lines, output, markers, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, (this._facadeLabel ?? 'notes.document.get'), [['IfNoneMatch', 'ifNoneMatch']]);
         this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'notes.document.get'));
@@ -1213,6 +1549,12 @@ export class DocumentServiceBase {
                 throw new ValidationError('output must be one of: json, md, html', 'output');
             }
         }
+        // Runtime constraint validation for markers
+        if (markers !== undefined && markers !== null) {
+            if (!['0', '1', 'true', 'false'].includes(markers)) {
+                throw new ValidationError('markers must be one of: 0, 1, true, false', 'markers');
+            }
+        }
         // Runtime constraint validation for includeComments
         if (includeComments !== undefined && includeComments !== null) {
             if (!['none', 'appendix'].includes(includeComments)) {
@@ -1236,6 +1578,9 @@ export class DocumentServiceBase {
         }
         if (output !== undefined) {
             requestData.query['output'] = output;
+        }
+        if (markers !== undefined) {
+            requestData.query['markers'] = markers;
         }
         if (includeComments !== undefined) {
             requestData.query['includeComments'] = includeComments;
@@ -1343,10 +1688,10 @@ export class DocumentServiceBase {
     /**
      * Get document content
      *
-     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
+     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries. `output=md&markers=1` gives Markdown to edit and send back with `PUT`: a block Markdown cannot carry (a drawing, a grid, an embedded page) stands there as a `<!-- notes:block … -->` line, and the ETag names the version it was read from.
      */
     async __getDocument200Json(notebookId, nodeId, options, _templateVars) {
-        const { blockIds, lines, output, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { blockIds, lines, output, markers, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, (this._facadeLabel ?? 'notes.document.get'), [['IfNoneMatch', 'ifNoneMatch']]);
         this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'notes.document.get'));
@@ -1384,6 +1729,12 @@ export class DocumentServiceBase {
                 throw new ValidationError('output must be one of: json, md, html', 'output');
             }
         }
+        // Runtime constraint validation for markers
+        if (markers !== undefined && markers !== null) {
+            if (!['0', '1', 'true', 'false'].includes(markers)) {
+                throw new ValidationError('markers must be one of: 0, 1, true, false', 'markers');
+            }
+        }
         // Runtime constraint validation for includeComments
         if (includeComments !== undefined && includeComments !== null) {
             if (!['none', 'appendix'].includes(includeComments)) {
@@ -1407,6 +1758,9 @@ export class DocumentServiceBase {
         }
         if (output !== undefined) {
             requestData.query['output'] = output;
+        }
+        if (markers !== undefined) {
+            requestData.query['markers'] = markers;
         }
         if (includeComments !== undefined) {
             requestData.query['includeComments'] = includeComments;

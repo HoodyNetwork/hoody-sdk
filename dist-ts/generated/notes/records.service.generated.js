@@ -714,7 +714,7 @@ export class RecordsServiceBase {
     /**
      * Create a database record
      *
-     * Creates a new record in a database with a name and custom field values. The body is optional: no body counts as an empty object.
+     * Creates a new record in a database with a name and custom field values. A value that does not fit its field is refused with 400 `validation_error`: select and multi_select take ids of choices the field has, a date takes a form such as "2026-12-28" or "2026-12-28T00:00:00.000Z". The body is optional: no body counts as an empty object.
      */
     async create(notebookId, databaseId, data, options, _templateVars) {
         const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1133,7 +1133,7 @@ export class RecordsServiceBase {
     /**
      * Update a database record
      *
-     * Updates a record name, avatar, or field values. Fields are merged with existing values. The body is optional: no body counts as an empty object.
+     * Updates a record name, avatar, or field values. Fields are merged with existing values. A value that does not fit its field is refused with 400 `validation_error`: select and multi_select take ids of choices the field has, a date takes a form such as "2026-12-28" or "2026-12-28T00:00:00.000Z". What the record holds in the field already can be sent back. The body is optional: no body counts as an empty object.
      */
     async update(notebookId, databaseId, recordId, data, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'notes.records.update');

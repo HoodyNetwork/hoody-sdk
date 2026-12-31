@@ -29,11 +29,15 @@ export interface AgentBootstrapHoodyTokenRequest {
 export type AgentBootstrapHoodyTokenResponse = {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        realm_changed_to?: string;
+    };
 } | {
     statusCode: number;
     message: string;
-    data: Record<string, unknown>;
+    data: {
+        realm_changed_to?: string;
+    };
 };
 /** The error codes agent_confirmGate documents (x-error-codes); see isApiErrorCode. */
 export type AgentConfirmGateErrorCode = "bad_request" | "realm_scope_unsupported" | "approved_required" | "upgrade_required" | "invalid_realm" | "forbidden" | "not_found" | "gate_decision_pending" | "gate_already_resolved" | "no_pending_gate" | "stale_gate" | "gate_type_mismatch" | "decision_incomplete" | "approver_lease_required" | "approver_lease_invalid" | "approver_lease_expired" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable";
@@ -369,6 +373,10 @@ export type AgentGithubCommitErrorCode = "bad_request" | "realm_scope_unsupporte
 /** The error codes agent_githubCommitPush documents (x-error-codes); see isApiErrorCode. */
 export type AgentGithubCommitPushErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "github_token_forbidden" | "forbidden" | "not_found" | "unresolved_conflicts" | "unsafe_transport_config" | "unsafe_push_config" | "detached_head" | "invalid_branch" | "invalid_remote" | "no_remote" | "ambiguous_remote" | "unsafe_push_destination" | "upstream_exists" | "github_not_linked" | "github_store_corrupt" | "github_token_invalid" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "git_command_failed" | "push_failed" | "service_unavailable" | "github_store_unavailable" | "restriction_unknown";
 export interface AgentGithubCommitPushRequest {
+    /** Optional, together with author_email: the name this one commit is made under, as author and committer. The repository's configuration is not changed. Once the commit is made the reply repeats it, as Git records it (quotes, commas and colons at the ends are dropped); an error after the commit has it in its details. At most 200 bytes, without < or >. */
+    author_name?: string;
+    /** Optional, together with author_name: the email address for this one commit. */
+    author_email?: string;
     /** The commit message (required, non-blank). */
     message: string;
     /** Optional, default false: publish the current branch: push it and make it track the same-named branch on its remote. Refused with 409 upstream_exists (details.committed when a commit landed) when the branch already tracks a DIFFERENT remote branch. */
@@ -386,14 +394,20 @@ export interface AgentGithubCommitPushResponse {
         status?: string;
         success?: boolean;
         committed?: boolean;
+        author_name?: string;
+        author_email?: string;
     };
 }
 export interface AgentGithubCommitRequest {
     /** The commit message. */
     message: string;
+    /** Optional, together with author_email: the name this one commit is made under, as author and committer. The repository's configuration is not changed. Once the commit is made the reply repeats it, as Git records it (quotes, commas and colons at the ends are dropped); an error after the commit has it in its details. At most 200 bytes, without < or >. */
+    author_name?: string;
+    /** Optional, together with author_name: the email address for this one commit. */
+    author_email?: string;
 }
 /**
- * The verbatim reply.
+ * The verbatim reply. author_name and author_email are in it when the commit was made under the author of the request.
  */
 export interface AgentGithubCommitResponse {
     statusCode: number;
@@ -488,6 +502,7 @@ export interface AgentPromptStreamEvents {
             note: string;
             ack: string;
         };
+        woken_by_timer?: boolean;
     };
     /** Where the automatic review of a turn's work stands. state reviewing: a round is running and the agent's answer so far is provisional. state correcting: findings went to the agent, which is working on them. state done: the review is over and the event is its report (status, reason, counts, findings, models, spend), the same object the session keeps for its reports read. A review a person asked for sends the same events with requested true. Sent before event.agent_done of the reviewed turn. */
     "event.auto_review": {
@@ -500,6 +515,8 @@ export interface AgentPromptStreamEvents {
         answer_revised?: boolean;
         status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused";
         reason?: string;
+        cause?: string;
+        retry_at?: string;
         message?: string;
         headline?: string;
         trigger?: string;
@@ -660,6 +677,23 @@ export interface AgentPromptStreamEvents {
         gate_cause?: string;
         limit?: string;
         limit_model?: string;
+        plain?: {
+            text?: string;
+            content?: boolean;
+            head?: string;
+            task?: boolean;
+            unknown_tool?: string;
+            show?: string;
+            args?: {
+                name: string;
+                value: string;
+            }[];
+            more?: boolean;
+            fields?: {
+                name: string;
+                value: string;
+            }[];
+        };
         risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
         human_only: boolean;
         generation?: number;
@@ -1015,6 +1049,13 @@ export interface AgentPromptStreamEvents {
     "event.user_echo": {
         text?: string;
         rules_len?: number;
+        from?: "user" | "user_via_bot" | "bot" | "session" | "system" | "several";
+        sent_at?: string;
+        parts?: ({
+            from: "user" | "user_via_bot" | "bot" | "session" | "system";
+            sent_at: string;
+            text: string;
+        })[];
         echo_tag?: string;
         loop_id?: string;
         run?: number;
@@ -1042,7 +1083,7 @@ export interface AgentPromptStreamEvents {
         placeholder?: string;
         category?: string;
         frame_request?: {
-            kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look";
+            kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look" | "bot.link_note" | "bot.link_end";
             request: string;
             id: string;
             tool_use_id?: string;
@@ -1170,6 +1211,7 @@ export interface AgentPromptStreamFrames {
                     note: string;
                     ack: string;
                 };
+                woken_by_timer?: boolean;
             };
         };
     };
@@ -1196,6 +1238,8 @@ export interface AgentPromptStreamFrames {
                 answer_revised?: boolean;
                 status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused";
                 reason?: string;
+                cause?: string;
+                retry_at?: string;
                 message?: string;
                 headline?: string;
                 trigger?: string;
@@ -1552,6 +1596,23 @@ export interface AgentPromptStreamFrames {
                 gate_cause?: string;
                 limit?: string;
                 limit_model?: string;
+                plain?: {
+                    text?: string;
+                    content?: boolean;
+                    head?: string;
+                    task?: boolean;
+                    unknown_tool?: string;
+                    show?: string;
+                    args?: {
+                        name: string;
+                        value: string;
+                    }[];
+                    more?: boolean;
+                    fields?: {
+                        name: string;
+                        value: string;
+                    }[];
+                };
                 risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown";
                 human_only: boolean;
                 generation?: number;
@@ -2747,6 +2808,13 @@ export interface AgentPromptStreamFrames {
             data: {
                 text?: string;
                 rules_len?: number;
+                from?: "user" | "user_via_bot" | "bot" | "session" | "system" | "several";
+                sent_at?: string;
+                parts?: ({
+                    from: "user" | "user_via_bot" | "bot" | "session" | "system";
+                    sent_at: string;
+                    text: string;
+                })[];
                 echo_tag?: string;
                 loop_id?: string;
                 run?: number;
@@ -2788,7 +2856,7 @@ export interface AgentPromptStreamFrames {
                 placeholder?: string;
                 category?: string;
                 frame_request?: {
-                    kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look";
+                    kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look" | "bot.link_note" | "bot.link_end";
                     request: string;
                     id: string;
                     tool_use_id?: string;
@@ -4085,9 +4153,32 @@ export interface NotesGetDocumentResponse {
         id: string;
         content: Record<string, unknown>;
         createdAt: string;
+        createdWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
+        updatedWriter?: {
+            kind: "bot" | "agent" | "program" | "person";
+            id: string;
+            name?: string;
+        };
         createdBy: string;
         updatedAt: string | null;
         updatedBy: string | null;
+        etag: string | null;
+        lastEdit: {
+            editId: string;
+            label: string;
+            writer?: {
+                kind: "bot" | "agent" | "program" | "person";
+                id: string;
+                name?: string;
+            };
+            undoes: string | null;
+            canUndo: boolean;
+            createdAt: string;
+        } | null;
     };
 }
 export type PatchFileRequest = ChmodRequest | ChownRequest | RenameRequest;
@@ -4563,6 +4654,7 @@ export interface SetProxyAliasStateResponse {
         program?: string;
         index?: number;
         target_path?: string | null;
+        file_path?: string | null;
         allow_path_override?: boolean;
         expires_at?: string | null;
         enabled?: boolean;

@@ -191,6 +191,8 @@ export { generateNotesFileId, encodeTusMetadata, NOTES_UPLOAD_CHUNK_BYTES, } fro
 export type { NotesUploadData, NotesUploadProgress, NotesChunkOptions, NotesUploadFileOptions, NotesUploadResult, NotesUploadFileResult, } from './notes-upload.js';
 export { exportStream as notesExportStream } from './notes-export.js';
 export type { NotesExportQuery, NotesExportOptions } from './notes-export.js';
+export { NotesPageError } from './notes-pages.js';
+export type { NotesPages, NotesPageErrorCode, NotesPlace, NotesPageOptions, NotesReadOptions, NotesPageText, NotesWriteOptions, NotesAppendOptions, NotesEditOptions, NotesUndoOptions, NotesEdited, NotesRepair, NotesWritten, NotesMoveOptions, NotesMoved, } from './notes-pages.js';
 export { BOT_MESSAGE_IDEMPOTENCY_CAPABILITY } from './bot-chat.js';
 export type { BotAskFile, BotAskOptions, BotAskResult, BotFollowLogsOptions, BotLogRow, BotMessageReceipt, BotStreamFrame, } from './bot-chat.js';
 export { BotTemplateError } from './bot-templates-core.js';

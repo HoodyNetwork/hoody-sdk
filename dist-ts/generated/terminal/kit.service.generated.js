@@ -348,7 +348,7 @@ export class KitServiceBase {
     /**
      * Get the terminal service&#x27;s features
      *
-     * The features this server supports, so a client can refuse to start work on a server that is too old before it sends anything. A server without this route answers 404. tracked_exec is false when the system does not provide what tracked execution needs (pidfd_open, and a child subreaper this server can actually set); a tracked execute is then 409 STAGING_UNAVAILABLE. The other features are always true.
+     * The features this server supports, so a client can refuse to start work on a server that is too old before it sends anything. A server without this route answers 404. tracked_exec is false when the system does not provide what tracked execution needs (pidfd_open, and a child subreaper this server can actually set); a tracked execute is then 409 STAGING_UNAVAILABLE. ssh_user_switch is false when the server is not root or only offers SSH sessions. The other features are always true.
      */
     async getCapabilities(_templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'terminal.kit.getCapabilities');

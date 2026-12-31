@@ -8,7 +8,7 @@
  */
 import { HttpClient } from '../http-client.js';
 import type { IEventStream, ITypedStreamEvent } from '../http-client.js';
-import type { ApiResponse, AgentBotsListResponse, AgentBotsCreateRequest, AgentBotsCreateResponse, AgentBotsResumeAllResponse, AgentBotsGetResponse, AgentBotsUpdateRequest, AgentBotsUpdateResponse, AgentBotsGetArchiveResponse, AgentBotsCancelTurnRequest, AgentBotsCancelTurnResponse, AgentBotsListDelegatesResponse, AgentBotsStopDelegateRequest, AgentBotsStopDelegateResponse, AgentBotsClearConversationResponse, AgentBotsAnswerGateRequest, AgentBotsAnswerGateResponse, AgentBotsSetGuardrailsRequest, AgentBotsSetGuardrailsResponse, AgentBotsGetLogsResponse, AgentBotsGetMessagingResponse, AgentBotsSetMessagingRequest, AgentBotsSetMessagingResponse, AgentBotsClearArchiveResponse, AgentBotsResetResponse, AgentBotsStreamLogsFrames, AgentBotsGetVoiceCheckResponse } from '../types.js';
+import type { ApiResponse, AgentBotsListResponse, AgentBotsCreateRequest, AgentBotsCreateResponse, AgentBotsResumeAllResponse, AgentBotsGetResponse, AgentBotsUpdateRequest, AgentBotsUpdateResponse, AgentBotsGetArchiveResponse, AgentBotsCancelTurnRequest, AgentBotsCancelTurnResponse, AgentBotsListDelegatesResponse, AgentBotsStopDelegateRequest, AgentBotsStopDelegateResponse, AgentBotsClearConversationResponse, AgentBotsAnswerGateRequest, AgentBotsAnswerGateResponse, AgentBotsSetGuardrailsRequest, AgentBotsSetGuardrailsResponse, AgentBotsGetLogsResponse, AgentBotsGetMessagingResponse, AgentBotsSetMessagingRequest, AgentBotsSetMessagingResponse, AgentBotsClearArchiveResponse, AgentBotsResetResponse, AgentBotsMarkSeenRequest, AgentBotsMarkSeenResponse, AgentBotsStreamLogsFrames, AgentBotsGetVoiceCheckResponse } from '../types.js';
 import { AgentBotsConnectRealtimeWebSocket } from './agent_get-bot-realtime.websocket.js';
 import { AgentBotsConnectTwilioWebSocket } from './agent_stream-bot-twilio.websocket.js';
 import { AgentBotsConnectVoiceWebSocket } from './agent_get-bot-voice.websocket.js';
@@ -739,6 +739,36 @@ export declare abstract class BotsServiceBase {
         serverName?: string;
         server?: string;
     }): Promise<AgentBotsResetResponse>;
+    /**
+     * Say that the owner has seen a Bot&#x27;s log.
+     *
+     * Tells the agent that the owner has seen the Bot's log up to row seq. A client sends it when it shows the chat on the screen; unseen_report of the Bot then goes, unless its report is newer than seq. It begins no turn and writes nothing into the log. Sending it again is safe. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     */
+    markSeen(id: string, data: AgentBotsMarkSeenRequest, options?: {
+        expect_uid?: string;
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentBotsMarkSeenResponse>;
     /**
      * Follow a Bot&#x27;s log (SSE).
      *

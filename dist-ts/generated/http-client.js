@@ -1106,7 +1106,22 @@ function _isNonReplayableBody(body) {
  * which the browser client reads). A literal here, not an import, so this file stays self-contained.
  */
 const _CLIENT_VERSION_HEADER = 'X-Hoody-Client-Version';
-const SDK_VERSION = "1.0.10";
+const SDK_VERSION = "1.0.11";
+/**
+ * Tells the agent from which of its chats this program was started, as the hoody command does (fromChatHeader in
+ * cli/http-client.ts): the chat's id, `none` outside every chat, nothing when an agent's shell has no id. Only where
+ * there is an environment to read: a page in a browser never sends it (the agent's CORS list doesn't name it).
+ * A hint for the agent, never a credential.
+ */
+function _fromChatHeader() {
+    const proc = globalThis.process;
+    if (!proc?.versions?.node || !proc.env)
+        return {};
+    const chat = (proc.env.HOODY_SESSION_ID ?? '').trim();
+    if (/^[\w.-]{1,128}$/.test(chat))
+        return { 'X-Hoody-From-Chat': chat };
+    return chat === '' && !proc.env.HOODY_AGENT_MODE ? { 'X-Hoody-From-Chat': 'none' } : {};
+}
 /**
  * Redaction helpers — keep in sync with lib/redact.ts.
  * Inlined here because generated/http-client.ts is self-contained.
@@ -2524,7 +2539,7 @@ export class HttpClient {
             // The token this attempt goes out with: a 401 is about THIS token, which may no longer be
             // the client's by the time the answer arrives.
             const tokenSent = this.config.token;
-            const headers = this.buildHeaders(data.headers, isExternalUrl);
+            const headers = this.buildHeaders(data.headers, isExternalUrl, data.middlewareContext?._kitNamespace);
             // Whose header it is is decided here, before any middleware can change the header maps it is read from.
             const sdkAddedVersion = this.addsClientVersion(data.headers, isExternalUrl);
             if (isExternalUrl) {
@@ -3028,7 +3043,7 @@ export class HttpClient {
             ? this.buildUrlFromFull(path, data.query)
             : this.buildUrl(path, data.query);
         const isExternalUrl = this.isExternalDestination(isFullUrl, url);
-        const headers = this.buildHeaders(data.headers, isExternalUrl);
+        const headers = this.buildHeaders(data.headers, isExternalUrl, data.middlewareContext?._kitNamespace);
         // Whose header it is is decided here, before any middleware can change the header maps it is read from.
         const sdkAddedVersion = this.addsClientVersion(data.headers, isExternalUrl);
         if (isExternalUrl) {
@@ -4010,7 +4025,7 @@ export class HttpClient {
             ? this.buildUrlFromFull(url, data.query)
             : this.buildUrl(url, data.query);
         const isExternalUrl = this.isExternalDestination(isFullUrl, target);
-        const headers = this.buildHeaders(data.headers, isExternalUrl);
+        const headers = this.buildHeaders(data.headers, isExternalUrl, data.middlewareContext?._kitNamespace);
         // Whose header it is is decided here, before any middleware can change the header maps it is read from.
         const sdkAddedVersion = this.addsClientVersion(data.headers, isExternalUrl);
         if (isExternalUrl) {
@@ -4225,10 +4240,12 @@ export class HttpClient {
      * 'account') names the SDK version in X-Hoody-Client-Version: kit CORS allow-lists do not list it, so a
      * kit request never carries it, a direct-kit client's included. A value the caller or the client's
      * configured headers set for that header is kept.
+     * `kitNamespace`: the service the request goes to; the agent is told from which chat (_fromChatHeader).
      */
-    buildHeaders(customHeaders, external = true) {
+    buildHeaders(customHeaders, external = true, kitNamespace) {
         const headers = {
             'Content-Type': 'application/json',
+            ...(kitNamespace === 'agent' ? _fromChatHeader() : {}),
             ...this.config.headers,
             ...customHeaders,
         };

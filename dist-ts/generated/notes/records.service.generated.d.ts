@@ -131,7 +131,7 @@ export declare abstract class RecordsServiceBase {
     /**
      * Create a database record
      *
-     * Creates a new record in a database with a name and custom field values. The body is optional: no body counts as an empty object.
+     * Creates a new record in a database with a name and custom field values. A value that does not fit its field is refused with 400 `validation_error`: select and multi_select take ids of choices the field has, a date takes a form such as "2026-12-28" or "2026-12-28T00:00:00.000Z". The body is optional: no body counts as an empty object.
      */
     create(notebookId: string, databaseId: string, data?: NotesRecordsCreateRequest, options?: {
         idempotencyKey?: string;
@@ -218,7 +218,7 @@ export declare abstract class RecordsServiceBase {
     /**
      * Update a database record
      *
-     * Updates a record name, avatar, or field values. Fields are merged with existing values. The body is optional: no body counts as an empty object.
+     * Updates a record name, avatar, or field values. Fields are merged with existing values. A value that does not fit its field is refused with 400 `validation_error`: select and multi_select take ids of choices the field has, a date takes a form such as "2026-12-28" or "2026-12-28T00:00:00.000Z". What the record holds in the field already can be sent back. The body is optional: no body counts as an empty object.
      */
     update(notebookId: string, databaseId: string, recordId: string, data?: NotesRecordsUpdateRequest, _templateVars?: {
         projectId?: string;

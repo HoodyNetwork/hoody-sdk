@@ -3639,6 +3639,125 @@ export class BotsServiceBase {
         return this.http.post(requestUrl, requestData);
     }
     /**
+     * Say that the owner has seen a Bot&#x27;s log.
+     *
+     * Tells the agent that the owner has seen the Bot's log up to row seq. A client sends it when it shows the chat on the screen; unseen_report of the Bot then goes, unless its report is newer than seq. It begins no turn and writes nothing into the log. Sending it again is safe. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     */
+    async markSeen(id, data, options, _templateVars) {
+        const { expect_uid, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'agent.bots.markSeen', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
+        this._refuseTemplateVarsIn(options, 'options', 'agent.bots.markSeen');
+        // Validate required parameter: id
+        if (id === undefined || id === null) {
+            throw new ValidationError('id is required', 'id');
+        }
+        // Path parameter id reaches the URL through String(): refuse any other type than its own.
+        if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+            throw new ValidationError('agent.bots.markSeen(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+        }
+        // Runtime constraint validation for id
+        if (id !== undefined && id !== null) {
+        }
+        // Validate required parameter: data
+        if (data === undefined || data === null) {
+            throw new ValidationError('data is required', 'data');
+        }
+        // Runtime constraint validation for expect_uid
+        if (expect_uid !== undefined && expect_uid !== null) {
+        }
+        // Runtime constraint validation for agentRealm
+        if (agentRealm !== undefined && agentRealm !== null) {
+        }
+        const requestData = {};
+        requestData.body = data;
+        // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+        // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+        if (typeof data === 'string')
+            requestData.jsonStringBody = true;
+        // Build query params, filtering out undefined values (allows proxy auto-population)
+        requestData.query = {};
+        if (expect_uid !== undefined) {
+            requestData.query['expect_uid'] = expect_uid;
+        }
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/api/v1/agent/bots/{id}/seen`, _templateVars || {}, requestData.query, { 'id': id }, requestData.body);
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+            const v = String(id);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('id must not be empty', 'id');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+            }
+            return encodeURIComponent(v);
+        });
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (agentRealm !== undefined) {
+            requestData.headers['X-Hoody-Realm'] = String(agentRealm);
+        }
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        requestData.answersJson = true;
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.post(requestUrl, requestData);
+    }
+    /**
      * Follow a Bot&#x27;s log (SSE).
      *
      * Server-Sent Events of the Bot's log: first a `state` frame (the Bot as GET /api/v1/agent/bots/{id} returns it), then the rows after since, then each new row as it is written, and a new `state` frame whenever the Bot changes. Each `row` frame's id is the row's seq: to resume, reconnect with the Last-Event-ID header (an EventSource sends it by itself) or ?since=<last id>. A resume cursor whose rows were moved to the archive in the meantime (POST /api/v1/agent/bots/{id}/forget or /api/v1/agent/bots/{id}/reset), or one ahead of the log (the Bot was deleted and created again), is answered with a `lagged` frame (code replay_gap) before the rows the log still holds. A forget or reset while the stream is open sends an `archived` frame: the rows shown so far are now in the archive. A client that reads too slowly is caught up from the stored log, not dropped. This stream carries finished rows only: the Bot's reply is one `bot` row written when its turn ends, and a turn that ends without reply text writes no row. For a chat view that shows the reply as it is written, the Bot's thinking, its tool calls and when a turn starts and ends, also follow the Bot's own session: GET /api/v1/agent/sessions/{id}/stream, with id the session_id from the `state` frame (it changes after POST /api/v1/agent/bots/{id}/reset). Do not answer the questions on that session whose frame_request kind starts with bot.: the Bot runtime answers them. An `end` frame is sent when the Bot is deleted or the server ends the stream. Heartbeat comments every 15 s. The stream counts toward the per-IP stream cap (--http-max-streams-per-ip). A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.

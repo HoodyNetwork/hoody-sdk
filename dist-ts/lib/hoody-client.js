@@ -33,6 +33,7 @@ import { patchExecRemotePrototype } from './exec-remote.js';
 import { patchSqliteHelpersPrototype } from './sqlite-helpers.js';
 import { patchKvHelpersPrototype } from './kv-helpers.js';
 import { patchPipeServiceHelpers } from './pipe-service-helpers.js';
+import { installNotesPages } from './notes-pages.js';
 import { claimOwnedServices, ownerOf } from './service-owner.js';
 import { ProgramsService } from '../generated/daemon/programs.service.js';
 // NOTE: patchScreenshotSavePrototype is called from index.ts (not here)
@@ -232,6 +233,7 @@ export function patchHoodyClientMetrics(client) {
     claimOwnedServices(client);
     // terminal is a per-instance object, so terminal.run is installed per instance.
     installTerminalRun(client);
+    installNotesPages(client);
     // box.tunnel.expose/pull/serve (lib/tunnel-service-extensions.ts, Node-only)
     // read the URL from the service and the kit credential from this client.
     const tunnelService = client.tunnel;

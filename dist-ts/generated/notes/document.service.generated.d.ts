@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in DocumentService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiResponse, NotesDocumentCreateExportTicketRequest, NotesDocumentCreateExportTicketResponse, NotesDocumentSetRequest, NotesDocumentSetResponse, NotesDocumentUpdateRequest, NotesDocumentUpdateResponse, NotesDocumentAppendRequest, NotesDocumentAppendResponse, NotesDocumentRepairRequest, NotesDocumentRepairResponse } from '../types.js';
+import type { ApiResponse, NotesDocumentCreateExportTicketRequest, NotesDocumentCreateExportTicketResponse, NotesDocumentSetRequest, NotesDocumentSetResponse, NotesDocumentUpdateRequest, NotesDocumentUpdateResponse, NotesDocumentAppendRequest, NotesDocumentAppendResponse, NotesDocumentEditRequest, NotesDocumentEditResponse, NotesDocumentUndoEditResponse, NotesDocumentRepairRequest, NotesDocumentRepairResponse } from '../types.js';
 import type { NotesGetDocumentResponse } from '../types.internal.js';
 import type { FacadeWithout } from '../facade-types.js';
 export declare abstract class DocumentServiceBase {
@@ -121,10 +121,12 @@ export declare abstract class DocumentServiceBase {
     /**
      * Create or replace document
      *
-     * Creates a new document or fully replaces an existing document for a node. Blocks written another way are repaired when there is one right repair, and `repairs` in the answer says what was changed: another name for a type, text on a list item, a missing `parentId` or `index`, `root` as the parent, blocks written inside `children` of another block, a table written as `rows` (with `hasHeaderRow` or `headers`). What the app does not have becomes the nearest it has: a call-out a quote, a collapsible part a heading with its content after it (always open), a picture from an address a link to it, another color the nearest of the app. A task holds only text, so tasks inside a task become the next items of the same list; fields and attributes the app does not know are left out. Anything without one clear meaning, such as an unknown block type or a `parentId` that is not in the document, is refused: `400`, nothing is stored, and `problems` names each block and what to send instead. After a repair the result is compared with what was sent: `unsure` in the answer names a text, an address or a ticked task that was not found again. The write went through; look at the result and send that part again if it is missing.
+     * Creates a new document or fully replaces an existing document for a node. Send either `content` (blocks) or `markdown`, not both. With `markdown`, blocks whose text stayed the same keep their ids, comments and colours. To change a page that has drawings, grids or embedded pages, read it with `output=md&markers=1`, edit the text and send it back with its `<!-- notes:block … -->` lines: they keep those blocks. If such a line is missing or unknown, the request is refused with `400` and nothing is saved. The version before the change is kept, at most one every 5 minutes. Blocks written another way are repaired when there is one right repair, and `repairs` in the answer says what was changed: another name for a type, text on a list item, a missing `parentId` or `index`, `root` as the parent, blocks written inside `children` of another block, a table written as `rows` (with `hasHeaderRow` or `headers`). What the app does not have becomes the nearest it has: a call-out a quote, a collapsible part a heading with its content after it (always open), a picture from an address a link to it, another color the nearest of the app. A task holds only text, so tasks inside a task become the next items of the same list; fields and attributes the app does not know are left out. Anything without one clear meaning, such as an unknown block type or a `parentId` that is not in the document, is refused: `400`, nothing is stored, and `problems` names each block and what to send instead. After a repair the result is compared with what was sent: `unsure` in the answer names a text, an address or a ticked task that was not found again. The write went through; look at the result and send that part again if it is missing.
      */
     set(notebookId: string, nodeId: string, data: NotesDocumentSetRequest, options?: {
+        removeMissing?: "0" | "1" | "true" | "false";
         ifMatch?: string;
+        ifNoneMatch?: "*";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -179,7 +181,7 @@ export declare abstract class DocumentServiceBase {
     /**
      * Append blocks to a document
      *
-     * Appends one or more blocks to the END of a node's rich-text document. The server assigns each block id, parentId, and index. A block may not carry id, parentId or index, and its top-level attrs may not use the keys id, parentId, index, type, __proto__, constructor or prototype in any letter case; such a request is rejected. Provide either `text` (a single block from plain text; newlines are NOT split but stored as one literal block) OR `blocks` (flat root blocks), never both. If the document does not exist yet it is created. Pass `X-Idempotency-Key` to make retries safe (a repeated key+body replays the original response; a different body with the same key returns 409). Appendable block types: paragraph, heading1, heading2, heading3, codeBlock, horizontalRule.
+     * Appends one or more blocks to the END of a node's rich-text document. The server assigns each block id, parentId, and index. A block may not carry id, parentId or index, and its top-level attrs may not use the keys id, parentId, index, type, __proto__, constructor or prototype in any letter case; such a request is rejected. Provide exactly one of `text` (a single block from plain text; newlines are NOT split but stored as one literal block), `blocks` (flat root blocks) or `markdown` (any number of blocks, lists in lists and tables included). If the document does not exist yet it is created. Pass `X-Idempotency-Key` to make retries safe (a repeated key+body replays the original response; a different body with the same key returns 409). Block types for `text` and `blocks`: paragraph, heading1, heading2, heading3, codeBlock, horizontalRule.
      */
     append(notebookId: string, nodeId: string, data: NotesDocumentAppendRequest, options?: {
         ifMatch?: string;
@@ -206,6 +208,64 @@ export declare abstract class DocumentServiceBase {
         serverName?: string;
         server?: string;
     }): Promise<NotesDocumentAppendResponse>;
+    /**
+     * Make small edits in a document
+     *
+     * This sends one request. `client.notes.pages.edit()` waits while somebody is typing. Replaces words and changes settings (a ticked task, the language of a code block, the look of a table cell) without sending whole blocks. The edits are made in order, all of them or none; people who have the page open see them at once, with Undo. An edit of a block in which somebody has changes that are not sent yet is refused with 409 `block_busy` and `Retry-After: 1`: send the same request with the same key again, for about 30 seconds. All other refusals are final. Changes of tabs that do not report what they write (offline, an older version) are not known here: then one of the two stands. With an `X-Idempotency-Key` the request can be sent again when its answer was lost: the first answer is repeated for 7 days.
+     */
+    edit(notebookId: string, nodeId: string, data: NotesDocumentEditRequest, options?: {
+        idempotencyKey?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<NotesDocumentEditResponse>;
+    /**
+     * Undo small edits in a document
+     *
+     * This sends one request. `client.notes.pages.undo()` waits while somebody is typing. Takes back a whole request of `POST …/document/edits`, as long as the page is as that request left it and nobody has changes in it that are not sent yet. So only the latest edit of a page can be undone; `lastEdit` in `GET …/document` names it. An undo is an edit too and can be undone. With an `X-Idempotency-Key` the request can be sent again when its answer was lost: the first answer is repeated for 7 days.
+     */
+    undoEdit(notebookId: string, nodeId: string, editId: string, options?: {
+        idempotencyKey?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<NotesDocumentUndoEditResponse>;
     /**
      * Repair a stored document
      *
@@ -268,12 +328,13 @@ export declare abstract class DocumentServiceBase {
     /**
      * Get document content
      *
-     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
+     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries. `output=md&markers=1` gives Markdown to edit and send back with `PUT`: a block Markdown cannot carry (a drawing, a grid, an embedded page) stands there as a `<!-- notes:block … -->` line, and the ETag names the version it was read from.
      */
     protected __getDocument200Text(notebookId: string, nodeId: string, options?: {
         blockIds?: string;
         lines?: string;
         output?: "json" | "md" | "html";
+        markers?: "0" | "1" | "true" | "false";
         includeComments?: "none" | "appendix";
         ticket?: string;
         ifNoneMatch?: string;
@@ -304,12 +365,13 @@ export declare abstract class DocumentServiceBase {
     /**
      * Get document content
      *
-     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
+     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries. `output=md&markers=1` gives Markdown to edit and send back with `PUT`: a block Markdown cannot carry (a drawing, a grid, an embedded page) stands there as a `<!-- notes:block … -->` line, and the ETag names the version it was read from.
      */
     protected __getDocument200Json(notebookId: string, nodeId: string, options?: {
         blockIds?: string;
         lines?: string;
         output?: "json" | "md" | "html";
+        markers?: "0" | "1" | "true" | "false";
         includeComments?: "none" | "appendix";
         ticket?: string;
         ifNoneMatch?: string;

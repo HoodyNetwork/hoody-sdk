@@ -94,6 +94,8 @@ export declare abstract class InstancesServiceBase {
   
   **Generation guard**: with `expectedGeneration`, `/start` answers only for the running instance with that `instanceGeneration`; another instance, one still starting, or none is `409 INSTANCE_CHANGED` and nothing is created.
   
+  **A browser of your own**: with `exclusive=true`, `/start` never returns a browser that was already there. When one runs or is starting at the address, the answer is `409 INSTANCE_EXISTS`.
+  
   The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
   WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
   
@@ -140,6 +142,7 @@ export declare abstract class InstancesServiceBase {
         permissions?: string[];
         webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp";
         expectedGeneration?: string;
+        exclusive?: boolean;
         stealth?: boolean;
         iframe?: boolean;
         iframe_url?: string;
@@ -189,6 +192,8 @@ export declare abstract class InstancesServiceBase {
   **Size limits**: the options of one instance are capped at 96 KiB (`400 VALIDATION_ERROR` above that). On GET, options travel in the query string, and the whole request head (request line with query string, plus all headers) may be at most 16 KiB (16,384 bytes): a larger request is refused with a bare `431` (no JSON body, no CORS headers) before the 96 KiB check. `POST /api/v1/browser/start` takes the same options in a JSON object body (merged over the query; the body wins on a repeated key), up to the 96 KiB cap and the server's request body limit. Send proxy credentials that way, and `extraHTTPHeaders` only that way (in a query string it is `400 VALIDATION_ERROR`).
   
   **Generation guard**: with `expectedGeneration`, `/start` answers only for the running instance with that `instanceGeneration`; another instance, one still starting, or none is `409 INSTANCE_CHANGED` and nothing is created.
+  
+  **A browser of your own**: with `exclusive=true`, `/start` never returns a browser that was already there. When one runs or is starting at the address, the answer is `409 INSTANCE_EXISTS`.
   
   The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
   WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).

@@ -543,7 +543,7 @@ export class IsosServiceBase {
     /**
      * Delete an installer image
      *
-     * Delete a published image or discard an unfinished upload. This cannot be undone. Refused with 409 `BadState` while any VM has the image attached, because VMs use the image in place and would fail at their next start; the error names those VMs. Also refused with 409 `OperationInProgress` while another call is working on the same digest.
+     * Delete a published image or discard an unfinished upload. This cannot be undone. Refused with 409 `BadState` while any VM has the image attached, because VMs use the image in place and would fail at their next start; the error names those VMs. Refused the same way while a VM's `vm.json` is missing or cannot be read, because what that VM uses is then unknown. Also refused with 409 `OperationInProgress` while another call is working on the same digest.
      */
     async delete(sha256, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'vm.isos.delete');

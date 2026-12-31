@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in TimersService.
  */
 import { HttpClient } from '../http-client.js';
-import type { AgentTimersGetResponse } from '../types.js';
+import type { AgentTimersGetResponse, AgentTimersUpdateRequest, AgentTimersUpdateResponse, AgentTimersDeleteResponse, AgentTimersRunResponse } from '../types.js';
 export declare abstract class TimersServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -104,4 +104,90 @@ export declare abstract class TimersServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<AgentTimersGetResponse>;
+    /**
+     * Change when a timer rings.
+     *
+     * Gives a repeating timer made with the hoody-timer skill other times: either days, at and zone together, or every_seconds. Its name, task, history and chat stay. The timer and its entry in the schedules of the computer change together: when the entry cannot be changed, the timer keeps its old times (409 timer_entry_unchanged). 502 timer_entry_unknown: the schedules gave no clear answer; read the entry again and retry. A one-time timer, one that is over and one paused on a copied computer are 409 timer_refused. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    update(timer_id: string, data?: AgentTimersUpdateRequest, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }, requestOptions?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<AgentTimersUpdateResponse>;
+    /**
+     * End a reminder or watch.
+     *
+     * Ends one timer made with the hoody-timer skill and removes its folder, whichever session it wakes. Only the timer ends: what a watch looked at is not touched. timer_id is the name of its folder, which the command of its cron entry carries. state says how it went. ended: it is over and its folder is gone. finishing: it is over, and a run in progress ends without waking anybody. gone: there is no such timer any more, only a cron entry may be left. other_computer: this computer is a copy, and the timer was made on computer_id; the copy's folder is gone and the timer there goes on. After each of these the caller deletes the cron entry; this route does not. On 409 timer_busy and 409 timer_other_entry nothing was done: leave the entry. Calling it again is safe. When the timer woke a Bot, the Bot's log says that it ended; that begins no turn. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    delete(timer_id: string, options?: {
+        entry_id?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentTimersDeleteResponse>;
+    /**
+     * Run a timer once, now.
+     *
+     * Wakes the timer's session once more with its task. Its times, counts and end stay as they are, and a session nobody has open is opened, as when it rings. 202 says that the session has the wake; its work shows in that chat, and last_run of GET /api/v1/agent/timers/{timer_id} does not speak of it. 409 timer_busy: a run is due or going on. 409 timer_refused: a watch, which checks by itself, a timer that is over, or one paused on a copied computer. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    run(timer_id: string, options?: {
+        idempotencyKey?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentTimersRunResponse>;
 }

@@ -290,6 +290,8 @@ export interface UnknownServerMessage {
         note: string;
         ack: string;
     };
+    /** true when a timer's message was part of the turn. Omitted otherwise. */
+    woken_by_timer?: boolean;
     /** On a helper_gates session, the background task of the helper that asked. Omitted otherwise. */
     task_id?: string;
     /** What they became. */
@@ -306,6 +308,10 @@ export interface UnknownServerMessage {
     status?: 'clean' | 'findings_open' | 'incomplete' | 'interrupted' | 'superseded' | 'refused';
     /** Why the stream ended: "session closed" or "session not authorized" (the session's owner is no longer the active account). */
     reason?: string;
+    /** The finer code under reason. With reason auto_review_failed it is why the reviewer's run broke off: rate_limit, context_overflow, timeout, network, provider, auth, refusal, bad_reply or unknown. Open set: show a cause you do not know as reason alone. Omitted when reason says it all. */
+    cause?: string;
+    /** With retry_after_secs: when that wait ends, RFC 3339 in UTC (for example 2026-10-10T14:47:00Z), the same time the message names. Send the message again after it. Omitted otherwise. */
+    retry_at?: string;
     /** A sentence for the user. Omitted when done. */
     message?: string;
     /** With state done: the report's first line as a person reads it. */
@@ -354,7 +360,7 @@ export interface UnknownServerMessage {
         tokens: number;
         wall_ms: number;
     };
-    /** On a requested review: true when its findings were sent to the agent to fix, as a new turn. That turn is reviewed and reports under its own turn_id; this report never says the findings were fixed. Omitted otherwise. */
+    /** On a requested review: true when its findings were sent to the agent to fix, as a new turn. Unless it only looks something up, that turn is reviewed and reports under its own turn_id; this report never says the findings were fixed. Omitted otherwise. */
     fix_sent?: boolean;
     /** On a requested review whose findings were handed to the agent: the turn they were sent as, the turn_id its event.user_echo (provenance auto_review) and agent_done carry. With fix_sent the turn was queued; without it (the daemon stopped after the hand-off) whether it ran is not known. Omitted otherwise. */
     fix_turn_id?: string;
@@ -459,6 +465,24 @@ export interface UnknownServerMessage {
     limit?: string;
     /** With limit: the model that judged this step, provider first (for example claude-code/claude-sonnet-5-5). It can be wrong, so a person decides. Omitted when it is not known. */
     limit_model?: string;
+    /** On an approval: the step for a person, made by the program from the call, never by a model. text is one plain sentence that names everything that changes what a yes means. Without text the program does not know the step completely: unknown_tool then names its tool, or show is command or detail, and everything that decides the step stands open on the card. plain is omitted when a rule stopped the step, when it opens stored credentials, and under an agent's own title: show the whole step then. */
+    plain?: {
+        text?: string;
+        content?: boolean;
+        head?: string;
+        task?: boolean;
+        unknown_tool?: string;
+        show?: string;
+        args?: {
+            name: string;
+            value: string;
+        }[];
+        more?: boolean;
+        fields?: {
+            name: string;
+            value: string;
+        }[];
+    };
     /** The agent's coarse risk label for the call: read, write or destructive for a fleet action, write for a file write or edit, destructive for a file delete, high for a human-only gate, credential_access when a read, write or unknown call touches a known credential store (a label only: it parks and denies nothing by itself), unknown when the call has no class. Omitted by an older agent. */
     risk?: 'read' | 'write' | 'destructive' | 'high' | 'credential_access' | 'unknown';
     /** true when no automatic policy may answer this gate; a person must. Always present. */
@@ -513,8 +537,6 @@ export interface UnknownServerMessage {
     max_steps?: number;
     /** The seconds the model provider asked to wait before the next request: always with code quota_wait_too_long (the turn ended instead of waiting), and on a failed model request whose last answer (a rate limit or a busy provider) named a wait. Send the message again after that. Omitted otherwise. */
     retry_after_secs?: number;
-    /** With retry_after_secs: when that wait ends, RFC 3339 in UTC (for example 2026-10-10T14:47:00Z), the same time the message names. Send the message again after it. Omitted otherwise. */
-    retry_at?: string;
     /** With code delegated_version_unsupported: the Claude Code version on the computer that runs the session. Omitted otherwise. */
     version?: string;
     /** With code delegated_version_unsupported: the lowest Claude Code version the session needs. Omitted otherwise. */
@@ -692,6 +714,16 @@ export interface UnknownServerMessage {
     turn_idx?: number;
     /** On the message that hands a Bot's helper its task: how much of the start of text is standing rules, in UTF-16 units; the task begins there. As rules_len of a transcript's text block. Omitted otherwise. */
     rules_len?: number;
+    /** On a message that was handed to the session through its commands, such as one sent while the agent works: who sent it. As from of a transcript's text block. Omitted otherwise. */
+    from?: 'user' | 'user_via_bot' | 'bot' | 'session' | 'system' | 'several';
+    /** With from: when it was sent, the first one when several came as one. */
+    sent_at?: string;
+    /** With from several: the messages in text, each with its own sender. As parts of a transcript's text block. Omitted otherwise. */
+    parts?: ({
+        from: 'user' | 'user_via_bot' | 'bot' | 'session' | 'system';
+        sent_at: string;
+        text: string;
+    })[];
     /** The tag the sending client attached to its input. A client drops an echo carrying its own tag (it already shows the message). On a turn dispatched through this API it is the turn id. Omitted on turns the agent started itself. */
     echo_tag?: string;
     /** Set when a loop fire started the turn: the loop. Omitted otherwise. */
@@ -727,7 +759,7 @@ export interface UnknownServerMessage {
     category?: string;
     /** On a frame_tools session, a question the model's request_view parked: what it asks the Frame to make. The Frame answers it on /answer with its status JSON as answer. On a Bot's own session, a call to one of the Bot's tools (kind bot.dispatch, bot.message, bot.stop, bot.delegates, bot.answer_gate, bot.peek, bot.wait, bot.files or bot.send_file), answered by the Bot runtime. Omitted on every other question. */
     frame_request?: {
-        kind: 'view' | 'bot.dispatch' | 'bot.message' | 'bot.stop' | 'bot.delegates' | 'bot.answer_gate' | 'bot.peek' | 'bot.wait' | 'bot.files' | 'bot.send_file' | 'bot.look';
+        kind: 'view' | 'bot.dispatch' | 'bot.message' | 'bot.stop' | 'bot.delegates' | 'bot.answer_gate' | 'bot.peek' | 'bot.wait' | 'bot.files' | 'bot.send_file' | 'bot.look' | 'bot.link_note' | 'bot.link_end';
         request: string;
         id: string;
         tool_use_id?: string;
