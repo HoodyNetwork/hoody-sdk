@@ -37,6 +37,8 @@ import type {
   AgentBotsSetMessagingResponse,
   AgentBotsClearArchiveResponse,
   AgentBotsResetResponse,
+  AgentBotsMarkSeenRequest,
+  AgentBotsMarkSeenResponse,
   AgentBotsStreamLogsFrames,
   AgentBotsGetVoiceCheckResponse,
 } from '../types.js';
@@ -3721,6 +3723,125 @@ export abstract class BotsServiceBase {
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentBotsResetResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Say that the owner has seen a Bot&#x27;s log.
+   *
+   * Tells the agent that the owner has seen the Bot's log up to row seq. A client sends it when it shows the chat on the screen; unseen_report of the Bot then goes, unless its report is newer than seq. It begins no turn and writes nothing into the log. Sending it again is safe. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+   */
+  async markSeen(id: string, data: AgentBotsMarkSeenRequest, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentBotsMarkSeenResponse> {
+   const { expect_uid, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'agent.bots.markSeen', [['realm', 'agentRealm'], ['XHoodyRealm', 'agentRealm']]);
+   this._refuseTemplateVarsIn(options, 'options', 'agent.bots.markSeen');
+   // Validate required parameter: id
+   if (id === undefined || id === null) {
+     throw new ValidationError('id is required', 'id');
+   }
+   // Path parameter id reaches the URL through String(): refuse any other type than its own.
+   if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+     throw new ValidationError('agent.bots.markSeen(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+   }
+   // Runtime constraint validation for id
+   if (id !== undefined && id !== null) {
+   }
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+   // Runtime constraint validation for expect_uid
+   if (expect_uid !== undefined && expect_uid !== null) {
+   }
+   // Runtime constraint validation for agentRealm
+   if (agentRealm !== undefined && agentRealm !== null) {
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (expect_uid !== undefined) {
+      requestData.query['expect_uid'] = expect_uid;
+    }
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/bots/{id}/seen`, _templateVars || {}, requestData.query, { 'id': id }, requestData.body);
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+      const v = String(id);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('id must not be empty', 'id');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+      }
+      return encodeURIComponent(v);
+    });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (agentRealm !== undefined) {
+      requestData.headers['X-Hoody-Realm'] = String(agentRealm);
+    }
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.post<AgentBotsMarkSeenResponse>(requestUrl, requestData);
     
   }
 

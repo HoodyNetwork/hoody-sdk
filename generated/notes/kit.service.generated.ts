@@ -382,9 +382,9 @@ export abstract class KitServiceBase {
 
 
   /**
-   * Optional features of this server
+   * Optional features and default notebook status
    *
-   * Lists the optional API features this Notes server has, so a client can tell a newer server from an older one before calling them. It reads no identity and creates no user or notebook. An older server answers 404 `not_found`.
+   * Lists the optional API features this Notes server has, so a client can tell a newer server from an older one before calling them. When available, hasNotebook tells clients whether they can call GET /me without creating the default notebook. It reads no identity and creates no user or notebook. An older server answers 404 `not_found`.
    */
   async getCapabilities(_templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<NotesKitGetCapabilitiesResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'notes.kit.getCapabilities');

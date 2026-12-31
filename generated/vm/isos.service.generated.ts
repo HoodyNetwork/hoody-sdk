@@ -577,7 +577,7 @@ On a resume, sending a different `bytes` replaces the declared total if it is at
   /**
    * Delete an installer image
    *
-   * Delete a published image or discard an unfinished upload. This cannot be undone. Refused with 409 `BadState` while any VM has the image attached, because VMs use the image in place and would fail at their next start; the error names those VMs. Also refused with 409 `OperationInProgress` while another call is working on the same digest.
+   * Delete a published image or discard an unfinished upload. This cannot be undone. Refused with 409 `BadState` while any VM has the image attached, because VMs use the image in place and would fail at their next start; the error names those VMs. Refused the same way while a VM's `vm.json` is missing or cannot be read, because what that VM uses is then unknown. Also refused with 409 `OperationInProgress` while another call is working on the same digest.
    */
   async delete(sha256: string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<ApiResponse<unknown>> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'vm.isos.delete');

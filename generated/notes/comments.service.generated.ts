@@ -8,7 +8,7 @@
  */
 
 import { HttpClient } from '../http-client.js';
-import { ValidationError } from '../errors.js';
+import { ValidationError, refuseRetiredOptions } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
 import type {
   ApiResponse,
@@ -331,8 +331,8 @@ export abstract class CommentsServiceBase {
    *
    * Returns all comments for a document node.
    */
-  async list(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesCommentsListResponse> {
-   const { limit, offset, cursor, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async list(notebookId: string, nodeId: string, options?: { count?: "open"; limit?: number; offset?: number; cursor?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesCommentsListResponse> {
+   const { count, limit, offset, cursor, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'notes.comments.list');
    // Validate required parameter: notebookId
    if (notebookId === undefined || notebookId === null) {
@@ -355,6 +355,12 @@ export abstract class CommentsServiceBase {
    }
    // Runtime constraint validation for nodeId
    if (nodeId !== undefined && nodeId !== null) {
+   }
+   // Runtime constraint validation for count
+   if (count !== undefined && count !== null) {
+     if (!['open'].includes(count)) {
+       throw new ValidationError('count must be one of: open', 'count');
+     }
    }
    // Runtime constraint validation for limit
    if (limit !== undefined && limit !== null) {
@@ -397,6 +403,9 @@ export abstract class CommentsServiceBase {
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
+    if (count !== undefined) {
+      requestData.query['count'] = count;
+    }
     if (limit !== undefined) {
       requestData.query['limit'] = limit;
     }
@@ -750,8 +759,11 @@ export abstract class CommentsServiceBase {
    *
    * Creates a new comment on a document node.
    */
-  async create(notebookId: string, nodeId: string, data: NotesCommentsCreateRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<NotesCommentsCreateResponse> {
-   this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'notes.comments.create');
+  async create(notebookId: string, nodeId: string, data: NotesCommentsCreateRequest, options?: { idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesCommentsCreateResponse> {
+   const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'notes.comments.create', [['XIdempotencyKey', 'idempotencyKey']]);
+   this._refuseTemplateVarsIn(options, 'options', 'notes.comments.create');
    // Validate required parameter: notebookId
    if (notebookId === undefined || notebookId === null) {
      throw new ValidationError('notebookId is required', 'notebookId');
@@ -777,6 +789,12 @@ export abstract class CommentsServiceBase {
    // Validate required parameter: data
    if (data === undefined || data === null) {
      throw new ValidationError('data is required', 'data');
+   }
+   // Runtime constraint validation for idempotencyKey
+   if (idempotencyKey !== undefined && idempotencyKey !== null) {
+     if (typeof idempotencyKey === 'string' && idempotencyKey.length > 256) {
+       throw new ValidationError('idempotencyKey must be at most 256 characters', 'idempotencyKey');
+     }
    }
     const requestData: any = {};
     requestData.body = data;
@@ -815,49 +833,62 @@ export abstract class CommentsServiceBase {
       }
       return encodeURIComponent(v);
     });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (idempotencyKey !== undefined && idempotencyKey !== null) {
+      requestData.headers['X-Idempotency-Key'] = String(idempotencyKey);
+    }
+    // The server deduplicates on this header: a request that sends a key is retry-safe.
+    requestData.declaredIdempotencyKeyHeader = 'X-Idempotency-Key';
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
-    this._mergeCallHeaders(requestData, requestOptions?.headers);
-    if (requestOptions?.signal) {
-      requestData.signal = requestOptions.signal;
+    this._mergeCallHeaders(requestData, __callHeaders);
+    // One key per call, the same on every retry of it (the client fills one in when the caller
+    // sets none): the server answers a repeat with the first result, so this request may be
+    // retried like an idempotent one.
+    requestData.idempotencyKeyHeader = 'X-Idempotency-Key';
+    if (signal) {
+      requestData.signal = signal;
     }
-    if (requestOptions?.timeoutMs !== undefined) {
-      requestData.timeoutMs = requestOptions.timeoutMs;
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
     }
-    if (requestOptions?.retries !== undefined) {
-      requestData.retries = requestOptions.retries;
+    if (retries !== undefined) {
+      requestData.retries = retries;
     }
-    if (requestOptions?.retryDelayMs !== undefined) {
-      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
     }
-    if (requestOptions?.retryOnStatuses !== undefined) {
-      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
     }
-    if (requestOptions?.middlewareContext !== undefined) {
-      requestData.middlewareContext = requestOptions.middlewareContext;
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
     }
-    if (requestOptions?.authRetry !== undefined) {
-      requestData.authRetry = requestOptions.authRetry;
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
     }
-    if (requestOptions?.cache !== undefined) {
-      requestData.cache = requestOptions.cache;
+    if (cache !== undefined) {
+      requestData.cache = cache;
     }
-    if (requestOptions?.rawResponse !== undefined) {
-      requestData.rawResponse = requestOptions.rawResponse;
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
     }
-    if (requestOptions?.responseType !== undefined) {
-      requestData.responseType = requestOptions.responseType;
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
     }
-    if (requestOptions?.responseIsFinal === true) {
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
       requestData.responseIsFinal = true;
     }
-    if (requestOptions?.keyedInProgressWait !== undefined) {
-      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
     }
-    if (requestOptions?.redactBodyKeys !== undefined) {
-      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
     }
-    if (requestOptions?.maxResponseBytes !== undefined) {
-      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
     }
     requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.

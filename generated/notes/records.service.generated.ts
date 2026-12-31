@@ -754,7 +754,7 @@ export abstract class RecordsServiceBase {
   /**
    * Create a database record
    *
-   * Creates a new record in a database with a name and custom field values. The body is optional: no body counts as an empty object.
+   * Creates a new record in a database with a name and custom field values. A value that does not fit its field is refused with 400 `validation_error`: select and multi_select take ids of choices the field has, a date takes a form such as "2026-12-28" or "2026-12-28T00:00:00.000Z". The body is optional: no body counts as an empty object.
    */
   async create(notebookId: string, databaseId: string, data?: NotesRecordsCreateRequest, options?: { idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesRecordsCreateResponse> {
    const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1163,7 +1163,7 @@ export abstract class RecordsServiceBase {
   /**
    * Update a database record
    *
-   * Updates a record name, avatar, or field values. Fields are merged with existing values. The body is optional: no body counts as an empty object.
+   * Updates a record name, avatar, or field values. Fields are merged with existing values. A value that does not fit its field is refused with 400 `validation_error`: select and multi_select take ids of choices the field has, a date takes a form such as "2026-12-28" or "2026-12-28T00:00:00.000Z". What the record holds in the field already can be sent back. The body is optional: no body counts as an empty object.
    */
   async update(notebookId: string, databaseId: string, recordId: string, data?: NotesRecordsUpdateRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<NotesRecordsUpdateResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'notes.records.update');

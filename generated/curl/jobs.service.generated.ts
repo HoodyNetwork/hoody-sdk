@@ -350,9 +350,11 @@ export abstract class JobsServiceBase {
 - Identify failed requests for retry
 
 Each row's `url` has its credentials masked as in `GET /api/v1/curl/jobs/{id}`, and `method` is the method that was sent: `POST` for a request with a body and no `method`, never null.
+
+A job made by a schedule carries its `schedule_id`. With `?schedule_id=` the list holds the runs of that schedule only, `meta.total` counts those, and the answer repeats the `schedule_id`. An id no job carries gives an empty list.
    */
-  async list(options?: { page?: number; limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<CurlJobsListResponse> {
-   const { page, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async list(options?: { page?: number; limit?: number; schedule_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<CurlJobsListResponse> {
+   const { page, limit, schedule_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'curl.jobs.list');
    // Runtime constraint validation for page
    if (page !== undefined && page !== null) {
@@ -380,6 +382,9 @@ Each row's `url` has its credentials masked as in `GET /api/v1/curl/jobs/{id}`, 
      }
      }
    }
+   // Runtime constraint validation for schedule_id
+   if (schedule_id !== undefined && schedule_id !== null) {
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -388,6 +393,9 @@ Each row's `url` has its credentials masked as in `GET /api/v1/curl/jobs/{id}`, 
     }
     if (limit !== undefined) {
       requestData.query['limit'] = limit;
+    }
+    if (schedule_id !== undefined) {
+      requestData.query['schedule_id'] = schedule_id;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).

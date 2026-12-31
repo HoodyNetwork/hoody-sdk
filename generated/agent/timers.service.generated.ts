@@ -8,11 +8,15 @@
  */
 
 import { HttpClient } from '../http-client.js';
-import { ValidationError } from '../errors.js';
+import { ValidationError, refuseRetiredOptions } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
 import type {
   ApiResponse,
   AgentTimersGetResponse,
+  AgentTimersUpdateRequest,
+  AgentTimersUpdateResponse,
+  AgentTimersDeleteResponse,
+  AgentTimersRunResponse,
 } from '../types.js';
 
 export abstract class TimersServiceBase {
@@ -401,6 +405,313 @@ export abstract class TimersServiceBase {
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.get<AgentTimersGetResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Change when a timer rings.
+   *
+   * Gives a repeating timer made with the hoody-timer skill other times: either days, at and zone together, or every_seconds. Its name, task, history and chat stay. The timer and its entry in the schedules of the computer change together: when the entry cannot be changed, the timer keeps its old times (409 timer_entry_unchanged). 502 timer_entry_unknown: the schedules gave no clear answer; read the entry again and retry. A one-time timer, one that is over and one paused on a copied computer are 409 timer_refused. Process-wide: every scope header is 400 realm_scope_unsupported.
+   */
+  async update(timer_id: string, data?: AgentTimersUpdateRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<AgentTimersUpdateResponse> {
+   this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'agent.timers.update');
+   // Validate required parameter: timer_id
+   if (timer_id === undefined || timer_id === null) {
+     throw new ValidationError('timer_id is required', 'timer_id');
+   }
+   // Path parameter timer_id reaches the URL through String(): refuse any other type than its own.
+   if (typeof timer_id !== 'string' && (typeof timer_id !== 'number' || !Number.isFinite(timer_id))) {
+     throw new ValidationError('agent.timers.update(timer_id): expected string, got ' + (timer_id === null ? 'null' : Array.isArray(timer_id) ? 'array' : typeof timer_id === 'number' ? 'number ' + timer_id : typeof timer_id), 'timer_id');
+   }
+   // Runtime constraint validation for timer_id
+   if (timer_id !== undefined && timer_id !== null) {
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/timers/{timer_id}`, _templateVars || {}, requestData.query, { 'timer_id': timer_id }, requestData.body);
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'timer_id' + '}', () => {
+      const v = String(timer_id);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('timer_id must not be empty', 'timer_id');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('timer_id must not be a "." or ".." path segment', 'timer_id');
+      }
+      return encodeURIComponent(v);
+    });
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, requestOptions?.headers);
+    if (requestOptions?.signal) {
+      requestData.signal = requestOptions.signal;
+    }
+    if (requestOptions?.timeoutMs !== undefined) {
+      requestData.timeoutMs = requestOptions.timeoutMs;
+    }
+    if (requestOptions?.retries !== undefined) {
+      requestData.retries = requestOptions.retries;
+    }
+    if (requestOptions?.retryDelayMs !== undefined) {
+      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    }
+    if (requestOptions?.retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    }
+    if (requestOptions?.middlewareContext !== undefined) {
+      requestData.middlewareContext = requestOptions.middlewareContext;
+    }
+    if (requestOptions?.authRetry !== undefined) {
+      requestData.authRetry = requestOptions.authRetry;
+    }
+    if (requestOptions?.cache !== undefined) {
+      requestData.cache = requestOptions.cache;
+    }
+    if (requestOptions?.rawResponse !== undefined) {
+      requestData.rawResponse = requestOptions.rawResponse;
+    }
+    if (requestOptions?.responseType !== undefined) {
+      requestData.responseType = requestOptions.responseType;
+    }
+    if (requestOptions?.responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (requestOptions?.keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    }
+    if (requestOptions?.redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    }
+    if (requestOptions?.maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.patch<AgentTimersUpdateResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * End a reminder or watch.
+   *
+   * Ends one timer made with the hoody-timer skill and removes its folder, whichever session it wakes. Only the timer ends: what a watch looked at is not touched. timer_id is the name of its folder, which the command of its cron entry carries. state says how it went. ended: it is over and its folder is gone. finishing: it is over, and a run in progress ends without waking anybody. gone: there is no such timer any more, only a cron entry may be left. other_computer: this computer is a copy, and the timer was made on computer_id; the copy's folder is gone and the timer there goes on. After each of these the caller deletes the cron entry; this route does not. On 409 timer_busy and 409 timer_other_entry nothing was done: leave the entry. Calling it again is safe. When the timer woke a Bot, the Bot's log says that it ended; that begins no turn. Process-wide: every scope header is 400 realm_scope_unsupported.
+   */
+  async delete(timer_id: string, options?: { entry_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentTimersDeleteResponse> {
+   const { entry_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   this._refuseTemplateVarsIn(options, 'options', 'agent.timers.delete');
+   // Validate required parameter: timer_id
+   if (timer_id === undefined || timer_id === null) {
+     throw new ValidationError('timer_id is required', 'timer_id');
+   }
+   // Path parameter timer_id reaches the URL through String(): refuse any other type than its own.
+   if (typeof timer_id !== 'string' && (typeof timer_id !== 'number' || !Number.isFinite(timer_id))) {
+     throw new ValidationError('agent.timers.delete(timer_id): expected string, got ' + (timer_id === null ? 'null' : Array.isArray(timer_id) ? 'array' : typeof timer_id === 'number' ? 'number ' + timer_id : typeof timer_id), 'timer_id');
+   }
+   // Runtime constraint validation for timer_id
+   if (timer_id !== undefined && timer_id !== null) {
+   }
+   // Runtime constraint validation for entry_id
+   if (entry_id !== undefined && entry_id !== null) {
+     if (typeof entry_id === 'string' && !new RegExp('^[0-9a-fA-F-]{36}$').test(entry_id)) {
+       throw new ValidationError('entry_id must match pattern: ^[0-9a-fA-F-]{36}$', 'entry_id');
+     }
+   }
+    const requestData: any = {};
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (entry_id !== undefined) {
+      requestData.query['entry_id'] = entry_id;
+    }
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/timers/{timer_id}`, _templateVars || {}, requestData.query, { 'timer_id': timer_id });
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'timer_id' + '}', () => {
+      const v = String(timer_id);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('timer_id must not be empty', 'timer_id');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('timer_id must not be a "." or ".." path segment', 'timer_id');
+      }
+      return encodeURIComponent(v);
+    });
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.delete<AgentTimersDeleteResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Run a timer once, now.
+   *
+   * Wakes the timer's session once more with its task. Its times, counts and end stay as they are, and a session nobody has open is opened, as when it rings. 202 says that the session has the wake; its work shows in that chat, and last_run of GET /api/v1/agent/timers/{timer_id} does not speak of it. 409 timer_busy: a run is due or going on. 409 timer_refused: a watch, which checks by itself, a timer that is over, or one paused on a copied computer. Process-wide: every scope header is 400 realm_scope_unsupported.
+   */
+  async run(timer_id: string, options?: { idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentTimersRunResponse> {
+   const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'agent.timers.run', [['IdempotencyKey', 'idempotencyKey']]);
+   this._refuseTemplateVarsIn(options, 'options', 'agent.timers.run');
+   // Validate required parameter: timer_id
+   if (timer_id === undefined || timer_id === null) {
+     throw new ValidationError('timer_id is required', 'timer_id');
+   }
+   // Path parameter timer_id reaches the URL through String(): refuse any other type than its own.
+   if (typeof timer_id !== 'string' && (typeof timer_id !== 'number' || !Number.isFinite(timer_id))) {
+     throw new ValidationError('agent.timers.run(timer_id): expected string, got ' + (timer_id === null ? 'null' : Array.isArray(timer_id) ? 'array' : typeof timer_id === 'number' ? 'number ' + timer_id : typeof timer_id), 'timer_id');
+   }
+   // Runtime constraint validation for timer_id
+   if (timer_id !== undefined && timer_id !== null) {
+   }
+   // Runtime constraint validation for idempotencyKey
+   if (idempotencyKey !== undefined && idempotencyKey !== null) {
+   }
+    const requestData: any = {};
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/timers/{timer_id}/run`, _templateVars || {}, requestData.query, { 'timer_id': timer_id });
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'timer_id' + '}', () => {
+      const v = String(timer_id);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('timer_id must not be empty', 'timer_id');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('timer_id must not be a "." or ".." path segment', 'timer_id');
+      }
+      return encodeURIComponent(v);
+    });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (idempotencyKey !== undefined && idempotencyKey !== null) {
+      requestData.headers['Idempotency-Key'] = String(idempotencyKey);
+    }
+    // The server deduplicates on this header: a request that sends a key is retry-safe.
+    requestData.declaredIdempotencyKeyHeader = 'Idempotency-Key';
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    // One key per call, the same on every retry of it (the client fills one in when the caller
+    // sets none): the server answers a repeat with the first result, so this request may be
+    // retried like an idempotent one.
+    requestData.idempotencyKeyHeader = 'Idempotency-Key';
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    requestData.answersJson = true;
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.post<AgentTimersRunResponse>(requestUrl, requestData);
     
   }
 
