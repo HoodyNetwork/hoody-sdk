@@ -20772,6 +20772,25 @@
       },
       "kind": "item"
     },
+    "notes_editDocument": {
+      "op": "notes_editDocument",
+      "command": "hoody notes document edit --node-id <node-id> --label <label> --edits <edits> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/edits",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "notes_exportBlockSvg": {
       "op": "notes_exportBlockSvg",
       "command": "hoody notes document blocks export --node-id <node-id> --block-id <block-id> -c <computer>",
@@ -20943,6 +20962,25 @@
       },
       "kind": "item"
     },
+    "notes_getView": {
+      "op": "notes_getView",
+      "command": "hoody notes views get --view-id <view-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/notes/notebooks/{notebookId}/views/{viewId}",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "notes_healthCheck": {
       "op": "notes_healthCheck",
       "command": "hoody notes health -c <computer>",
@@ -21076,6 +21114,25 @@
       },
       "kind": "list"
     },
+    "notes_listNodeLinks": {
+      "op": "notes_listNodeLinks",
+      "command": "hoody notes nodes links list --node-id <node-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
     "notes_listNodes": {
       "op": "notes_listNodes",
       "command": "hoody notes nodes list -c <computer>",
@@ -21133,6 +21190,25 @@
       },
       "kind": "list"
     },
+    "notes_listRecentNodes": {
+      "op": "notes_listRecentNodes",
+      "command": "hoody notes recent -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/notes/notebooks/{notebookId}/recent",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
     "notes_listRecords": {
       "op": "notes_listRecords",
       "command": "hoody notes records list --database-id <database-id> -c <computer>",
@@ -21141,6 +21217,44 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "notes_listTrash": {
+      "op": "notes_listTrash",
+      "command": "hoody notes trash list -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/notes/notebooks/{notebookId}/trash",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "notes_listViews": {
+      "op": "notes_listViews",
+      "command": "hoody notes views list -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/notes/notebooks/{notebookId}/views",
         "base": "kit"
       },
       "category": "read",
@@ -21211,7 +21325,7 @@
     },
     "notes_putDocument": {
       "op": "notes_putDocument",
-      "command": "hoody notes document set --node-id <node-id> --content <content> -c <computer>",
+      "command": "hoody notes document set --node-id <node-id> -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -21287,6 +21401,25 @@
       },
       "kind": "item"
     },
+    "notes_repairDocument": {
+      "op": "notes_repairDocument",
+      "command": "hoody notes document repair --node-id <node-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/repair",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "notes_resolveComment": {
       "op": "notes_resolveComment",
       "command": "hoody notes comments resolve --node-id <node-id> --comment-id <comment-id> -c <computer>",
@@ -21325,6 +21458,30 @@
       },
       "kind": "item"
     },
+    "notes_searchNotebook": {
+      "op": "notes_searchNotebook",
+      "command": "hoody notes search <words> -c <computer>",
+      "args": [
+        {
+          "name": "words",
+          "from": "query.q"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/notes/notebooks/{notebookId}/search",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
     "notes_searchRecords": {
       "op": "notes_searchRecords",
       "command": "hoody notes records search --database-id <database-id> -c <computer>",
@@ -21343,6 +21500,44 @@
         "kind": "sync"
       },
       "kind": "list"
+    },
+    "notes_showInView": {
+      "op": "notes_showInView",
+      "command": "hoody notes views show --view-id <view-id> --node-id <node-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/notes/notebooks/{notebookId}/views/{viewId}/show",
+        "base": "kit"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "async"
+      },
+      "kind": "item"
+    },
+    "notes_undoDocumentEdit": {
+      "op": "notes_undoDocumentEdit",
+      "command": "hoody notes document undo --node-id <node-id> --edit-id <edit-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/edits/{editId}/undo",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
     },
     "notes_updateCollaborator": {
       "op": "notes_updateCollaborator",
