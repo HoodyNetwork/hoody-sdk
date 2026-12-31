@@ -1,5 +1,5 @@
 /**
- * Hoody SDK v1.0.10
+ * Hoody SDK v1.0.11
  * Browser Build (IIFE) - Complete Mono-File
  * Includes: SDK + Socket.IO Client
  *
@@ -2366,6 +2366,7 @@ var HoodySDK = (() => {
     HoodyClient: () => HoodyClient2,
     HttpClient: () => HttpClient,
     NOTES_UPLOAD_CHUNK_BYTES: () => NOTES_UPLOAD_CHUNK_BYTES,
+    NotesPageError: () => NotesPageError,
     NotificationDisplayClient: () => NotificationDisplayClient,
     PIPE_WS_MAX_MESSAGE_BYTES: () => PIPE_WS_MAX_MESSAGE_BYTES,
     PipeBrowser: () => PipeBrowser,
@@ -69304,6 +69305,8 @@ var HoodySDK = (() => {
     
     **Generation guard**: with `expectedGeneration`, `/start` answers only for the running instance with that `instanceGeneration`; another instance, one still starting, or none is `409 INSTANCE_CHANGED` and nothing is created.
     
+    **A browser of your own**: with `exclusive=true`, `/start` never returns a browser that was already there. When one runs or is starting at the address, the answer is `409 INSTANCE_EXISTS`.
+    
     The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
     WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
     
@@ -69311,7 +69314,7 @@ var HoodySDK = (() => {
     **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
        */
     async start(options, _templateVars) {
-      const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, exclusive, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, shareKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "browser.instances.start", [["XHoodyShareKey", "shareKey"]]);
       this._refuseTemplateVarsIn(options, "options", "browser.instances.start");
       if (browser_id !== void 0 && browser_id !== null) {
@@ -69413,6 +69416,8 @@ var HoodySDK = (() => {
         }
       }
       if (expectedGeneration !== void 0 && expectedGeneration !== null) {
+      }
+      if (exclusive !== void 0 && exclusive !== null) {
       }
       if (stealth !== void 0 && stealth !== null) {
       }
@@ -69555,6 +69560,9 @@ var HoodySDK = (() => {
       if (expectedGeneration !== void 0) {
         requestData.query["expectedGeneration"] = expectedGeneration;
       }
+      if (exclusive !== void 0) {
+        requestData.query["exclusive"] = exclusive;
+      }
       if (stealth !== void 0) {
         requestData.query["stealth"] = stealth;
       }
@@ -69648,6 +69656,8 @@ var HoodySDK = (() => {
     **Size limits**: the options of one instance are capped at 96 KiB (`400 VALIDATION_ERROR` above that). On GET, options travel in the query string, and the whole request head (request line with query string, plus all headers) may be at most 16 KiB (16,384 bytes): a larger request is refused with a bare `431` (no JSON body, no CORS headers) before the 96 KiB check. `POST /api/v1/browser/start` takes the same options in a JSON object body (merged over the query; the body wins on a repeated key), up to the 96 KiB cap and the server's request body limit. Send proxy credentials that way, and `extraHTTPHeaders` only that way (in a query string it is `400 VALIDATION_ERROR`).
     
     **Generation guard**: with `expectedGeneration`, `/start` answers only for the running instance with that `instanceGeneration`; another instance, one still starting, or none is `409 INSTANCE_CHANGED` and nothing is created.
+    
+    **A browser of your own**: with `exclusive=true`, `/start` never returns a browser that was already there. When one runs or is starting at the address, the answer is `409 INSTANCE_EXISTS`.
     
     The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
     WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
@@ -88412,9 +88422,11 @@ var HoodySDK = (() => {
     - Identify failed requests for retry
     
     Each row's `url` has its credentials masked as in `GET /api/v1/curl/jobs/{id}`, and `method` is the method that was sent: `POST` for a request with a body and no `method`, never null.
+    
+    A job made by a schedule carries its `schedule_id`. With `?schedule_id=` the list holds the runs of that schedule only, `meta.total` counts those, and the answer repeats the `schedule_id`. An id no job carries gives an empty list.
        */
     async list(options, _templateVars) {
-      const { page, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { page, limit, schedule_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "curl.jobs.list");
       if (page !== void 0 && page !== null) {
         const __named = typeof page === "string" && /^-?\d+$/.test(page) ? Number(page) : page;
@@ -88434,6 +88446,8 @@ var HoodySDK = (() => {
           }
         }
       }
+      if (schedule_id !== void 0 && schedule_id !== null) {
+      }
       const requestData = {};
       requestData.query = {};
       if (page !== void 0) {
@@ -88441,6 +88455,9 @@ var HoodySDK = (() => {
       }
       if (limit !== void 0) {
         requestData.query["limit"] = limit;
+      }
+      if (schedule_id !== void 0) {
+        requestData.query["schedule_id"] = schedule_id;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/curl/jobs`, _templateVars || {}, requestData.query);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -121471,7 +121488,7 @@ var HoodySDK = (() => {
      */
     async __getFile(path, options, _templateVars) {
       var _a2, _b;
-      const { backend, hash, sha256: sha2563, base64: base642, preview, contents, stat, thumbnail, format, size, width, height, resize, quality, blur, grayscale, bg, q, grep, ignore_case, fixed_string, glob, context, max_count, max_matches, max_depth, max_filesize, timeout, no_ignore, hidden, max_results, max_files_scanned, sort, order, lines, history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, zip, range, ifRange, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { backend, hash: hash2, sha256: sha2563, base64: base642, preview, contents, stat, thumbnail, format, size, width, height, resize, quality, blur, grayscale, bg, q, grep, ignore_case, fixed_string, glob, context, max_count, max_matches, max_depth, max_filesize, timeout, no_ignore, hidden, max_results, max_files_scanned, sort, order, lines, history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, zip, range, ifRange, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, this._facadeLabel ?? "files.get", [["Range", "range"], ["IfRange", "ifRange"]]);
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.get");
       if (path === void 0 || path === null) {
@@ -121484,7 +121501,7 @@ var HoodySDK = (() => {
       }
       if (backend !== void 0 && backend !== null) {
       }
-      if (hash !== void 0 && hash !== null) {
+      if (hash2 !== void 0 && hash2 !== null) {
       }
       if (sha2563 !== void 0 && sha2563 !== null) {
       }
@@ -121773,9 +121790,9 @@ var HoodySDK = (() => {
       if (backend !== void 0) {
         requestData.query["backend"] = backend;
       }
-      if (hash === true || hash === "") {
+      if (hash2 === true || hash2 === "") {
         requestData.query["hash"] = "";
-      } else if (hash !== void 0 && hash !== null && hash !== false) {
+      } else if (hash2 !== void 0 && hash2 !== null && hash2 !== false) {
         throw new ValidationError('hash must be one of: "" (or true to send it, false to leave it out)', "hash");
       }
       if (sha2563 === true || sha2563 === "") {
@@ -126332,7 +126349,7 @@ var HoodySDK = (() => {
      */
     async getPage(path, options, _templateVars) {
       var _a2, _b;
-      const { json, simple, sort, order, hash, sha256: sha2563, base64: base642, edit, view, download, contentType, history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, colorScheme, font, fontSize, embedderOrigin, chromeless, borderless, hideHeader, hideSidebar, hidePreview, hideFooter, embedBg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { json, simple, sort, order, hash: hash2, sha256: sha2563, base64: base642, edit, view, download, contentType, history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, colorScheme, font, fontSize, embedderOrigin, chromeless, borderless, hideHeader, hideSidebar, hidePreview, hideFooter, embedBg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.ui.getPage");
       if (path === void 0 || path === null) {
         throw new ValidationError("path is required", "path");
@@ -126356,7 +126373,7 @@ var HoodySDK = (() => {
           throw new ValidationError("order must be one of: asc, desc", "order");
         }
       }
-      if (hash !== void 0 && hash !== null) {
+      if (hash2 !== void 0 && hash2 !== null) {
       }
       if (sha2563 !== void 0 && sha2563 !== null) {
       }
@@ -126508,9 +126525,9 @@ var HoodySDK = (() => {
       if (order !== void 0) {
         requestData.query["order"] = order;
       }
-      if (hash === true || hash === "") {
+      if (hash2 === true || hash2 === "") {
         requestData.query["hash"] = "";
-      } else if (hash !== void 0 && hash !== null && hash !== false) {
+      } else if (hash2 !== void 0 && hash2 !== null && hash2 !== false) {
         throw new ValidationError('hash must be one of: "" (or true to send it, false to leave it out)', "hash");
       }
       if (sha2563 === true || sha2563 === "") {
@@ -140615,7 +140632,7 @@ var HoodySDK = (() => {
     /**
      * Get the terminal service&#x27;s features
      *
-     * The features this server supports, so a client can refuse to start work on a server that is too old before it sends anything. A server without this route answers 404. tracked_exec is false when the system does not provide what tracked execution needs (pidfd_open, and a child subreaper this server can actually set); a tracked execute is then 409 STAGING_UNAVAILABLE. The other features are always true.
+     * The features this server supports, so a client can refuse to start work on a server that is too old before it sends anything. A server without this route answers 404. tracked_exec is false when the system does not provide what tracked execution needs (pidfd_open, and a child subreaper this server can actually set); a tracked execute is then 409 STAGING_UNAVAILABLE. ssh_user_switch is false when the server is not root or only offers SSH sessions. The other features are always true.
      */
     async getCapabilities(_templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "terminal.kit.getCapabilities");
@@ -157339,9 +157356,9 @@ var HoodySDK = (() => {
       return this.http.get(requestUrl, requestData);
     }
     /**
-     * Optional features of this server
+     * Optional features and default notebook status
      *
-     * Lists the optional API features this Notes server has, so a client can tell a newer server from an older one before calling them. It reads no identity and creates no user or notebook. An older server answers 404 `not_found`.
+     * Lists the optional API features this Notes server has, so a client can tell a newer server from an older one before calling them. When available, hasNotebook tells clients whether they can call GET /me without creating the default notebook. It reads no identity and creates no user or notebook. An older server answers 404 `not_found`.
      */
     async getCapabilities(_templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "notes.kit.getCapabilities");
@@ -165210,11 +165227,11 @@ var HoodySDK = (() => {
     /**
      * Create or replace document
      *
-     * Creates a new document or fully replaces an existing document for a node. Blocks written another way are repaired when there is one right repair, and `repairs` in the answer says what was changed: another name for a type, text on a list item, a missing `parentId` or `index`, `root` as the parent, blocks written inside `children` of another block, a table written as `rows` (with `hasHeaderRow` or `headers`). What the app does not have becomes the nearest it has: a call-out a quote, a collapsible part a heading with its content after it (always open), a picture from an address a link to it, another color the nearest of the app. A task holds only text, so tasks inside a task become the next items of the same list; fields and attributes the app does not know are left out. Anything without one clear meaning, such as an unknown block type or a `parentId` that is not in the document, is refused: `400`, nothing is stored, and `problems` names each block and what to send instead. After a repair the result is compared with what was sent: `unsure` in the answer names a text, an address or a ticked task that was not found again. The write went through; look at the result and send that part again if it is missing.
+     * Creates a new document or fully replaces an existing document for a node. Send either `content` (blocks) or `markdown`, not both. With `markdown`, blocks whose text stayed the same keep their ids, comments and colours. To change a page that has drawings, grids or embedded pages, read it with `output=md&markers=1`, edit the text and send it back with its `<!-- notes:block … -->` lines: they keep those blocks. If such a line is missing or unknown, the request is refused with `400` and nothing is saved. The version before the change is kept, at most one every 5 minutes. Blocks written another way are repaired when there is one right repair, and `repairs` in the answer says what was changed: another name for a type, text on a list item, a missing `parentId` or `index`, `root` as the parent, blocks written inside `children` of another block, a table written as `rows` (with `hasHeaderRow` or `headers`). What the app does not have becomes the nearest it has: a call-out a quote, a collapsible part a heading with its content after it (always open), a picture from an address a link to it, another color the nearest of the app. A task holds only text, so tasks inside a task become the next items of the same list; fields and attributes the app does not know are left out. Anything without one clear meaning, such as an unknown block type or a `parentId` that is not in the document, is refused: `400`, nothing is stored, and `problems` names each block and what to send instead. After a repair the result is compared with what was sent: `unsure` in the answer names a text, an address or a ticked task that was not found again. The write went through; look at the result and send that part again if it is missing.
      */
     async set(notebookId, nodeId, data, options, _templateVars) {
-      const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-      refuseRetiredOptions(options, "notes.document.set", [["IfMatch", "ifMatch"]]);
+      const { removeMissing, ifMatch, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "notes.document.set", [["IfMatch", "ifMatch"], ["IfNoneMatch", "ifNoneMatch"]]);
       this._refuseTemplateVarsIn(options, "options", "notes.document.set");
       if (notebookId === void 0 || notebookId === null) {
         throw new ValidationError("notebookId is required", "notebookId");
@@ -165235,11 +165252,25 @@ var HoodySDK = (() => {
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
       }
+      if (removeMissing !== void 0 && removeMissing !== null) {
+        if (!["0", "1", "true", "false"].includes(removeMissing)) {
+          throw new ValidationError("removeMissing must be one of: 0, 1, true, false", "removeMissing");
+        }
+      }
       if (ifMatch !== void 0 && ifMatch !== null) {
+      }
+      if (ifNoneMatch !== void 0 && ifNoneMatch !== null) {
+        if (!["*"].includes(ifNoneMatch)) {
+          throw new ValidationError("ifNoneMatch must be one of: *", "ifNoneMatch");
+        }
       }
       const requestData = {};
       requestData.body = data;
       if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (removeMissing !== void 0) {
+        requestData.query["removeMissing"] = removeMissing;
+      }
       let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document`, _templateVars || {}, requestData.query, { "notebookId": notebookId, "nodeId": nodeId }, requestData.body);
       requestUrl = requestUrl.replace("{notebookId}", () => {
         const v = String(notebookId);
@@ -165274,6 +165305,9 @@ var HoodySDK = (() => {
       requestData.headers = requestData.headers || {};
       if (ifMatch !== void 0) {
         requestData.headers["If-Match"] = String(ifMatch);
+      }
+      if (ifNoneMatch !== void 0) {
+        requestData.headers["If-None-Match"] = String(ifNoneMatch);
       }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
@@ -165440,7 +165474,7 @@ var HoodySDK = (() => {
     /**
      * Append blocks to a document
      *
-     * Appends one or more blocks to the END of a node's rich-text document. The server assigns each block id, parentId, and index. A block may not carry id, parentId or index, and its top-level attrs may not use the keys id, parentId, index, type, __proto__, constructor or prototype in any letter case; such a request is rejected. Provide either `text` (a single block from plain text; newlines are NOT split but stored as one literal block) OR `blocks` (flat root blocks), never both. If the document does not exist yet it is created. Pass `X-Idempotency-Key` to make retries safe (a repeated key+body replays the original response; a different body with the same key returns 409). Appendable block types: paragraph, heading1, heading2, heading3, codeBlock, horizontalRule.
+     * Appends one or more blocks to the END of a node's rich-text document. The server assigns each block id, parentId, and index. A block may not carry id, parentId or index, and its top-level attrs may not use the keys id, parentId, index, type, __proto__, constructor or prototype in any letter case; such a request is rejected. Provide exactly one of `text` (a single block from plain text; newlines are NOT split but stored as one literal block), `blocks` (flat root blocks) or `markdown` (any number of blocks, lists in lists and tables included). If the document does not exist yet it is created. Pass `X-Idempotency-Key` to make retries safe (a repeated key+body replays the original response; a different body with the same key returns 409). Block types for `text` and `blocks`: paragraph, heading1, heading2, heading3, codeBlock, horizontalRule.
      */
     async append(notebookId, nodeId, data, options, _templateVars) {
       const { ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -165557,6 +165591,268 @@ var HoodySDK = (() => {
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
       }
+      requestData.answersJson = true;
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Make small edits in a document
+     *
+     * This sends one request. `client.notes.pages.edit()` waits while somebody is typing. Replaces words and changes settings (a ticked task, the language of a code block, the look of a table cell) without sending whole blocks. The edits are made in order, all of them or none; people who have the page open see them at once, with Undo. An edit of a block in which somebody has changes that are not sent yet is refused with 409 `block_busy` and `Retry-After: 1`: send the same request with the same key again, for about 30 seconds. All other refusals are final. Changes of tabs that do not report what they write (offline, an older version) are not known here: then one of the two stands. With an `X-Idempotency-Key` the request can be sent again when its answer was lost: the first answer is repeated for 7 days.
+     */
+    async edit(notebookId, nodeId, data, options, _templateVars) {
+      const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "notes.document.edit", [["XIdempotencyKey", "idempotencyKey"]]);
+      this._refuseTemplateVarsIn(options, "options", "notes.document.edit");
+      if (notebookId === void 0 || notebookId === null) {
+        throw new ValidationError("notebookId is required", "notebookId");
+      }
+      if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+        throw new ValidationError("notes.document.edit(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+      }
+      if (notebookId !== void 0 && notebookId !== null) {
+      }
+      if (nodeId === void 0 || nodeId === null) {
+        throw new ValidationError("nodeId is required", "nodeId");
+      }
+      if (typeof nodeId !== "string" && (typeof nodeId !== "number" || !Number.isFinite(nodeId))) {
+        throw new ValidationError("notes.document.edit(nodeId): expected string, got " + (nodeId === null ? "null" : Array.isArray(nodeId) ? "array" : typeof nodeId === "number" ? "number " + nodeId : typeof nodeId), "nodeId");
+      }
+      if (nodeId !== void 0 && nodeId !== null) {
+      }
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+        if (typeof idempotencyKey === "string" && idempotencyKey.length > 256) {
+          throw new ValidationError("idempotencyKey must be at most 256 characters", "idempotencyKey");
+        }
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/edits`, _templateVars || {}, requestData.query, { "notebookId": notebookId, "nodeId": nodeId }, requestData.body);
+      requestUrl = requestUrl.replace("{notebookId}", () => {
+        const v = String(notebookId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("notebookId must not be empty", "notebookId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+        }
+        return encodeURIComponent(v);
+      });
+      requestUrl = requestUrl.replace("{nodeId}", () => {
+        const v = String(nodeId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("nodeId must not be empty", "nodeId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('nodeId must not be a "." or ".." path segment', "nodeId");
+        }
+        return encodeURIComponent(v);
+      });
+      requestData.headers = requestData.headers || {};
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+        requestData.headers["X-Idempotency-Key"] = String(idempotencyKey);
+      }
+      requestData.declaredIdempotencyKeyHeader = "X-Idempotency-Key";
+      this._mergeCallHeaders(requestData, __callHeaders);
+      requestData.idempotencyKeyHeader = "X-Idempotency-Key";
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.retries ?? (requestData.retries = 0);
+      requestData.keyedInProgressWait ?? (requestData.keyedInProgressWait = false);
+      requestData.answersJson = true;
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Undo small edits in a document
+     *
+     * This sends one request. `client.notes.pages.undo()` waits while somebody is typing. Takes back a whole request of `POST …/document/edits`, as long as the page is as that request left it and nobody has changes in it that are not sent yet. So only the latest edit of a page can be undone; `lastEdit` in `GET …/document` names it. An undo is an edit too and can be undone. With an `X-Idempotency-Key` the request can be sent again when its answer was lost: the first answer is repeated for 7 days.
+     */
+    async undoEdit(notebookId, nodeId, editId, options, _templateVars) {
+      const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "notes.document.undoEdit", [["XIdempotencyKey", "idempotencyKey"]]);
+      this._refuseTemplateVarsIn(options, "options", "notes.document.undoEdit");
+      if (notebookId === void 0 || notebookId === null) {
+        throw new ValidationError("notebookId is required", "notebookId");
+      }
+      if (typeof notebookId !== "string" && (typeof notebookId !== "number" || !Number.isFinite(notebookId))) {
+        throw new ValidationError("notes.document.undoEdit(notebookId): expected string, got " + (notebookId === null ? "null" : Array.isArray(notebookId) ? "array" : typeof notebookId === "number" ? "number " + notebookId : typeof notebookId), "notebookId");
+      }
+      if (notebookId !== void 0 && notebookId !== null) {
+      }
+      if (nodeId === void 0 || nodeId === null) {
+        throw new ValidationError("nodeId is required", "nodeId");
+      }
+      if (typeof nodeId !== "string" && (typeof nodeId !== "number" || !Number.isFinite(nodeId))) {
+        throw new ValidationError("notes.document.undoEdit(nodeId): expected string, got " + (nodeId === null ? "null" : Array.isArray(nodeId) ? "array" : typeof nodeId === "number" ? "number " + nodeId : typeof nodeId), "nodeId");
+      }
+      if (nodeId !== void 0 && nodeId !== null) {
+      }
+      if (editId === void 0 || editId === null) {
+        throw new ValidationError("editId is required", "editId");
+      }
+      if (typeof editId !== "string" && (typeof editId !== "number" || !Number.isFinite(editId))) {
+        throw new ValidationError("notes.document.undoEdit(editId): expected string, got " + (editId === null ? "null" : Array.isArray(editId) ? "array" : typeof editId === "number" ? "number " + editId : typeof editId), "editId");
+      }
+      if (editId !== void 0 && editId !== null) {
+      }
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+        if (typeof idempotencyKey === "string" && idempotencyKey.length > 256) {
+          throw new ValidationError("idempotencyKey must be at most 256 characters", "idempotencyKey");
+        }
+      }
+      const requestData = {};
+      let requestUrl = this.buildTemplateUrl(`/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/edits/{editId}/undo`, _templateVars || {}, requestData.query, { "notebookId": notebookId, "nodeId": nodeId, "editId": editId });
+      requestUrl = requestUrl.replace("{notebookId}", () => {
+        const v = String(notebookId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("notebookId must not be empty", "notebookId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('notebookId must not be a "." or ".." path segment', "notebookId");
+        }
+        return encodeURIComponent(v);
+      });
+      requestUrl = requestUrl.replace("{nodeId}", () => {
+        const v = String(nodeId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("nodeId must not be empty", "nodeId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('nodeId must not be a "." or ".." path segment', "nodeId");
+        }
+        return encodeURIComponent(v);
+      });
+      requestUrl = requestUrl.replace("{editId}", () => {
+        const v = String(editId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("editId must not be empty", "editId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('editId must not be a "." or ".." path segment', "editId");
+        }
+        return encodeURIComponent(v);
+      });
+      requestData.headers = requestData.headers || {};
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+        requestData.headers["X-Idempotency-Key"] = String(idempotencyKey);
+      }
+      requestData.declaredIdempotencyKeyHeader = "X-Idempotency-Key";
+      this._mergeCallHeaders(requestData, __callHeaders);
+      requestData.idempotencyKeyHeader = "X-Idempotency-Key";
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.retries ?? (requestData.retries = 0);
+      requestData.keyedInProgressWait ?? (requestData.keyedInProgressWait = false);
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -165828,10 +166124,10 @@ var HoodySDK = (() => {
     /**
      * Get document content
      *
-     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
+     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries. `output=md&markers=1` gives Markdown to edit and send back with `PUT`: a block Markdown cannot carry (a drawing, a grid, an embedded page) stands there as a `<!-- notes:block … -->` line, and the ETag names the version it was read from.
      */
     async __getDocument200Text(notebookId, nodeId, options, _templateVars) {
-      const { blockIds, lines, output, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { blockIds, lines, output, markers, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, this._facadeLabel ?? "notes.document.get", [["IfNoneMatch", "ifNoneMatch"]]);
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "notes.document.get");
       if (notebookId === void 0 || notebookId === null) {
@@ -165859,6 +166155,11 @@ var HoodySDK = (() => {
           throw new ValidationError("output must be one of: json, md, html", "output");
         }
       }
+      if (markers !== void 0 && markers !== null) {
+        if (!["0", "1", "true", "false"].includes(markers)) {
+          throw new ValidationError("markers must be one of: 0, 1, true, false", "markers");
+        }
+      }
       if (includeComments !== void 0 && includeComments !== null) {
         if (!["none", "appendix"].includes(includeComments)) {
           throw new ValidationError("includeComments must be one of: none, appendix", "includeComments");
@@ -165878,6 +166179,9 @@ var HoodySDK = (() => {
       }
       if (output !== void 0) {
         requestData.query["output"] = output;
+      }
+      if (markers !== void 0) {
+        requestData.query["markers"] = markers;
       }
       if (includeComments !== void 0) {
         requestData.query["includeComments"] = includeComments;
@@ -165973,10 +166277,10 @@ var HoodySDK = (() => {
     /**
      * Get document content
      *
-     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
+     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries. `output=md&markers=1` gives Markdown to edit and send back with `PUT`: a block Markdown cannot carry (a drawing, a grid, an embedded page) stands there as a `<!-- notes:block … -->` line, and the ETag names the version it was read from.
      */
     async __getDocument200Json(notebookId, nodeId, options, _templateVars) {
-      const { blockIds, lines, output, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { blockIds, lines, output, markers, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, this._facadeLabel ?? "notes.document.get", [["IfNoneMatch", "ifNoneMatch"]]);
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "notes.document.get");
       if (notebookId === void 0 || notebookId === null) {
@@ -166004,6 +166308,11 @@ var HoodySDK = (() => {
           throw new ValidationError("output must be one of: json, md, html", "output");
         }
       }
+      if (markers !== void 0 && markers !== null) {
+        if (!["0", "1", "true", "false"].includes(markers)) {
+          throw new ValidationError("markers must be one of: 0, 1, true, false", "markers");
+        }
+      }
       if (includeComments !== void 0 && includeComments !== null) {
         if (!["none", "appendix"].includes(includeComments)) {
           throw new ValidationError("includeComments must be one of: none, appendix", "includeComments");
@@ -166023,6 +166332,9 @@ var HoodySDK = (() => {
       }
       if (output !== void 0) {
         requestData.query["output"] = output;
+      }
+      if (markers !== void 0) {
+        requestData.query["markers"] = markers;
       }
       if (includeComments !== void 0) {
         requestData.query["includeComments"] = includeComments;
@@ -167723,7 +168035,7 @@ var HoodySDK = (() => {
      * Returns all comments for a document node.
      */
     async list(notebookId, nodeId, options, _templateVars) {
-      const { limit, offset, cursor, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { count, limit, offset, cursor, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "notes.comments.list");
       if (notebookId === void 0 || notebookId === null) {
         throw new ValidationError("notebookId is required", "notebookId");
@@ -167740,6 +168052,11 @@ var HoodySDK = (() => {
         throw new ValidationError("notes.comments.list(nodeId): expected string, got " + (nodeId === null ? "null" : Array.isArray(nodeId) ? "array" : typeof nodeId === "number" ? "number " + nodeId : typeof nodeId), "nodeId");
       }
       if (nodeId !== void 0 && nodeId !== null) {
+      }
+      if (count !== void 0 && count !== null) {
+        if (!["open"].includes(count)) {
+          throw new ValidationError("count must be one of: open", "count");
+        }
       }
       if (limit !== void 0 && limit !== null) {
         const __named = typeof limit === "string" && /^-?\d+$/.test(limit) ? Number(limit) : limit;
@@ -167772,6 +168089,9 @@ var HoodySDK = (() => {
       }
       const requestData = {};
       requestData.query = {};
+      if (count !== void 0) {
+        requestData.query["count"] = count;
+      }
       if (limit !== void 0) {
         requestData.query["limit"] = limit;
       }
@@ -168053,8 +168373,10 @@ var HoodySDK = (() => {
      *
      * Creates a new comment on a document node.
      */
-    async create(notebookId, nodeId, data, _templateVars, requestOptions) {
-      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "notes.comments.create");
+    async create(notebookId, nodeId, data, options, _templateVars) {
+      const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "notes.comments.create", [["XIdempotencyKey", "idempotencyKey"]]);
+      this._refuseTemplateVarsIn(options, "options", "notes.comments.create");
       if (notebookId === void 0 || notebookId === null) {
         throw new ValidationError("notebookId is required", "notebookId");
       }
@@ -168073,6 +168395,11 @@ var HoodySDK = (() => {
       }
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
+      }
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+        if (typeof idempotencyKey === "string" && idempotencyKey.length > 256) {
+          throw new ValidationError("idempotencyKey must be at most 256 characters", "idempotencyKey");
+        }
       }
       const requestData = {};
       requestData.body = data;
@@ -168108,48 +168435,54 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(v);
       });
-      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
-      if (requestOptions == null ? void 0 : requestOptions.signal) {
-        requestData.signal = requestOptions.signal;
+      requestData.headers = requestData.headers || {};
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+        requestData.headers["X-Idempotency-Key"] = String(idempotencyKey);
       }
-      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
-        requestData.timeoutMs = requestOptions.timeoutMs;
+      requestData.declaredIdempotencyKeyHeader = "X-Idempotency-Key";
+      this._mergeCallHeaders(requestData, __callHeaders);
+      requestData.idempotencyKeyHeader = "X-Idempotency-Key";
+      if (signal) {
+        requestData.signal = signal;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
-        requestData.retries = requestOptions.retries;
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
-        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      if (retries !== void 0) {
+        requestData.retries = retries;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
-        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
-        requestData.middlewareContext = requestOptions.middlewareContext;
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
-        requestData.authRetry = requestOptions.authRetry;
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
-        requestData.cache = requestOptions.cache;
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
-        requestData.rawResponse = requestOptions.rawResponse;
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
-        requestData.responseType = requestOptions.responseType;
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
         requestData.responseIsFinal = true;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
-        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
-        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
-        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
@@ -170694,7 +171027,7 @@ var HoodySDK = (() => {
     /**
      * Create a database record
      *
-     * Creates a new record in a database with a name and custom field values. The body is optional: no body counts as an empty object.
+     * Creates a new record in a database with a name and custom field values. A value that does not fit its field is refused with 400 `validation_error`: select and multi_select take ids of choices the field has, a date takes a form such as "2026-12-28" or "2026-12-28T00:00:00.000Z". The body is optional: no body counts as an empty object.
      */
     async create(notebookId, databaseId, data, options, _templateVars) {
       const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -171050,7 +171383,7 @@ var HoodySDK = (() => {
     /**
      * Update a database record
      *
-     * Updates a record name, avatar, or field values. Fields are merged with existing values. The body is optional: no body counts as an empty object.
+     * Updates a record name, avatar, or field values. Fields are merged with existing values. A value that does not fit its field is refused with 400 `validation_error`: select and multi_select take ids of choices the field has, a date takes a form such as "2026-12-28" or "2026-12-28T00:00:00.000Z". What the record holds in the field already can be sent back. The body is optional: no body counts as an empty object.
      */
     async update(notebookId, databaseId, recordId, data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "notes.records.update");
@@ -185394,7 +185727,7 @@ var HoodySDK = (() => {
     /**
      * Delete an installer image
      *
-     * Delete a published image or discard an unfinished upload. This cannot be undone. Refused with 409 `BadState` while any VM has the image attached, because VMs use the image in place and would fail at their next start; the error names those VMs. Also refused with 409 `OperationInProgress` while another call is working on the same digest.
+     * Delete a published image or discard an unfinished upload. This cannot be undone. Refused with 409 `BadState` while any VM has the image attached, because VMs use the image in place and would fail at their next start; the error names those VMs. Refused the same way while a VM's `vm.json` is missing or cannot be read, because what that VM uses is then unknown. Also refused with 409 `OperationInProgress` while another call is working on the same digest.
      */
     async delete(sha2563, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "vm.isos.delete");
@@ -201708,6 +202041,104 @@ var HoodySDK = (() => {
       return this.http.post(requestUrl, requestData);
     }
     /**
+     * Say that the owner has seen a Bot&#x27;s log.
+     *
+     * Tells the agent that the owner has seen the Bot's log up to row seq. A client sends it when it shows the chat on the screen; unseen_report of the Bot then goes, unless its report is newer than seq. It begins no turn and writes nothing into the log. Sending it again is safe. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     */
+    async markSeen(id, data, options, _templateVars) {
+      const { expect_uid, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.bots.markSeen", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.bots.markSeen");
+      if (id === void 0 || id === null) {
+        throw new ValidationError("id is required", "id");
+      }
+      if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+        throw new ValidationError("agent.bots.markSeen(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+      }
+      if (id !== void 0 && id !== null) {
+      }
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (expect_uid !== void 0 && expect_uid !== null) {
+      }
+      if (agentRealm !== void 0 && agentRealm !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (expect_uid !== void 0) {
+        requestData.query["expect_uid"] = expect_uid;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/bots/{id}/seen`, _templateVars || {}, requestData.query, { "id": id }, requestData.body);
+      requestUrl = requestUrl.replace("{id}", () => {
+        const v = String(id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("id must not be empty", "id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('id must not be a "." or ".." path segment', "id");
+        }
+        return encodeURIComponent(v);
+      });
+      requestData.headers = requestData.headers || {};
+      if (agentRealm !== void 0) {
+        requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.answersJson = true;
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
      * Follow a Bot&#x27;s log (SSE).
      *
      * Server-Sent Events of the Bot's log: first a `state` frame (the Bot as GET /api/v1/agent/bots/{id} returns it), then the rows after since, then each new row as it is written, and a new `state` frame whenever the Bot changes. Each `row` frame's id is the row's seq: to resume, reconnect with the Last-Event-ID header (an EventSource sends it by itself) or ?since=<last id>. A resume cursor whose rows were moved to the archive in the meantime (POST /api/v1/agent/bots/{id}/forget or /api/v1/agent/bots/{id}/reset), or one ahead of the log (the Bot was deleted and created again), is answered with a `lagged` frame (code replay_gap) before the rows the log still holds. A forget or reset while the stream is open sends an `archived` frame: the rows shown so far are now in the archive. A client that reads too slowly is caught up from the stored log, not dropped. This stream carries finished rows only: the Bot's reply is one `bot` row written when its turn ends, and a turn that ends without reply text writes no row. For a chat view that shows the reply as it is written, the Bot's thinking, its tool calls and when a turn starts and ends, also follow the Bot's own session: GET /api/v1/agent/sessions/{id}/stream, with id the session_id from the `state` frame (it changes after POST /api/v1/agent/bots/{id}/reset). Do not answer the questions on that session whose frame_request kind starts with bot.: the Bot runtime answers them. An `end` frame is sent when the Bot is deleted or the server ends the stream. Heartbeat comments every 15 s. The stream counts toward the per-IP stream cap (--http-max-streams-per-ip). A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
@@ -209817,7 +210248,7 @@ var HoodySDK = (() => {
     /**
      * Send the decisions to the Bot now.
      *
-     * Decisions go to the first Bot of the Feed by themselves, a few seconds after the last one. This sends what waits without that pause, and tries a message that did not get through at once. A Bot that is busy reads it when its own turn is over. It approves nothing the Bot has asked for: spending money, publishing, writing to others and deleting still need your own yes. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Decisions go to the first Bot of the Feed by themselves, a few seconds after the last one, and the answer to a question that another Bot has put in goes to that Bot. This sends what waits without that pause, and tries a message that did not get through at once. What a Bot could not work on because its sign-in was missing (over, why signed_out) is sent again, as far as it still stands and the Bot has said nothing of it. A Bot that is busy reads it when its own turn is over. It approves nothing the Bot has asked for: spending money, publishing, writing to others and deleting still need your own yes. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     async sendDecisions(feed, options, _templateVars) {
       const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -219126,7 +219557,7 @@ var HoodySDK = (() => {
     /**
      * Draft a commit message with a model.
      *
-     * Drafts a commit message for the requesting cwd's pending changes with one tool-free call to `model`. It does NOT commit and does NOT touch the index: the diff is built in a throwaway index seeded from HEAD, covering tracked edits AND new untracked files (what POST /api/v1/agent/github/commit would record), and is capped before it reaches the model. The diff is SENT TO THE MODEL'S PROVIDER: do not call it on a repository whose contents must not leave the box. The call is billed; the reply carries its cost_usd. `model` must be a concrete model spec (provider/model); a fusion/ composite is refused. A clean tree answers 409 nothing_to_commit and makes no model call. Paths on the deny list are refused. Runs without the GitHub token. Scope keys in the body are stripped; the repository comes from the X-Hoody-* headers. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Drafts a commit message for the requesting cwd's pending changes with one tool-free call to `model`. It does NOT commit and does NOT touch the index: the diff is built in a throwaway index seeded from HEAD, covering tracked edits AND new untracked files (what POST /api/v1/agent/github/commit would record), and is capped before it reaches the model. The diff is SENT TO THE MODEL'S PROVIDER: do not call it on a repository whose contents must not leave the box. The call is billed; the reply carries its cost_usd. `model` must be a concrete model spec (provider/model); a fusion/ composite is refused. A clean tree answers 409 nothing_to_commit and makes no model call. A model that is at its limit answers 429 rate_limited, with details.retry_after_seconds when its provider says how long. Paths on the deny list are refused. Runs without the GitHub token and needs no linked account. Scope keys in the body are stripped; the repository comes from the X-Hoody-* headers. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async suggestMessage(data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -219373,7 +219804,7 @@ var HoodySDK = (() => {
     /**
      * Stage all and commit.
      *
-     * Stages all changes and commits in the requesting cwd's repo, cwd-scoped. A clean tree answers 409 nothing_to_commit (nothing was committed); a commit git refuses answers 502 git_command_failed with git's output. Destructive; access is decided by the computer's proxy permission policy. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Stages all changes and commits in the requesting cwd's repo, cwd-scoped. A clean tree answers 409 nothing_to_commit (nothing was committed); a commit git refuses answers 502 git_command_failed with git's output. Needs no linked GitHub account. The commit carries the repository's own identity, else "Hoody <agent@hoody.com>", unless `author_name` and `author_email` name another author for this one commit. Destructive; access is decided by the computer's proxy permission policy. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async __githubCommit(data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -221615,7 +222046,7 @@ var HoodySDK = (() => {
     /**
      * Bootstrap the Hoody platform credential (install-if-absent).
      *
-     * Installs the Hoody platform credential from a raw token: the programmatic equivalent of an interactive login. The token must belong to this box's owner: it is checked against this box's own computer on one of the token's realms (or on the account, for an all-realms token) and refused 403 login_not_for_this_box otherwise. It must also carry the full login grant: created from a signed-in session (not from another token), with vault access, the computer, project and resource permissions the agent uses, and permission to create tokens. Otherwise it is refused 403 login_grant_insufficient with the list of what it lacks; a session login (the account's JWT) is not an API token and is refused 403 login_grant_insufficient too; a token that expires within 15 minutes is refused 403 login_expiring, and a token that cannot be installed on a computer is refused 403 admin_login_refused. A token whose account or permissions change while it is being installed is refused 409 login_changed. On a box with no credential the token is installed (201 installed) and any local sessions or todos without an owner are adopted by the account. On a box already logged in to the SAME account the token replaces the stored one (200 renewed): this is how a realm-limited login's realm set is changed; a token for a different account is refused 409 agent_login_conflict, and a credential from the HOODY_TOKEN environment variable is never replaced (409 credential_present). With replace_dead_login true, a token for a different account replaces the stored login when the platform no longer accepts that login (it expired or was revoked): the token passes the same checks, this box's ownership included, the platform is then asked about the stored login, and only a refused one is replaced (200 replaced). A stored session counts as refused only when the platform answers its refresh that the session is over AND both of its stored tokens are past their own expiry, or when the platform refuses its refresh (401) without saying why AND both of its stored tokens ran out more than 24 hours ago; an expired access token alone does not, and neither does a session that was ended while its tokens have not run out yet (503 until they have). A stored login that still works is refused 409 agent_login_live; when the platform gives no deciding answer the request is refused 503 platform_unavailable; while chats started under the stored login are still open on the agent it is refused 409 agent_work_running (restart the computer, then retry). Nothing is changed in any of these cases. On a replace the earlier account's sessions and todos stay on the box, hidden and refused by id; local records without an owner are not adopted; and the listed sign-ins and materialized realm secrets are cleared. Antigravity cleanup applies to the managed sign-in. Enabled by default; a deployment can disable it, in which case the route returns 404. The Content-Type media type must be application/json; parameters such as charset=utf-8 are accepted. Where the deployment also set a bootstrap capability, a matching capability must be supplied in the body (mismatch → 404). The token is write-only and is never returned; the reply carries the outcome, the resulting connection state, the account id, whether the login is limited to specific realms and, if so, those realm ids.
+     * Installs the Hoody platform credential from a raw token: the programmatic equivalent of an interactive login. The token must belong to this box's owner: it is checked against this box's own computer on one of the token's realms (or on the account, for an all-realms token) and refused 403 login_not_for_this_box otherwise. It must also carry the full login grant: created from a signed-in session (not from another token), with vault access, the computer, project and resource permissions the agent uses, and permission to create tokens. Otherwise it is refused 403 login_grant_insufficient with the list of what it lacks; a session login (the account's JWT) is not an API token and is refused 403 login_grant_insufficient too; a token that expires within 15 minutes is refused 403 login_expiring, and a token that cannot be installed on a computer is refused 403 admin_login_refused. A token whose account or permissions change while it is being installed is refused 409 login_changed. On a box with no credential the token is installed (201 installed) and any local sessions or todos without an owner are adopted by the account. On a box already logged in to the SAME account the token replaces the stored one (200 renewed): this is how a realm-limited login's realm set is changed; a token for a different account is refused 409 agent_login_conflict, and a credential from the HOODY_TOKEN environment variable is never replaced (409 credential_present). With replace_dead_login true, a token for a different account replaces the stored login when the platform no longer accepts that login (it expired or was revoked): the token passes the same checks, this box's ownership included, the platform is then asked about the stored login, and only a refused one is replaced (200 replaced). A stored session counts as refused only when the platform answers its refresh that the session is over AND both of its stored tokens are past their own expiry, or when the platform refuses its refresh (401) without saying why AND both of its stored tokens ran out more than 24 hours ago; an expired access token alone does not, and neither does a session that was ended while its tokens have not run out yet (503 until they have). A stored login that still works is refused 409 agent_login_live; when the platform gives no deciding answer the request is refused 503 platform_unavailable; while chats started under the stored login are still open on the agent it is refused 409 agent_work_running (restart the computer, then retry). Nothing is changed in any of these cases. On a replace the earlier account's sessions and todos stay on the box, hidden and refused by id; local records without an owner are not adopted; and the listed sign-ins and materialized realm secrets are cleared. Antigravity cleanup applies to the managed sign-in. Enabled by default; a deployment can disable it, in which case the route returns 404. The Content-Type media type must be application/json; parameters such as charset=utf-8 are accepted. Where the deployment also set a bootstrap capability, a matching capability must be supplied in the body (mismatch → 404). The token is write-only and is never returned; the reply carries the outcome, the resulting connection state, the account id, whether the login is limited to specific realms and, if so, those realm ids. If signing in changed the active realm, `realm_changed_to` gives the new realm id. An empty string means all realms. The field is absent when the selection stayed the same.
      */
     async __bootstrapHoodyToken(data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", this._facadeLabel ?? "agent.login");
@@ -228930,7 +229361,7 @@ var HoodySDK = (() => {
     /**
      * Read the realm&#x27;s memory data host.
      *
-     * Classifies which computer serves this realm's memory, and why it might not be served. `state` is one of leader (this computer serves it), follower (a healthy peer does), electing (no computer serves it yet because a host is being chosen; retry shortly), unavailable (a host is named but unreachable from here), stuck (no host can be chosen right now; `reason` says why, for example a permission refusal), not_realm_member (this computer is not tagged into the realm), fleet_disabled (this install has no Hoody computer identity, so it cannot serve realm memory), realm_blocked (the active realm selection is unavailable) or local (memory is kept on this computer itself, so no data host is involved). Every one of those is a 200: a realm with no serving host is an answer, not a failure. `hosts` lists the computers currently offering to serve the realm and the current host; `can_use_self` says whether PUT /api/v1/agent/memory/datahost would be offered. `only_copy` true: the memory is kept on that computer alone (`host`, or this one in the state local), so deleting that computer deletes it for good; read this before you delete a computer. null: no computer is named, so it is not known where the memory is; do not delete a computer then. `sync_problem` is there only while this computer's skills, agents and settings do not reach the realm's other computers: `code` is file_too_large (with `file`, `size_bytes`, `limit_bytes` and, for further files, `more_files`; it goes on once the file is smaller or gone) or not_syncing (every attempt has failed since `since`; it keeps trying), and `message` says it in words. `went_back` is there for 30 days after the memory was found in an older state than before, most likely because a snapshot of its computer was restored: `computer` and `computer_name` name that computer, `noticed_at` is when it was found, `last_change_at` when the last change that may be missing was seen, and `newest_memory_at` the time of the newest saved memory that is left. `moved` is there for 30 days after the memory began to be kept on another computer (the one before was deleted, or a person chose another): `from` and `from_name` name the one before, `at` is when it was noticed, `last_change_at` when the last change there was seen, and `copy` says whether the memory here is a copy of the one there. In both, `message` says it in one sentence with the days. They are noted by the realm's leading computer within about a minute. A restored state to which more was added before that than was lost is not noticed. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Classifies which computer serves this realm's memory, and why it might not be served. `state` is one of leader (this computer serves it), follower (a healthy peer does), electing (no computer serves it yet. Check reason_code before retrying), unavailable (a host is named but unreachable from here), stuck (no host can be chosen right now; `reason` says why, for example a permission refusal), not_realm_member (this computer is not tagged into the realm), fleet_disabled (the agent doesn't know which Hoody computer it runs on, so memory is off here), realm_blocked (the active realm selection is unavailable) or local (memory is kept on this computer itself, so no data host is involved). Every one of those is a 200: a realm with no serving host is an answer, not a failure. `hosts` lists the computers currently offering to serve the realm and the current host; `can_use_self` says whether PUT /api/v1/agent/memory/datahost would be offered. When `reason_code` is agent_signed_out, sign the Hoody Agent in to use memory again. Other codes describe the computer that keeps the memory. With computer_off, start that computer. With computer_gone, it was deleted or its server was set up again. With computer_not_open, the login cannot use it in this realm. With memory_no_answer, it runs but its memory does not answer. The agent tries again automatically. Other causes have no code. Compare the code, never the sentence. `only_copy` true: the memory is kept on that computer alone (`host`, or this one in the state local), so deleting that computer deletes it for good; read this before you delete a computer. null: no computer is named, so it is not known where the memory is; do not delete a computer then. `sync_problem` is there only while this computer's skills, agents and settings do not reach the realm's other computers: `code` is file_too_large (with `file`, `size_bytes`, `limit_bytes` and, for further files, `more_files`; it goes on once the file is smaller or gone) or not_syncing (every attempt has failed since `since`; it keeps trying), and `message` says it in words. `went_back` is there for 30 days after the memory was found in an older state than before, most likely because a snapshot of its computer was restored: `computer` and `computer_name` name that computer, `noticed_at` is when it was found, `last_change_at` when the last change that may be missing was seen, and `newest_memory_at` the time of the newest saved memory that is left. `moved` is there for 30 days after the memory began to be kept on another computer (the one before was deleted, or a person chose another): `from` and `from_name` name the one before, `at` is when it was noticed, `last_change_at` when the last change there was seen, and `copy` says whether the memory here is a copy of the one there. In both, `message` says it in one sentence with the days. They are noted by the realm's leading computer within about a minute. A restored state to which more was added before that than was lost is not noticed. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async getDataHost(options, _templateVars) {
       const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -229736,7 +230167,7 @@ var HoodySDK = (() => {
     /**
      * Read memory subsystem status.
      *
-     * Reports whether memory is on, whether its store resolved, and what it holds. This is the discriminator the other memory reads cannot be: GET /api/v1/agent/memory/projects and GET /api/v1/agent/memory/items return a SUCCESSFUL empty result for a realm whose memory is off, which is byte-identical to a healthy store with nothing in it. `enabled` is the persisted capture switch, `available` says whether a store resolved, `degraded` distinguishes a real fault from an off realm, and `reason`/`remedy`/`recoverable` describe it. An off or degraded store is a 200 describing that state, not an error: only the server's admin gate and a realm-pin mismatch fail the request. `totals` covers the whole store; pass ?project= to also get that project's `counts`, `embedding_coverage` and `last_consolidated_at`. `last_consolidated` discriminates recorded/never/unreadable, because a store that could not be read must not report the same "never" as one that has genuinely never consolidated. `degraded_reads` names any block whose read failed. `consolidation` says what a consolidation pass is doing on this agent now (queued, running, or idle with how and when the last one ended), so a client shows a POST /api/v1/agent/memory/consolidate request as done only once it is idle with a `last_done_ms` after the request and a `last_result` of ok; `unknown` means the agent could not confirm a write of that pass, so its work may or may not be saved. Counts may not yet include the latest captures; call POST /api/v1/agent/memory/flush first when you need them current. No database path and no pre-formatted privacy text are returned: `remote` and `available` are the facts a client renders its own egress disclosure from. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. ?project= filters ROWS and never selects a store; X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Reports whether memory is on, whether its store answers now, and what it holds. This is the discriminator the other memory reads cannot be: GET /api/v1/agent/memory/projects and GET /api/v1/agent/memory/items return a SUCCESSFUL empty result for a realm whose memory is off, which is byte-identical to a healthy store with nothing in it. `enabled` says whether memory capture is on. `available` is true when the store answers this request, even if it is empty. If no read gets an answer, it is false. `degraded` indicates a problem. See `reason`, `remedy` and `recoverable` for details. An off or degraded store is a 200 describing that state, not an error: only the server's admin gate and a realm-pin mismatch fail the request. `totals` covers the whole store; pass ?project= to also get that project's `counts`, `embedding_coverage` and `last_consolidated_at`. `last_consolidated` discriminates recorded/never/unreadable, because a store that could not be read must not report the same "never" as one that has genuinely never consolidated. `degraded_reads` lists the reads that failed. A partial failure leaves `available` true and sets `degraded` to true. `consolidation` says what a consolidation pass is doing on this agent now (queued, running, or idle with how and when the last one ended), so a client shows a POST /api/v1/agent/memory/consolidate request as done only once it is idle with a `last_done_ms` after the request and a `last_result` of ok; `unknown` means the agent could not confirm a write of that pass, so its work may or may not be saved. Counts may not yet include the latest captures; call POST /api/v1/agent/memory/flush first when you need them current. No database path and no pre-formatted privacy text are returned: `remote` and `available` are the facts a client renders its own egress disclosure from. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. ?project= filters ROWS and never selects a store; X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async getStatus(options, _templateVars) {
       const { project, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -240224,7 +240655,7 @@ var HoodySDK = (() => {
        *
        * Starts one review of the work the agent did in the session's last turn, on a live session with no turn running. A second model reads the files the agent changed and the record of what it ran, and reports what it finds; a verifier checks each finding first when the session's automatic-review settings say so. The review itself changes no file and runs no command. It runs under the session's automatic-review settings (models, min_severity, verify, limits) whether or not automatic review is turned on for the session, for one round, and what it spends counts toward the session's spend.
     
-    Review and fix is the default: when the review ends with findings that stand, they are sent to the agent as a new turn to fix. That turn starts like any message to the session (its first message has provenance auto_review), runs under automatic review whatever the session's setting, and its review reports under the turn's own id. The requested review's report says the findings were sent (fix_sent), never that they were fixed. Nothing is sent when the session got other work in the meantime, nor to a Bot's own session, which takes its messages from the Bot only (the report's notes say why). Send report_only true for a review that only reports and sends the agent nothing.
+    Review and fix is the default: when the review ends with findings that stand, they are sent to the agent as a new turn to fix. That turn starts like any message to the session (its first message has provenance auto_review), runs under automatic review whatever the session's setting, and its review reports under the turn's own id; a turn that only looked something up is not reviewed. The requested review's report says the findings were sent (fix_sent), never that they were fixed. Nothing is sent when the session got other work in the meantime, nor to a Bot's own session, which takes its messages from the Bot only (the report's notes say why). Send report_only true for a review that only reports and sends the agent nothing.
     
     The answer is the task that records the review; the task's transcript ends with the report, and the typed report is read from the session's review reports. A turn that starts while the review runs ends it as superseded. With an Idempotency-Key, sending the request again answers with the same task and starts no second review.
        */
@@ -257095,6 +257526,265 @@ var HoodySDK = (() => {
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
     }
+    /**
+     * Change when a timer rings.
+     *
+     * Gives a repeating timer made with the hoody-timer skill other times: either days, at and zone together, or every_seconds. Its name, task, history and chat stay. The timer and its entry in the schedules of the computer change together: when the entry cannot be changed, the timer keeps its old times (409 timer_entry_unchanged). 502 timer_entry_unknown: the schedules gave no clear answer; read the entry again and retry. A one-time timer, one that is over and one paused on a copied computer are 409 timer_refused. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    async update(timer_id, data, _templateVars, requestOptions) {
+      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.timers.update");
+      if (timer_id === void 0 || timer_id === null) {
+        throw new ValidationError("timer_id is required", "timer_id");
+      }
+      if (typeof timer_id !== "string" && (typeof timer_id !== "number" || !Number.isFinite(timer_id))) {
+        throw new ValidationError("agent.timers.update(timer_id): expected string, got " + (timer_id === null ? "null" : Array.isArray(timer_id) ? "array" : typeof timer_id === "number" ? "number " + timer_id : typeof timer_id), "timer_id");
+      }
+      if (timer_id !== void 0 && timer_id !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/timers/{timer_id}`, _templateVars || {}, requestData.query, { "timer_id": timer_id }, requestData.body);
+      requestUrl = requestUrl.replace("{timer_id}", () => {
+        const v = String(timer_id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("timer_id must not be empty", "timer_id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('timer_id must not be a "." or ".." path segment', "timer_id");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+      if (requestOptions == null ? void 0 : requestOptions.signal) {
+        requestData.signal = requestOptions.signal;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+        requestData.timeoutMs = requestOptions.timeoutMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+        requestData.retries = requestOptions.retries;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+        requestData.middlewareContext = requestOptions.middlewareContext;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+        requestData.authRetry = requestOptions.authRetry;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+        requestData.cache = requestOptions.cache;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+        requestData.rawResponse = requestOptions.rawResponse;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+        requestData.responseType = requestOptions.responseType;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+        requestData.responseIsFinal = true;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      requestData.answersJson = true;
+      requestData.bodyAsData = true;
+      return this.http.patch(requestUrl, requestData);
+    }
+    /**
+     * End a reminder or watch.
+     *
+     * Ends one timer made with the hoody-timer skill and removes its folder, whichever session it wakes. Only the timer ends: what a watch looked at is not touched. timer_id is the name of its folder, which the command of its cron entry carries. state says how it went. ended: it is over and its folder is gone. finishing: it is over, and a run in progress ends without waking anybody. gone: there is no such timer any more, only a cron entry may be left. other_computer: this computer is a copy, and the timer was made on computer_id; the copy's folder is gone and the timer there goes on. After each of these the caller deletes the cron entry; this route does not. On 409 timer_busy and 409 timer_other_entry nothing was done: leave the entry. Calling it again is safe. When the timer woke a Bot, the Bot's log says that it ended; that begins no turn. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    async delete(timer_id, options, _templateVars) {
+      const { entry_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      this._refuseTemplateVarsIn(options, "options", "agent.timers.delete");
+      if (timer_id === void 0 || timer_id === null) {
+        throw new ValidationError("timer_id is required", "timer_id");
+      }
+      if (typeof timer_id !== "string" && (typeof timer_id !== "number" || !Number.isFinite(timer_id))) {
+        throw new ValidationError("agent.timers.delete(timer_id): expected string, got " + (timer_id === null ? "null" : Array.isArray(timer_id) ? "array" : typeof timer_id === "number" ? "number " + timer_id : typeof timer_id), "timer_id");
+      }
+      if (timer_id !== void 0 && timer_id !== null) {
+      }
+      if (entry_id !== void 0 && entry_id !== null) {
+        if (typeof entry_id === "string" && !new RegExp("^[0-9a-fA-F-]{36}$").test(entry_id)) {
+          throw new ValidationError("entry_id must match pattern: ^[0-9a-fA-F-]{36}$", "entry_id");
+        }
+      }
+      const requestData = {};
+      requestData.query = {};
+      if (entry_id !== void 0) {
+        requestData.query["entry_id"] = entry_id;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/timers/{timer_id}`, _templateVars || {}, requestData.query, { "timer_id": timer_id });
+      requestUrl = requestUrl.replace("{timer_id}", () => {
+        const v = String(timer_id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("timer_id must not be empty", "timer_id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('timer_id must not be a "." or ".." path segment', "timer_id");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.answersJson = true;
+      requestData.bodyAsData = true;
+      return this.http.delete(requestUrl, requestData);
+    }
+    /**
+     * Run a timer once, now.
+     *
+     * Wakes the timer's session once more with its task. Its times, counts and end stay as they are, and a session nobody has open is opened, as when it rings. 202 says that the session has the wake; its work shows in that chat, and last_run of GET /api/v1/agent/timers/{timer_id} does not speak of it. 409 timer_busy: a run is due or going on. 409 timer_refused: a watch, which checks by itself, a timer that is over, or one paused on a copied computer. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    async run(timer_id, options, _templateVars) {
+      const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.timers.run", [["IdempotencyKey", "idempotencyKey"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.timers.run");
+      if (timer_id === void 0 || timer_id === null) {
+        throw new ValidationError("timer_id is required", "timer_id");
+      }
+      if (typeof timer_id !== "string" && (typeof timer_id !== "number" || !Number.isFinite(timer_id))) {
+        throw new ValidationError("agent.timers.run(timer_id): expected string, got " + (timer_id === null ? "null" : Array.isArray(timer_id) ? "array" : typeof timer_id === "number" ? "number " + timer_id : typeof timer_id), "timer_id");
+      }
+      if (timer_id !== void 0 && timer_id !== null) {
+      }
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      }
+      const requestData = {};
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/timers/{timer_id}/run`, _templateVars || {}, requestData.query, { "timer_id": timer_id });
+      requestUrl = requestUrl.replace("{timer_id}", () => {
+        const v = String(timer_id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("timer_id must not be empty", "timer_id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('timer_id must not be a "." or ".." path segment', "timer_id");
+        }
+        return encodeURIComponent(v);
+      });
+      requestData.headers = requestData.headers || {};
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+        requestData.headers["Idempotency-Key"] = String(idempotencyKey);
+      }
+      requestData.declaredIdempotencyKeyHeader = "Idempotency-Key";
+      this._mergeCallHeaders(requestData, __callHeaders);
+      requestData.idempotencyKeyHeader = "Idempotency-Key";
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.answersJson = true;
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
   };
 
   // generated/agent/timers.service.ts
@@ -262783,7 +263473,7 @@ var HoodySDK = (() => {
   };
 
   // generated/version.ts
-  var SDK_VERSION = "1.0.10";
+  var SDK_VERSION = "1.0.11";
 
   // lib/http-wire.ts
   var RETRY_SAFE_CODES2 = ["FILE_PATH_BUSY", "PATH_BUSY"];
@@ -263436,12 +264126,12 @@ var HoodySDK = (() => {
   var RETIRED_CLIENT_CONFIG_KEYS = [["forceIPv4", "forceIpv4"], ["forceIPv4Cache", "forceIpv4Cache"]];
   function hashIdentity(token) {
     if (!token) return "0";
-    let hash = 2166136261;
+    let hash2 = 2166136261;
     for (let i = 0; i < token.length; i++) {
-      hash ^= token.charCodeAt(i);
-      hash = hash + ((hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24)) >>> 0;
+      hash2 ^= token.charCodeAt(i);
+      hash2 = hash2 + ((hash2 << 1) + (hash2 << 4) + (hash2 << 7) + (hash2 << 8) + (hash2 << 24)) >>> 0;
     }
-    return hash.toString(16);
+    return hash2.toString(16);
   }
   function hashAuthHeaders(configHeaders, requestHeaders, credentialHeaders) {
     const declared = new Set((credentialHeaders ?? []).map((n) => n.toLowerCase()));
@@ -264113,7 +264803,7 @@ var HoodySDK = (() => {
      * the GET cache.
      */
     async request(method, path, data = {}) {
-      var _a2, _b, _c, _d, _e;
+      var _a2, _b, _c, _d, _e, _f;
       if (data.idempotencyKeyHeader !== void 0) {
         data = { ...data, headers: withIdempotencyKey(data.headers, this.config.headers, data.idempotencyKeyHeader) };
       }
@@ -264169,7 +264859,7 @@ var HoodySDK = (() => {
       for (let attempt = 1; attempt <= attemptBudget + 1; attempt++) {
         if (lastError !== void 0 && !Object.is(this.config.sessionMark(), callMark)) throw lastError;
         const tokenSent = this.config.token;
-        const headers = this.buildHeaders(data.headers, isExternalUrl);
+        const headers = this.buildHeaders(data.headers, isExternalUrl, (_a2 = data.middlewareContext) == null ? void 0 : _a2._kitNamespace);
         const sdkAddedVersion = this.addsClientVersion(data.headers, isExternalUrl);
         if (isExternalUrl) {
           this.deleteAuthorization(headers, data.headers);
@@ -264197,7 +264887,7 @@ var HoodySDK = (() => {
         let dispatched = false;
         let refused = false;
         try {
-          if (lastError !== void 0 && ((_a2 = data.signal) == null ? void 0 : _a2.aborted) === true) throw data.signal.reason;
+          if (lastError !== void 0 && ((_b = data.signal) == null ? void 0 : _b.aborted) === true) throw data.signal.reason;
           middlewareRequest = await this.applyRequestMiddleware(requestContext, data.routeTag, data.skipCallerMiddlewares === true);
           middlewareRequest = this.withoutMovedClientVersion(middlewareRequest, url2, sdkAddedVersion);
           const sentMethod = middlewareRequest.method.toUpperCase();
@@ -264241,13 +264931,13 @@ var HoodySDK = (() => {
           if (data.expectedLengthHeader !== void 0) {
             middlewareRequest = { ...middlewareRequest, headers: _withExpectedLength(middlewareRequest.headers, data.expectedLengthHeader, (keyedReplay == null ? void 0 : keyedReplay.contentType) !== void 0 ? void 0 : wire) };
           }
-          if (lastError !== void 0 && ((_b = data.signal) == null ? void 0 : _b.aborted) === true) throw data.signal.reason;
+          if (lastError !== void 0 && ((_c = data.signal) == null ? void 0 : _c.aborted) === true) throw data.signal.reason;
           if (keyedDeadlinePassed(keyedDeadlineAt, Date.now()) && lastError !== void 0) throw lastError;
           if (keyedDeadlineAt !== void 0) {
             middlewareRequest = { ...middlewareRequest, timeoutMs: keyedAttemptTimeoutMs(middlewareRequest.timeoutMs, keyedDeadlineAt, Date.now()) };
           }
           const startedAt = Date.now();
-          if (((_c = data.signal) == null ? void 0 : _c.aborted) !== true) {
+          if (((_d = data.signal) == null ? void 0 : _d.aborted) !== true) {
             dispatched = true;
             sends += 1;
           }
@@ -264300,7 +264990,7 @@ var HoodySDK = (() => {
           }
           return result;
         } catch (error) {
-          refused = _requestRefusals.has(requestContext) && ((_d = data.signal) == null ? void 0 : _d.aborted) !== true;
+          refused = _requestRefusals.has(requestContext) && ((_e = data.signal) == null ? void 0 : _e.aborted) !== true;
           const noReplay = refused || stepUpSent;
           let apiError = refused ? this.requestRefusedError(error, middlewareRequest, { attempts: sends, bodyKeys, mayHaveRun }) : this.toApiError(error, middlewareRequest, data.signal, { answered, dispatched, attempts: sends, bodyKeys, mayHaveRun });
           lastError = apiError;
@@ -264335,7 +265025,7 @@ var HoodySDK = (() => {
             }
           }
           let renewedNotReplayed;
-          if (!kitAuthRetried && !noReplay && apiError.status === 401 && sentExternal && ((_e = middlewareRequest.middlewareContext) == null ? void 0 : _e._kitNamespace) && this.config.onKitAuthExpired && !sentNonReplayable && !answeredFinal) {
+          if (!kitAuthRetried && !noReplay && apiError.status === 401 && sentExternal && ((_f = middlewareRequest.middlewareContext) == null ? void 0 : _f._kitNamespace) && this.config.onKitAuthExpired && !sentNonReplayable && !answeredFinal) {
             try {
               const ns = middlewareRequest.middlewareContext._kitNamespace;
               const newAuth = await this.config.onKitAuthExpired(ns, apiError);
@@ -264522,13 +265212,13 @@ var HoodySDK = (() => {
      * a parsed body, and a stream has none to give it.
      */
     async stream(method, path, data = {}) {
-      var _a2, _b;
+      var _a2, _b, _c;
       _refuseUnsendableBody(data.body);
       const upperMethod = method.toUpperCase();
       const isFullUrl = _isFullUrl(path);
       const url2 = isFullUrl ? this.buildUrlFromFull(path, data.query) : this.buildUrl(path, data.query);
       const isExternalUrl = this.isExternalDestination(isFullUrl, url2);
-      const headers = this.buildHeaders(data.headers, isExternalUrl);
+      const headers = this.buildHeaders(data.headers, isExternalUrl, (_a2 = data.middlewareContext) == null ? void 0 : _a2._kitNamespace);
       const sdkAddedVersion = this.addsClientVersion(data.headers, isExternalUrl);
       if (isExternalUrl) {
         this.deleteAuthorization(headers, data.headers);
@@ -264566,7 +265256,7 @@ var HoodySDK = (() => {
         if (data.expectedLengthHeader !== void 0) {
           requestContext = { ...requestContext, headers: _withExpectedLength(requestContext.headers, data.expectedLengthHeader, wire) };
         }
-        if (((_a2 = data.signal) == null ? void 0 : _a2.aborted) !== true) dispatched = true;
+        if (((_b = data.signal) == null ? void 0 : _b.aborted) !== true) dispatched = true;
         response = await this.sendConfined(
           requestContext.method,
           requestContext.url,
@@ -264580,7 +265270,7 @@ var HoodySDK = (() => {
           this.fetchExtrasFor(data, requestContext.method)
         );
       } catch (error) {
-        const streamRefused = _requestRefusals.has(initialContext) && ((_b = data.signal) == null ? void 0 : _b.aborted) !== true;
+        const streamRefused = _requestRefusals.has(initialContext) && ((_c = data.signal) == null ? void 0 : _c.aborted) !== true;
         const openError = streamRefused ? this.requestRefusedError(error, requestContext, { attempts: 0, bodyKeys }) : this.toApiError(error, requestContext, data.signal, { dispatched, attempts: dispatched ? 1 : 0, bodyKeys });
         try {
           await this.applyErrorMiddleware({ ...requestContext, error: openError }, data.skipCallerMiddlewares === true);
@@ -265343,11 +266033,11 @@ var HoodySDK = (() => {
      * (kitAuth type 'token' with param) is carried in it.
      */
     async prepareUpgrade(url2, data = {}) {
-      var _a2;
+      var _a2, _b;
       const isFullUrl = _isFullUrl(url2);
       const target = isFullUrl ? this.buildUrlFromFull(url2, data.query) : this.buildUrl(url2, data.query);
       const isExternalUrl = this.isExternalDestination(isFullUrl, target);
-      const headers = this.buildHeaders(data.headers, isExternalUrl);
+      const headers = this.buildHeaders(data.headers, isExternalUrl, (_a2 = data.middlewareContext) == null ? void 0 : _a2._kitNamespace);
       const sdkAddedVersion = this.addsClientVersion(data.headers, isExternalUrl);
       if (isExternalUrl) {
         this.deleteAuthorization(headers, data.headers);
@@ -265370,7 +266060,7 @@ var HoodySDK = (() => {
       try {
         context = this.withoutMovedClientVersion(await this.applyRequestMiddleware(upgradeRequest, data.routeTag, data.skipCallerMiddlewares === true), target, sdkAddedVersion);
       } catch (error) {
-        if (_requestRefusals.has(upgradeRequest) && ((_a2 = data.signal) == null ? void 0 : _a2.aborted) !== true) throw this.requestRefusedError(error, upgradeRequest, { attempts: 0, bodyKeys: this.bodyRedactionKeys(data) });
+        if (_requestRefusals.has(upgradeRequest) && ((_b = data.signal) == null ? void 0 : _b.aborted) !== true) throw this.requestRefusedError(error, upgradeRequest, { attempts: 0, bodyKeys: this.bodyRedactionKeys(data) });
         throw error;
       }
       return { url: context.url, headers: { ...context.headers } };
@@ -265496,8 +266186,10 @@ var HoodySDK = (() => {
      * 'account') names the SDK version in X-Hoody-Client-Version: kit CORS allow-lists do not list it, so a
      * kit request never carries it, a direct-kit client's included. A value the caller or the client's
      * configured headers set for that header is kept.
+     * The Node client uses the third argument, the service the request goes to, to tell the agent from which
+     * chat the program was started. A page has no such environment, so it is not read here.
      */
-    buildHeaders(customHeaders, external = true) {
+    buildHeaders(customHeaders, external = true, _kitNamespace) {
       const headers = {
         "Content-Type": "application/json",
         ...this.config.headers,
@@ -265965,7 +266657,7 @@ var HoodySDK = (() => {
       const nextUrl = names.length > 0 ? this.resolveDestination(context.url) : void 0;
       const prevUrl = names.length > 0 ? this.resolveDestination(urlBefore) : void 0;
       if (nextUrl !== void 0 && prevUrl !== void 0) {
-        let changed = false;
+        let changed2 = false;
         for (const name of names) {
           const prevValues = prevUrl.searchParams.getAll(name);
           if (prevValues.length === 0) continue;
@@ -265974,10 +266666,10 @@ var HoodySDK = (() => {
           if (kept.length !== current.length) {
             nextUrl.searchParams.delete(name);
             for (const value2 of kept) nextUrl.searchParams.append(name, value2);
-            changed = true;
+            changed2 = true;
           }
         }
-        if (changed) url2 = nextUrl.toString();
+        if (changed2) url2 = nextUrl.toString();
       }
       return { ...context, url: url2, headers };
     }
@@ -273183,6 +273875,621 @@ var HoodySDK = (() => {
     proto[PIPE_HELPERS_PATCH_MARKER] = true;
   }
   patchPipeServiceHelpers();
+
+  // lib/notes-pages.ts
+  var factsOf = (e) => e !== null && typeof e === "object" ? e : {};
+  function sleep2(ms, signal) {
+    return new Promise((resolve, reject) => {
+      if (signal == null ? void 0 : signal.aborted) return reject(signal.reason);
+      const stop = () => {
+        clearTimeout(timer);
+        reject(signal.reason);
+      };
+      const timer = setTimeout(() => {
+        signal == null ? void 0 : signal.removeEventListener("abort", stop);
+        resolve();
+      }, ms);
+      signal == null ? void 0 : signal.addEventListener("abort", stop, { once: true });
+    });
+  }
+  var BUSY_WAIT_MS = 3e4;
+  var ATTEMPT_MS = (BUSY_WAIT_MS - 1e3) / 2;
+  async function editAttempt(t, call, attemptTimeoutMs) {
+    const timeout = AbortSignal.timeout(attemptTimeoutMs);
+    const signal = call.signal ? AbortSignal.any([call.signal, timeout]) : timeout;
+    const answer = await t.request({ ...call, signal, attemptTimeoutMs });
+    const data = answer.data;
+    if (!Array.isArray(data == null ? void 0 : data.edits) || data.editId !== null && typeof data.editId !== "string") {
+      throw Object.assign(new Error("Incomplete edit answer"), { status: 0 });
+    }
+    return answer;
+  }
+  async function sendKeyed(t, call, key = randomKey(), onBusy, retryLost = false) {
+    var _a2, _b;
+    const clock = t.clock ?? { now: () => performance.now(), sleep: sleep2 };
+    const start = clock.now();
+    const end = start + BUSY_WAIT_MS;
+    const request = { ...call, headers: { ...call.headers, "X-Idempotency-Key": key } };
+    const latest = end - (retryLost ? 1e3 : 0);
+    for (; ; ) {
+      (_a2 = call.signal) == null ? void 0 : _a2.throwIfAborted();
+      try {
+        if (!retryLost) return await t.request(request);
+        return await editAttempt(t, request, Math.min(ATTEMPT_MS, Math.floor(end - clock.now())));
+      } catch (e) {
+        (_b = call.signal) == null ? void 0 : _b.throwIfAborted();
+        const { status, code, retryAfterMs: retryAfterMs2 } = factsOf(e);
+        const busy = status === 409 && code === "block_busy";
+        const wait = Math.max(retryAfterMs2 ?? 0, 1e3);
+        if (!busy && !(retryLost && unanswered(e, true)) || clock.now() + wait > latest) throw e;
+        await clock.sleep(wait, call.signal);
+        if (busy && onBusy && clock.now() - start >= 2e3) {
+          onBusy();
+          onBusy = void 0;
+        }
+        if (clock.now() > latest) throw e;
+      }
+    }
+  }
+  function unanswered(e, edit = false) {
+    const { status, code, outcome, message, response } = factsOf(e);
+    if (edit) {
+      if (status === 0 || outcome === "not_sent") return true;
+      if (status && !code && (!response || typeof response !== "object")) return true;
+    }
+    if (outcome !== void 0 && outcome !== "answered") return outcome === "unknown";
+    if (status === 502 || status === 504 || status === 503 && (edit || code === void 0)) return true;
+    return status === 409 && code !== "block_busy" && /still running/i.test(message ?? "");
+  }
+  function givenKey(key) {
+    if (key === void 0) return void 0;
+    if (typeof key !== "string" || !/^[\x21-\x7e]{1,200}$/.test(key)) throw new ValidationError("An idempotency key is 1 to 200 letters, digits or signs, without spaces", "idempotencyKey");
+    return key;
+  }
+  var randomKey = () => {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  };
+  var NotesPageError = class extends Error {
+    constructor(code, message, more = {}) {
+      super(message);
+      __publicField(this, "code");
+      __publicField(this, "matches");
+      __publicField(this, "readers");
+      /** `not_found` for a path of which only the last name is missing: where it would be, and that name. */
+      __publicField(this, "missing");
+      /** `outcome_unknown`: repeat the call with this key, and what was stored is not stored again. */
+      __publicField(this, "idempotencyKey");
+      /** Exact target for a repeat or an explicit undo. */
+      __publicField(this, "pageId");
+      __publicField(this, "editId");
+      this.name = "NotesPageError";
+      this.code = code;
+      if (more.matches) this.matches = more.matches;
+      if (more.readers) this.readers = more.readers;
+      if (more.missing) this.missing = more.missing;
+      if (more.idempotencyKey !== void 0) this.idempotencyKey = more.idempotencyKey;
+      if (more.pageId !== void 0) this.pageId = more.pageId;
+      if (more.editId !== void 0) this.editId = more.editId;
+      if (more.cause !== void 0) this.cause = more.cause;
+    }
+  };
+  var NAMED = /* @__PURE__ */ new Set(["section", "channel", "page", "folder", "database", "record", "file"]);
+  var IN_TREE = ["section", "channel", "page", "folder", "database", "file"];
+  var ID = /^[0-9a-z]{24,28}$/;
+  var WITH_TEXT = ["page", "record"];
+  var PAGE_GOES_INTO = ["section", "page", "folder"];
+  var escapeStep = (name) => name.replace(/[\\/]/g, (c) => `\\${c}`);
+  function stepsOf(path) {
+    const steps = [""];
+    for (let i = 0; i < path.length; i++) {
+      const c = path[i];
+      if (c === "/") steps.push("");
+      else if (c === "\\" && (path[i + 1] === "/" || path[i + 1] === "\\")) steps[steps.length - 1] += path[++i];
+      else steps[steps.length - 1] += c;
+    }
+    return steps;
+  }
+  var KIND = {
+    section: "a section",
+    channel: "a channel",
+    page: "a page",
+    folder: "a folder",
+    database: "a database",
+    record: "a database entry",
+    file: "a file",
+    message: "a message",
+    database_view: "a database view"
+  };
+  var kindOf = (type) => KIND[type] ?? "something else";
+  var shown = (p) => p.path === "" ? "the place without a name" : `"${p.path}"`;
+  var same = (a, b) => a.normalize("NFC") === b.normalize("NFC");
+  var nearly = (a, b) => a.normalize("NFKC").trim().toLowerCase() === b.normalize("NFKC").trim().toLowerCase();
+  var nameOf = (n) => {
+    var _a2;
+    const name = n.name ?? ((_a2 = n.attributes) == null ? void 0 : _a2.name);
+    return typeof name === "string" ? name : "";
+  };
+  var NotesFinder = class _NotesFinder {
+    /** `what` is the command or method that asked, for a Notes that is too old for it. */
+    constructor(t, notebookId, what, signal) {
+      this.t = t;
+      this.notebookId = notebookId;
+      this.what = what;
+      this.signal = signal;
+      __publicField(this, "features");
+    }
+    static async open(t, what, options = {}) {
+      var _a2;
+      (_a2 = options.signal) == null ? void 0 : _a2.throwIfAborted();
+      let id = options.notebookId;
+      if (id === void 0) {
+        const { data } = await t.request({ method: "GET", path: "/api/v1/notes/me", ...options.signal ? { signal: options.signal } : {} });
+        id = data == null ? void 0 : data.notebookId;
+        if (!id) throw new Error("Notes did not say which notebook is the default one. Give notebookId.");
+      }
+      if (typeof id !== "string" || id === "" || /^\.{1,2}$/.test(id)) throw new ValidationError("notebookId must be the id of a notebook", "notebookId");
+      return new _NotesFinder(t, id, what, options.signal);
+    }
+    /** `path` is under the notebook. */
+    call(method, path, more = {}) {
+      return { method, path: `/api/v1/notes/notebooks/${encodeURIComponent(this.notebookId)}${path}`, ...this.signal ? { signal: this.signal } : {}, ...more };
+    }
+    async get(path, query2) {
+      return (await this.t.request(this.call("GET", path, query2 ? { query: query2 } : {}))).data;
+    }
+    /** Refuses, before anything is changed, when Notes on the computer lacks one of these features. */
+    async needs(...wanted) {
+      this.features ?? (this.features = this.t.request({ method: "GET", path: "/api/v1/notes/capabilities", ...this.signal ? { signal: this.signal } : {} }).then(
+        ({ data }) => new Set((data == null ? void 0 : data.features) ?? []),
+        (e) => {
+          if (factsOf(e).status === 404) return /* @__PURE__ */ new Set();
+          throw e;
+        }
+      ));
+      const has = await this.features;
+      if (!wanted.every((f) => has.has(f))) throw this.tooOld();
+    }
+    tooOld() {
+      return new NotesPageError("too_old", `${this.what} does not work here: Notes on this computer is too old for it. Restart the computer to update Notes, then try again.`);
+    }
+    async list(query2, incomplete) {
+      const all = [];
+      for (; ; ) {
+        const { nodes, total } = await this.get("/nodes", { ...query2, limit: 100, offset: all.length });
+        all.push(...nodes);
+        if (all.length >= total) return all;
+        if (nodes.length === 0) {
+          incomplete == null ? void 0 : incomplete();
+          return all;
+        }
+      }
+    }
+    /** Follow depth continuations, then account for nodes the sidebar omits (records, views and messages). */
+    async descendants(place) {
+      var _a2;
+      const seen = /* @__PURE__ */ new Set([place.id]);
+      const pending = [place.id];
+      let atLeast = false;
+      let truncated = false;
+      while (pending.length) {
+        const parentId = pending.pop();
+        const tree = await this.get("/tree", { parentId, depth: 20, limit: 2e3 });
+        truncated || (truncated = tree.truncated && !tree.items.some((item) => item.more));
+        const before = seen.size;
+        for (const item of tree.items) {
+          if (seen.has(item.nodeId)) continue;
+          seen.add(item.nodeId);
+          if (item.more) pending.push(item.nodeId);
+        }
+        if (parentId !== place.id && seen.size === before) atLeast = true;
+      }
+      if (seen.size === 1 && !truncated) {
+        const { total } = await this.get("/nodes", { parentId: place.id, limit: 1 });
+        if (total === 0) return { children: 0, atLeast: false };
+      }
+      const rootId = (_a2 = await this.node(place.id)) == null ? void 0 : _a2.rootId;
+      const nodes = await this.list(rootId ? { rootId } : {}, () => {
+        atLeast = true;
+      });
+      const below = /* @__PURE__ */ new Map();
+      for (const { id, parentId } of nodes) {
+        if (!parentId) continue;
+        const ids = below.get(parentId) ?? [];
+        ids.push(id);
+        below.set(parentId, ids);
+      }
+      const fromTree = seen.size;
+      for (const parent of seen) for (const id of below.get(parent) ?? []) seen.add(id);
+      if (truncated && seen.size === fromTree) atLeast = true;
+      return { children: seen.size - 1, atLeast };
+    }
+    /** What is directly in `parent`, or the sections. */
+    async children(parent) {
+      const nodes = await this.list(parent === null ? { type: "section" } : { parentId: parent.id });
+      return nodes.filter((n) => NAMED.has(n.type)).map((n) => {
+        const name = nameOf(n);
+        return { id: n.id, type: n.type, name, path: parent === null ? escapeStep(name) : `${parent.path}/${escapeStep(name)}`, parentId: (parent == null ? void 0 : parent.id) ?? null };
+      });
+    }
+    /** The node with this id as Notes answers it, or undefined. */
+    async node(id) {
+      try {
+        return await this.get(`/nodes/${encodeURIComponent(id)}`);
+      } catch (e) {
+        if (factsOf(e).status === 404) return void 0;
+        throw e;
+      }
+    }
+    /** The place with this id, or undefined. */
+    async byId(id) {
+      const node = await this.node(id);
+      if (node === void 0) return void 0;
+      const names = [escapeStep(nameOf(node))];
+      const seen = /* @__PURE__ */ new Set([node.id]);
+      for (let up = node.parentId; up && !seen.has(up); ) {
+        seen.add(up);
+        const above = await this.node(up);
+        if (above === void 0) break;
+        names.unshift(escapeStep(nameOf(above)));
+        up = above.parentId;
+      }
+      return { id: node.id, type: node.type, name: nameOf(node), path: names.join("/"), parentId: node.parentId ?? null };
+    }
+    /** Every place of the notebook but database entries. */
+    async everything() {
+      let nodes;
+      try {
+        const tree = await this.get("/tree", { depth: 20, limit: 2e3 });
+        if (!tree.truncated && !tree.items.some((i) => i.more === true)) nodes = tree.items.map((i) => ({ id: i.nodeId, type: i.type, name: i.name, parentId: i.parentId }));
+      } catch (e) {
+        if (factsOf(e).status !== 404) throw e;
+      }
+      nodes ?? (nodes = (await Promise.all(IN_TREE.map((type) => this.list({ type })))).flat());
+      const byId = new Map(nodes.map((n) => [n.id, n]));
+      return nodes.map((n) => {
+        const names = [];
+        const seen = /* @__PURE__ */ new Set();
+        for (let at = n; at && !seen.has(at.id); at = at.parentId ? byId.get(at.parentId) : void 0) {
+          seen.add(at.id);
+          names.unshift(escapeStep(nameOf(at)));
+        }
+        return { id: n.id, type: n.type, name: nameOf(n), path: names.join("/"), parentId: n.parentId ?? null };
+      });
+    }
+    /**
+     * The one place `typed` stands for, of one of the types in `accept` (default: any). `inside` limits it to what is
+     * directly in that place. Throws NotesPageError: not_found, ambiguous or wrong_type.
+     */
+    async find(typed, accept, inside) {
+      if (typeof typed !== "string" || typed === "") throw new ValidationError("Give the id or the path of a page", "page");
+      if (ID.test(typed)) {
+        const hit = await this.byId(typed);
+        if (hit !== void 0) return this.one(typed, [hit], accept);
+      }
+      const steps = stepsOf(typed.startsWith("/") ? typed.slice(1) : typed);
+      if (steps.length === 1 && !typed.startsWith("/")) {
+        const name = steps[0];
+        const all = inside ? await this.children(inside) : await this.everything();
+        const hits = all.filter((p) => same(p.name, name));
+        if (hits.length === 0) throw this.none(typed, name, inside, all);
+        return this.one(typed, hits, accept);
+      }
+      let level = [null];
+      for (const [i, name] of steps.entries()) {
+        const all = (await Promise.all(level.map((p) => this.children(p)))).flat();
+        const hits = all.filter((p) => same(p.name, name));
+        if (hits.length === 0) {
+          const above = level.filter((p) => p !== null);
+          const parent = i === steps.length - 1 && above.length === 1 ? above[0] : void 0;
+          throw this.none(typed, name, above.length === 1 ? above[0] : void 0, all, parent);
+        }
+        level = hits;
+      }
+      return this.one(typed, level, accept);
+    }
+    one(typed, hits, accept) {
+      const fit = accept ? hits.filter((p) => accept.includes(p.type)) : hits;
+      if (fit.length === 1) return fit[0];
+      if (fit.length > 1) {
+        throw new NotesPageError("ambiguous", `"${typed}" is the name of ${fit.length} places in the notebook. Use the id of the one you mean: ${fit.map((p) => `${p.id} (${kindOf(p.type)}, ${shown(p)})`).join(", ")}.`, { matches: fit });
+      }
+      const [hit] = hits;
+      throw new NotesPageError("wrong_type", `${shown(hit)} is ${kindOf(hit.type)}. This takes ${orList(accept.map(kindOf))}.`, { matches: hits });
+    }
+    none(typed, name, above, beside, parent) {
+      const like = beside.find((p) => nearly(p.name, name));
+      const where = above ? `in ${shown(above)}` : "in the notebook";
+      const text = name === "" ? `"${typed}" has an empty name in it. Leave out the extra /.` : `There is no "${name}" ${where}.${like ? ` There is ${shown(like)}: capitals and spaces count.` : ""}`;
+      return new NotesPageError("not_found", text, parent && name !== "" ? { missing: { parent, name } } : {});
+    }
+  };
+  var orList = (words) => words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
+  var LINE = /^\uFEFF?\s*<!--\s*notes:page\s+id="([0-9a-z]+)"\s+version="([^"\r\n]*)"\s*-->[ \t]*(?:\r?\n|$)/;
+  var UNWRITTEN = "none";
+  var lineOf = (id, etag) => `<!-- notes:page id="${id}" version="${etag === void 0 ? UNWRITTEN : etag.replace(/^"|"$/g, "")}" -->
+`;
+  var END = "<!-- notes:end -->\n";
+  var END_LINE = /^[ \t]*<!--[ \t]*notes:end[ \t]*-->[ \t]*(?:\r?\n|$)/gm;
+  function takeLine2(text) {
+    const m = LINE.exec(text);
+    if (m) {
+      const rest = text.slice(m[0].length);
+      const end = [...rest.matchAll(END_LINE)].pop();
+      const after = end ? rest.slice(end.index + end[0].length) : "";
+      return {
+        text: end ? rest.slice(0, end.index) + (after.trim() === "" ? after : `
+${after}`) : rest,
+        id: m[1],
+        version: m[2] === UNWRITTEN ? null : `"${m[2]}"`,
+        ended: end !== void 0
+      };
+    }
+    if (/^\uFEFF?\s*<!--\s*notes:page\b/.test(text)) throw new ValidationError("The first line of the text, <!-- notes:page \u2026 -->, was changed. Put it back as it was read, or read the page again.", "markdown");
+    return { text };
+  }
+  function hash(text) {
+    let h = 0xcbf29ce484222325n;
+    for (const byte of new TextEncoder().encode(text)) h = BigInt.asUintN(64, (h ^ BigInt(byte)) * 0x100000001b3n);
+    return h.toString(16).padStart(16, "0");
+  }
+  var repairsOf = (data) => {
+    const repairs = data == null ? void 0 : data.repairs;
+    return Array.isArray(repairs) && repairs.length > 0 ? { repairs } : {};
+  };
+  async function readPage(f, page, edit = false) {
+    if (edit) await f.needs("document-markdown");
+    const at = await f.find(page, WITH_TEXT);
+    const { data, etag } = await f.t.request(f.call("GET", `/nodes/${at.id}/document`, { text: true, query: { output: "md", ...edit ? { markers: "1" } : {} } }));
+    const text = typeof data === "string" ? data : "";
+    if (!edit) return { ...at, markdown: text };
+    return { ...at, markdown: `${lineOf(at.id, etag)}${text}${text === "" || text.endsWith("\n") ? "" : "\n"}${END}`, ...etag !== void 0 ? { etag } : {} };
+  }
+  var MAX_MARKDOWN_BYTES = 1024 * 1024;
+  function checkLength(text) {
+    const bytes = new TextEncoder().encode(text).length;
+    if (bytes > MAX_MARKDOWN_BYTES) throw new NotesPageError("too_long", `The text has ${bytes} bytes, and Notes takes ${MAX_MARKDOWN_BYTES} (1 MiB) at once. Nothing was written. Send the first part with write and add the others with append, one after the other.`);
+  }
+  async function change(f, what, key, send, then) {
+    var _a2;
+    try {
+      return await send();
+    } catch (e) {
+      if (((_a2 = f.signal) == null ? void 0 : _a2.aborted) || !unanswered(e)) throw e;
+      throw new NotesPageError("outcome_unknown", `No answer came, so it is not known whether ${what}. ${then ?? (key === void 0 ? "Repeat the same call: a text that was stored is not stored twice." : `Repeat the same call with the idempotency key ${key}: what was stored is not stored twice.`)}`, { ...key !== void 0 ? { idempotencyKey: key } : {}, cause: e });
+    }
+  }
+  var MAX_EARLIER_PAGES = 50;
+  async function createPage(f, { parent, name }, markdown, given) {
+    if (!PAGE_GOES_INTO.includes(parent.type)) {
+      throw new NotesPageError("wrong_type", `${shown(parent)} is ${kindOf(parent.type)}, and a page cannot be made in it. It can be made in ${orList(PAGE_GOES_INTO.map(kindOf))}.`, { matches: [parent] });
+    }
+    const call = f.call("POST", "/nodes", { body: { type: "page", parentId: parent.id, attributes: { name }, ...markdown !== void 0 ? { markdown } : {} } });
+    const first = given ?? `page-${hash(JSON.stringify([f.notebookId, parent.id, name]))}`;
+    for (let n = 0; n < MAX_EARLIER_PAGES; n++) {
+      const key = n === 0 ? first : `${first}-${n}`;
+      let data;
+      try {
+        data = (await change(f, `"${name}" was created`, first, () => sendKeyed(f.t, call, key))).data;
+      } catch (e) {
+        const { status, code } = factsOf(e);
+        if (status !== 409 || code !== "bad_request") throw e;
+        if ((await f.children(parent)).some((p) => p.type === "page" && same(p.name, name))) return void 0;
+        continue;
+      }
+      const now = await f.node(data.id);
+      if (now !== void 0 && now.parentId === parent.id && same(nameOf(now), name)) {
+        return { id: data.id, type: "page", name, path: `${parent.path}/${escapeStep(name)}`, parentId: parent.id, created: true, ...repairsOf(data) };
+      }
+    }
+    throw new NotesPageError("page_changed", `"${name}" in ${shown(parent)} was created and deleted too often this week to tell the pages apart. Nothing was written. Give another idempotency key.`);
+  }
+  async function pageOrPlace(f, page) {
+    try {
+      return { at: await f.find(page, WITH_TEXT) };
+    } catch (e) {
+      if (e instanceof NotesPageError && e.missing) return { missing: e.missing };
+      if (e instanceof NotesPageError && e.code === "not_found" && !page.startsWith("/") && stepsOf(page).length === 1) {
+        throw new NotesPageError("not_found", `${e.message} For a new page, give the section or folder too, for example "Work/${page}".`);
+      }
+      throw e;
+    }
+  }
+  var changed = (p) => new NotesPageError("page_changed", `Somebody changed ${shown(p)} after it was read. Nothing was written. Read the page again and repeat your change.`);
+  async function writePage(f, page, given, options = {}) {
+    if (typeof given !== "string") throw new ValidationError("The text of the page must be a string", "markdown");
+    if (options.etag !== void 0 && options.replace === true) throw new ValidationError("Give etag or replace, not both", "replace");
+    const key = givenKey(options.idempotencyKey);
+    const { text, id, version } = takeLine2(given);
+    if (text.trim() === "" && options.allowEmpty !== true) throw new NotesPageError("empty_text", "The text is empty. Nothing was written.");
+    checkLength(text);
+    await f.needs("document-markdown");
+    const target = await pageOrPlace(f, page);
+    if ("missing" in target) {
+      if (id !== void 0 || options.etag !== void 0) throw new NotesPageError("not_found", `There is no "${target.missing.name}" in ${shown(target.missing.parent)}, and the text was read from a page that existed. It may have been moved, renamed or deleted. Nothing was written.`);
+      const made = await createPage(f, target.missing, text, key);
+      if (made) return made;
+      throw new NotesPageError("page_changed", `Somebody else created "${target.missing.name}" in ${shown(target.missing.parent)} at the same moment. Nothing was written. Read the page and repeat your change.`);
+    }
+    const { at } = target;
+    if (id !== void 0 && id !== at.id) throw new NotesPageError("other_page", `The text was read from another page (${id}), not from ${shown(at)}. Nothing was written.`);
+    const expected = options.replace === true ? void 0 : options.etag ?? version;
+    const put = async (precondition) => {
+      const call = f.call("PUT", `/nodes/${at.id}/document`, { headers: precondition, body: { markdown: text }, ...options.removeMissing ? { query: { removeMissing: "1" } } : {} });
+      const { data, etag } = await change(f, "the text was stored", void 0, () => f.t.request(call));
+      const { blockCounts } = data ?? {};
+      return { ...at, created: false, ...etag !== void 0 ? { etag } : {}, ...repairsOf(data), ...blockCounts ? { blockCounts } : {} };
+    };
+    if (options.replace === true) return put({});
+    try {
+      return await put(typeof expected === "string" ? { "If-Match": expected } : { "If-None-Match": "*" });
+    } catch (e) {
+      const facts = factsOf(e);
+      if (facts.status !== 412) throw e;
+      const now = await f.t.request(f.call("GET", `/nodes/${at.id}/document`, { text: true, query: { output: "md", markers: "1" } }));
+      const stored = typeof now.data === "string" ? now.data : "";
+      if (stored.trim() === text.trim()) return { ...at, created: false, ...now.etag !== void 0 ? { etag: now.etag } : {} };
+      if (expected !== void 0) throw changed(at);
+      if (stored.trim() === "" && now.etag !== void 0) {
+        return put({ "If-Match": now.etag }).catch((again) => {
+          throw factsOf(again).status === 412 ? changed(at) : again;
+        });
+      }
+      throw new NotesPageError("version_required", `${shown(at)} already has a text, and yours does not say which version it replaces. Nothing was written. Read the page for editing and send that text back with your changes, or replace it whatever it holds.`);
+    }
+  }
+  async function appendToPage(f, page, given, options = {}) {
+    if (typeof given !== "string") throw new ValidationError("The text must be a string", "markdown");
+    const key = givenKey(options.idempotencyKey) ?? randomKey();
+    const { text } = takeLine2(given);
+    if (text.trim() === "") throw new NotesPageError("empty_text", "The text is empty. Nothing was added.");
+    checkLength(text);
+    await f.needs("document-markdown");
+    let at;
+    let created = false;
+    if (options.create === true) {
+      const target = await pageOrPlace(f, page);
+      if ("missing" in target) {
+        const made = await createPage(f, target.missing, void 0);
+        created = made !== void 0;
+        at = made ?? await f.find(page, WITH_TEXT);
+      } else at = target.at;
+    } else at = await f.find(page, WITH_TEXT);
+    const call = f.call("POST", `/nodes/${at.id}/document/append`, { body: { markdown: text } });
+    const { data, etag } = await change(f, "the text was added", key, () => sendKeyed(f.t, call, key)).catch((e) => {
+      if (created && e !== null && typeof e === "object") e.createdPage = at;
+      throw e;
+    });
+    return { ...at, created, ...etag !== void 0 ? { etag } : {}, ...repairsOf(data), blocks: (data == null ? void 0 : data.appendedBlockIds) ?? [] };
+  }
+  async function applyEdit(f, at, call, key, editId, onBusy) {
+    var _a2, _b;
+    (_a2 = f.signal) == null ? void 0 : _a2.throwIfAborted();
+    try {
+      const { data } = await sendKeyed(f.t, call, key, onBusy, true);
+      return { ...at, ...data };
+    } catch (e) {
+      if ((_b = f.signal) == null ? void 0 : _b.aborted) {
+        const reason = f.signal.reason;
+        throw Object.assign(new Error((reason == null ? void 0 : reason.message) ?? String(reason), { cause: reason }), {
+          name: (reason == null ? void 0 : reason.name) ?? "AbortError",
+          code: reason == null ? void 0 : reason.code,
+          idempotencyKey: key,
+          pageId: at.id,
+          editId
+        });
+      }
+      if (!unanswered(e, true)) throw e;
+      const what = editId === void 0 ? "the page was edited" : "the edit was undone";
+      const again = editId === void 0 ? `the same edits and idempotency key ${key}` : `editId ${editId}`;
+      throw new NotesPageError("outcome_unknown", `No answer came, so it is not known whether ${what}. Repeat the same call with ${again}.`, {
+        pageId: at.id,
+        ...editId !== void 0 ? { editId } : {},
+        idempotencyKey: key,
+        cause: e
+      });
+    }
+  }
+  async function editPage(f, page, body, options = {}, onBusy) {
+    const key = givenKey(options.idempotencyKey) ?? randomKey();
+    const at = await f.find(page, WITH_TEXT);
+    const call = f.call("POST", `/nodes/${at.id}/document/edits`, { body: structuredClone({ ...body }) });
+    return applyEdit(f, at, call, key, void 0, onBusy);
+  }
+  async function undoPageEdit(f, page, options = {}, onBusy) {
+    const at = await f.find(page, WITH_TEXT);
+    const path = `/nodes/${at.id}/document`;
+    let id = options.editId;
+    if (id === void 0) {
+      const { lastEdit } = await f.get(path);
+      if (lastEdit === void 0) throw f.tooOld();
+      if (lastEdit === null) throw new NotesPageError("no_edit", "There is no edit to undo on this page.", { pageId: at.id });
+      id = lastEdit.editId;
+      if (lastEdit.undoes != null) {
+        throw new NotesPageError("already_undone", "The last edit on this page was taken back already.", { pageId: at.id, editId: id });
+      }
+    }
+    if (typeof id !== "string" || !id.trim() || /^\.{1,2}$/.test(id)) throw new ValidationError("Give an edit ID.", "editId");
+    const call = f.call("POST", `${path}/edits/${encodeURIComponent(id)}/undo`);
+    return applyEdit(f, at, call, `undo-${id}`, id, onBusy);
+  }
+  var LOOK_FIRST = "Look before you repeat it.";
+  async function planMove(f, page, to, options = {}) {
+    if (options.before !== void 0 && options.after !== void 0) throw new ValidationError("Give before or after, not both", "before");
+    await f.needs("move");
+    const at = await f.find(page);
+    const target = await f.find(to);
+    const beside = {};
+    for (const side of ["before", "after"]) {
+      if (options[side] !== void 0) beside[side] = (await f.find(options[side], void 0, target)).id;
+    }
+    const body = { parentId: target.id, ...beside, ...at.parentId ? { fromParentId: at.parentId } : {} };
+    const send = async (dryRun) => {
+      const post = () => sendKeyed(f.t, f.call("POST", `/nodes/${at.id}/move`, { body: { ...body, ...dryRun ? { dryRun } : {} } }), randomKey());
+      const data = (await (dryRun ? post() : change(f, `${shown(at)} was moved`, void 0, post, LOOK_FIRST))).data;
+      const from = at.parentId === null ? null : { id: at.parentId, path: at.path.slice(0, at.path.length - escapeStep(at.name).length - 1) };
+      return {
+        ...at,
+        path: `${target.path}/${escapeStep(at.name)}`,
+        parentId: target.id,
+        moved: data.moved && !dryRun,
+        from,
+        previous: data.previous ?? { parentId: at.parentId },
+        gainedReaders: data.gainedReaders ?? [],
+        lostReaders: data.lostReaders ?? []
+      };
+    };
+    return {
+      at,
+      target,
+      look: () => send(true),
+      go: async (allowed) => {
+        if (allowed !== true) {
+          const { gainedReaders } = await send(true);
+          const known = new Set(Array.isArray(allowed) ? allowed : []);
+          if (gainedReaders.some((id) => !known.has(id))) {
+            throw new NotesPageError("new_readers", `In ${shown(target)} ${gainedReaders.length === 1 ? "1 more person" : `${gainedReaders.length} more people`} could read ${shown(at)}. Nothing was moved.`, { readers: gainedReaders });
+          }
+        }
+        return send(false);
+      }
+    };
+  }
+  async function movePage(f, page, to, options = {}) {
+    const plan = await planMove(f, page, to, options);
+    return options.dryRun === true ? plan.look() : plan.go(options.allowNewReaders);
+  }
+  var sdkTransport = (svc) => ({
+    request: ({ method, path, query: query2, headers, body, text, signal, attemptTimeoutMs }) => svc.http.request(method, svc.buildTemplateUrl(path, {}), {
+      ...query2 ? { query: query2 } : {},
+      ...headers ? { headers } : {},
+      ...body ? { body } : {},
+      ...signal ? { signal } : {},
+      // A 412 or a page_changed must come from the server as it is now, and the version is in a header.
+      cache: false,
+      answersEtag: true,
+      bodyAsData: true,
+      ...text ? { responseType: "text" } : {},
+      ...(headers == null ? void 0 : headers["X-Idempotency-Key"]) ? { idempotencyKeyHeader: "X-Idempotency-Key" } : {},
+      ...attemptTimeoutMs !== void 0 ? { timeoutMs: attemptTimeoutMs, retries: 0, keyedInProgressWait: false } : {},
+      middlewareContext: { _kitNamespace: "notes" }
+    })
+  });
+  function pagesOf(svc) {
+    const t = sdkTransport(svc);
+    return {
+      read: async (page, options = {}) => readPage(await NotesFinder.open(t, options.edit === true ? "notes.pages.read() with edit" : "notes.pages.read()", options), page, options.edit === true),
+      write: async (page, markdown, options = {}) => writePage(await NotesFinder.open(t, "notes.pages.write()", options), page, markdown, options),
+      append: async (page, markdown, options = {}) => appendToPage(await NotesFinder.open(t, "notes.pages.append()", options), page, markdown, options),
+      edit: async (page, body, options = {}) => editPage(await NotesFinder.open(t, "notes.pages.edit()", options), page, body, options),
+      undo: async (page, options = {}) => undoPageEdit(await NotesFinder.open(t, "notes.pages.undo()", options), page, options),
+      move: async (page, to, options = {}) => movePage(await NotesFinder.open(t, "notes.pages.move()", options), page, to, options)
+    };
+  }
+  function installNotesPages(client) {
+    const notes = client.notes;
+    if (notes && !Object.prototype.hasOwnProperty.call(notes, "pages")) notes.pages = pagesOf(notes);
+  }
 
   // lib/kit-catalog.ts
   var KIT_CATALOG = [
@@ -280456,6 +281763,7 @@ var HoodySDK = (() => {
     patchDaemonProgramsPrototype();
     claimOwnedServices(client);
     installTerminalRun(client);
+    installNotesPages(client);
     const tunnelService = client.tunnel;
     if (tunnelService && !Object.prototype.hasOwnProperty.call(tunnelService, TUNNEL_OWNER)) {
       Object.defineProperty(tunnelService, TUNNEL_OWNER, { value: client });
@@ -281770,7 +283078,7 @@ var HoodySDK = (() => {
 
   // node_modules/@noble/hashes/hmac.js
   var _HMAC = class {
-    constructor(hash, key) {
+    constructor(hash2, key) {
       __publicField(this, "oHash");
       __publicField(this, "iHash");
       __publicField(this, "blockLen");
@@ -281778,20 +283086,20 @@ var HoodySDK = (() => {
       __publicField(this, "canXOF", false);
       __publicField(this, "finished", false);
       __publicField(this, "destroyed", false);
-      ahash(hash);
+      ahash(hash2);
       abytes2(key, void 0, "key");
-      this.iHash = hash.create();
+      this.iHash = hash2.create();
       if (typeof this.iHash.update !== "function")
         throw new Error("expected Hash instance");
       this.blockLen = this.iHash.blockLen;
       this.outputLen = this.iHash.outputLen;
       const blockLen = this.blockLen;
       const pad = new Uint8Array(blockLen);
-      pad.set(key.length > blockLen ? hash.create().update(key).digest() : key);
+      pad.set(key.length > blockLen ? hash2.create().update(key).digest() : key);
       for (let i = 0; i < pad.length; i++)
         pad[i] ^= 54;
       this.iHash.update(pad);
-      this.oHash = hash.create();
+      this.oHash = hash2.create();
       for (let i = 0; i < pad.length; i++)
         pad[i] ^= 54 ^ 92;
       this.oHash.update(pad);
@@ -281840,14 +283148,14 @@ var HoodySDK = (() => {
     }
   };
   var hmac = /* @__PURE__ */ (() => {
-    const hmac_ = (hash, key, message) => new _HMAC(hash, key).update(message).digest();
-    hmac_.create = (hash, key) => new _HMAC(hash, key);
+    const hmac_ = (hash2, key, message) => new _HMAC(hash2, key).update(message).digest();
+    hmac_.create = (hash2, key) => new _HMAC(hash2, key);
     return hmac_;
   })();
 
   // node_modules/@noble/hashes/pbkdf2.js
-  function pbkdf2Init(hash, _password, _salt, _opts) {
-    ahash(hash);
+  function pbkdf2Init(hash2, _password, _salt, _opts) {
+    ahash(hash2);
     const opts = checkOpts2({ dkLen: 32, asyncTick: 10 }, _opts);
     const { c, dkLen, asyncTick } = opts;
     anumber2(c, "c");
@@ -281857,14 +283165,14 @@ var HoodySDK = (() => {
       throw new Error('"c" (iterations) must be >= 1');
     if (dkLen < 1)
       throw new Error('"dkLen" must be >= 1');
-    if (dkLen > (2 ** 32 - 1) * hash.outputLen)
+    if (dkLen > (2 ** 32 - 1) * hash2.outputLen)
       throw new Error("derived key too long");
     const p = kdfInputToBytes(_password, "password");
     try {
       const s = kdfInputToBytes(_salt, "salt");
       try {
         const DK = new Uint8Array(dkLen);
-        const { iHash, oHash, outputLen } = hmac.create(hash, p);
+        const { iHash, oHash, outputLen } = hmac.create(hash2, p);
         const u = new Uint8Array(outputLen);
         const eng = pbkdf2Engine(iHash, oHash, s, u);
         return { c, dkLen, asyncTick, DK, outputLen, eng };
@@ -281910,8 +283218,8 @@ var HoodySDK = (() => {
       }
     };
   }
-  function pbkdf2(hash, password, salt, opts) {
-    const { c, dkLen, DK, outputLen, eng } = pbkdf2Init(hash, password, salt, opts);
+  function pbkdf2(hash2, password, salt, opts) {
+    const { c, dkLen, DK, outputLen, eng } = pbkdf2Init(hash2, password, salt, opts);
     for (let ti = 1, pos = 0; pos < dkLen; ti++, pos += outputLen) {
       const Ti = DK.subarray(pos, pos + outputLen);
       eng.u1(ti, Ti);
@@ -284365,7 +285673,7 @@ ${bodyStr}`
   var KEY_KEPT_MS = 23 * 36e5;
   var RECORD = ".hoody-template.json";
   var CLAIMING = "^\\.hoody-template\\.json\\.[0-9]*$";
-  var ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+  var ID2 = /^[a-z0-9][a-z0-9_-]{0,63}$/;
   var FILE_NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/;
   var FOLDER = /^(?:\/[A-Za-z0-9_-][A-Za-z0-9._-]*){2,}$/;
   var ENTRY_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -284500,7 +285808,7 @@ ${b.instructions.trim()}`);
       this.steady = steady;
       /** The realm the Bot was made in, from the record. */
       __publicField(this, "realm");
-      if (typeof id !== "string" || !ID.test(id)) throw new BotTemplateError("BAD_ID", "The id of a Bot has 1 to 64 small letters, digits, - or _, and starts with a letter or digit.", "id");
+      if (typeof id !== "string" || !ID2.test(id)) throw new BotTemplateError("BAD_ID", "The id of a Bot has 1 to 64 small letters, digits, - or _, and starts with a letter or digit.", "id");
       if (folder !== void 0 && !FOLDER.test(folder)) throw new BotTemplateError("BAD_FOLDER", "The folder must be an absolute path such as /home/user/bots/my-bot, of letters, digits, dots, - and _.", "folder");
     }
     get context() {
@@ -285311,7 +286619,7 @@ ${b.instructions.trim()}`);
       var now = typeof deps.now === "function" ? deps.now : function() {
         return Date.now();
       };
-      var sleep2 = typeof deps.sleep === "function" ? deps.sleep : function(ms) {
+      var sleep3 = typeof deps.sleep === "function" ? deps.sleep : function(ms) {
         return new Promise(function(resolve) {
           setTimeout(resolve, ms);
         });
@@ -285413,8 +286721,9 @@ ${b.instructions.trim()}`);
         if (req.shell !== void 0 && req.shell !== "bash") return "invalid_options";
         return null;
       }
-      function resolveBody(req, launchTag) {
+      function resolveBody(req, launchTag, readyOnly) {
         var body = { app: req.app.trim(), launch_tag: launchTag, launch_env: "separate" };
+        if (readyOnly) body.source_id = ["starter"];
         var sel = req.selector || {};
         if (typeof sel.kind === "string") body.kind = sel.kind;
         if (typeof sel.os === "string") body.os = sel.os;
@@ -285686,7 +286995,7 @@ ${b.instructions.trim()}`);
           for (var r = 0; r < LIMITS.replays && now() - first < LIMITS.replayWindowMs; r++) {
             var wait = Math.max(prev.retryAfterMs || 0, LIMITS.replaySpacingMs * Math.pow(2, r));
             if (now() + wait - first >= LIMITS.replayWindowMs) break;
-            await sleep2(wait);
+            await sleep3(wait);
             if (opts.signal && opts.signal.aborted || now() - first >= LIMITS.replayWindowMs) break;
             var again = await call(TN(n), "POST", "/api/v1/terminal/execute", query2, body);
             if (admitted(again, incarnation, c)) return { ok: true, c, body: again.body };
@@ -285730,7 +287039,12 @@ ${b.instructions.trim()}`);
         if (!caps.ok) return caps;
         var launchTag = hex(random(8));
         progress(opts, { state: "starting", phase: "resolve" });
-        var a = await call(RUN, "POST", "/api/v1/run/resolve", null, resolveBody(req, launchTag));
+        var a = await call(RUN, "POST", "/api/v1/run/resolve", null, resolveBody(req, launchTag, req.catalog === true));
+        if (req.catalog === true && a.kind === "answer" && (errCode(a.body) === "NO_CANDIDATES" || errCode(a.body) === "INVALID_SELECTOR")) {
+          scrubResolveAnswer(a.body);
+          if (opts.signal && opts.signal.aborted) return fail2("cancelled", { notSent: true });
+          a = await call(RUN, "POST", "/api/v1/run/resolve", null, resolveBody(req, launchTag, false));
+        }
         if (a.kind === "refused") return fail2("access_refused", { notSent: true });
         if (a.kind !== "answer") return fail2("unreachable", { notSent: true });
         var p = a.status === 200 ? plan(a.body) : null;
@@ -285833,7 +287147,7 @@ ${b.instructions.trim()}`);
       async function ociGone(h, signal) {
         if (!LAUNCH_TAG.test(h.launch_tag || "")) return false;
         for (var i = 0; i < 2; i++) {
-          if (i) await sleep2(LIMITS.sweepCleanGapMs);
+          if (i) await sleep3(LIMITS.sweepCleanGapMs);
           if (signal && signal.aborted) return false;
           var text = await rawExec(dockerRead(h.launch_tag));
           var ids = text === null ? null : parseDockerPs(text);
@@ -285964,7 +287278,7 @@ ${b.instructions.trim()}`);
           if (opts.signal && opts.signal.aborted) return last;
           var elapsed = now() - started;
           if (elapsed >= limit) return last;
-          await sleep2(elapsed < LIMITS.pollFastForMs ? LIMITS.pollFastMs : LIMITS.pollSlowMs);
+          await sleep3(elapsed < LIMITS.pollFastForMs ? LIMITS.pollFastMs : LIMITS.pollSlowMs);
           if (opts.signal && opts.signal.aborted) return last;
         }
       }
@@ -286022,11 +287336,11 @@ ${b.instructions.trim()}`);
           if (rec && expectTag !== void 0 && !tagged(rec, expectTag)) return { foreign: true };
           if (rec && (rec.state === "gone" || rec.state === "never_started")) return { gone: rec };
           if (now() >= until) return { alive: !!rec && (rec.state === "running" || rec.state === "pending") };
-          await sleep2(LIMITS.pollFastMs);
+          await sleep3(LIMITS.pollFastMs);
         }
       }
       function dockerRead(tag) {
-        return "docker ps -a --no-trunc --filter label=hoody.run.tag=" + tag + " --format '{{json .}}'";
+        return "docker ps -a --no-trunc --filter 'name=^/?hoody-run-" + tag + "$' --format '{{json .}}'";
       }
       async function rawExec(command) {
         var a = await call(T0, "POST", "/api/v1/terminal/execute", { ephemeral: "true" }, { command, mode: "raw", wait: true, user });
@@ -286071,7 +287385,7 @@ ${b.instructions.trim()}`);
             if (ids && ids.length) await rawExec("docker rm -f " + ids.join(" "));
           }
           if (now() >= until) return false;
-          await sleep2(cleanAt !== null ? LIMITS.sweepCleanGapMs : LIMITS.pollFastMs);
+          await sleep3(cleanAt !== null ? LIMITS.sweepCleanGapMs : LIMITS.pollFastMs);
         }
       }
       async function close(target, opts) {
@@ -288947,8 +290261,8 @@ ${b.instructions.trim()}`);
     const r = new Run(new Calls(t, opts.signal), opts);
     return runPairing(r, async () => {
       const { a, b } = await checkBoth(r, asker, answerer);
-      const changed = requireConfirmed(r, a, b);
-      if (changed !== void 0) return changed;
+      const changed2 = requireConfirmed(r, a, b);
+      if (changed2 !== void 0) return changed2;
       r.progress("create_pair", "start");
       let created;
       let failure;
@@ -289090,8 +290404,8 @@ ${b.instructions.trim()}`);
       const asker = refOfSide(pair.asker);
       const answerer = refOfSide(pair.answerer);
       const { a, b } = await checkBoth(r, asker, answerer);
-      const changed = requireConfirmed(r, a, b);
-      if (changed !== void 0) return changed;
+      const changed2 = requireConfirmed(r, a, b);
+      if (changed2 !== void 0) return changed2;
       if (!matchesSide(a, pair.asker)) return r.stopped("check_messaging", botChanged("asker", asker), "none", "asker");
       if (!matchesSide(b, pair.answerer)) return r.stopped("check_messaging", botChanged("answerer", answerer), "none", "answerer");
       return reissueAndInstall(r, a, b);
@@ -298890,8 +300204,8 @@ ${b.instructions.trim()}`);
         const domain = given3 ?? deriveComputersDomain(ctx.baseUrl);
         if (isIpDomain(domain)) {
           if (given3 !== void 0) {
-            const shown = /^[a-z0-9.-]+$/i.test(given3) || /^\[[0-9a-f:.]*\]$/i.test(given3) ? `computersDomain ${given3}` : "computersDomain";
-            fail("TARGET_INVALID", `${shown} is not a DNS name (it ends in an IP address or a numeric label)`, "computersDomain");
+            const shown2 = /^[a-z0-9.-]+$/i.test(given3) || /^\[[0-9a-f:.]*\]$/i.test(given3) ? `computersDomain ${given3}` : "computersDomain";
+            fail("TARGET_INVALID", `${shown2} is not a DNS name (it ends in an IP address or a numeric label)`, "computersDomain");
           }
           fail("TARGET_INVALID", "an IP-address base URL has no computers domain; pass computersDomain", "target");
         }
