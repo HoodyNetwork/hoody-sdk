@@ -1,6 +1,6 @@
 # `api` — 565 methods
 
-**Version:** 1.0.10
+**Version:** 1.0.11
 **Accessor:** `client.api`
 
 ```typescript
@@ -269,7 +269,7 @@ client.api.addresses.create(data: ApiAddressesCreateRequest, options?: { idempot
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `data` | `ApiAddressesCreateRequest` | Yes | body |  |
-| `idempotencyKey` | `string` | No | header | Makes the create safe to repeat. 1 to 128 printable characters, for example a UUID; a new key for each new address. The same key with the same body answers 200 with the address as it is now; with a different body 422 IDEMPOTENCY_KEY_REUSED; after the address was deleted 410 ADDRESS_DELETED. Omitted: a fresh key is sent, the same on every retry. |
+| `idempotencyKey` | `string` | No | header | Makes the create safe to repeat. 1 to 128 printable characters, for example a UUID; a new key for each new address. The same key with the same body answers 200 with the address as it is now; with a different body 422 IDEMPOTENCY_KEY_REUSED; after the address was deleted 410 ADDRESS_DELETED (a token limited to realms gets 422 for every address it cannot read there). Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `ApiAddressesCreateResponse`
 

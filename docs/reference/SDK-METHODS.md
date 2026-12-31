@@ -1,12 +1,12 @@
 # Hoody SDK — Complete Method Reference
 
-**Version:** 1.0.10
-**Total methods:** 1791
+**Version:** 1.0.11
+**Total methods:** 1797
 **Namespaces:** 21
 
 ---
 
-## `agent` (488 methods)
+## `agent` (492 methods)
 
 ### `client.agent.acp`
 
@@ -72,6 +72,7 @@
 | `listDelegatesAll` | GET | `/api/v1/agent/bots/{id}/delegates` | List a Bot's delegates. (collect all pages) |
 | `listDelegatesIterator` | GET | `/api/v1/agent/bots/{id}/delegates` | List a Bot's delegates. (async iterator) |
 | `listIterator` | GET | `/api/v1/agent/bots` | List the Bots. (async iterator) |
+| `markSeen` | POST | `/api/v1/agent/bots/{id}/seen` | Say that the owner has seen a Bot's log. |
 | `reset` | POST | `/api/v1/agent/bots/{id}/reset` | Give a Bot a new session. |
 | `resumeAll` | POST | `/api/v1/agent/bots/resume` | Resume suspended Bots. |
 | `setGuardrails` | PUT | `/api/v1/agent/bots/{id}/guardrails` | Replace a Bot's guardrails. |
@@ -800,7 +801,10 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
+| `delete` | DELETE | `/api/v1/agent/timers/{timer_id}` | End a reminder or watch. |
 | `get` | GET | `/api/v1/agent/timers/{timer_id}` | Get a reminder, watch or repeating job. |
+| `run` | POST | `/api/v1/agent/timers/{timer_id}/run` | Run a timer once, now. |
+| `update` | PATCH | `/api/v1/agent/timers/{timer_id}` | Change when a timer rings. |
 
 ### `client.agent.todos`
 
@@ -2739,7 +2743,7 @@
 | `unlock` | UNLOCK | `/{path}` | Unlock file (WebDAV compatibility) |
 | `updateProperties` | PROPPATCH | `/{path}` | Update WebDAV properties |
 
-## `notes` (99 methods)
+## `notes` (101 methods)
 
 ### `client.notes.avatars`
 
@@ -2785,10 +2789,12 @@
 |--------|------|------|---------|
 | `append` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/append` | Append blocks to a document |
 | `createExportTicket` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/export-ticket` | Create secure HTML export ticket |
+| `edit` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/edits` | Make small edits in a document |
 | `exportBlock` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/blocks/{blockId}/svg` | Export drawing block as SVG |
 | `get` | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` | Read a notebook node's document. `output: 'md'` or `'html'` answers the rendered text; otherwise the document object. |
 | `repair` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/repair` | Repair a stored document |
 | `set` | PUT | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` | Create or replace document |
+| `undoEdit` | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/edits/{editId}/undo` | Undo small edits in a document |
 | `update` | PATCH | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` | Merge document content |
 
 ### `client.notes.files`
@@ -2813,7 +2819,7 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `getCapabilities` | GET | `/api/v1/notes/capabilities` | Optional features of this server |
+| `getCapabilities` | GET | `/api/v1/notes/capabilities` | Optional features and default notebook status |
 | `getHealth` | GET | `/api/v1/notes/health` | Service health and runtime info |
 
 ### `client.notes.members`

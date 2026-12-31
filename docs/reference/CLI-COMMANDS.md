@@ -1,16 +1,16 @@
 # Hoody CLI — Complete Command Reference
 
-**Version:** 1.0.10
-**Total commands:** 1480
+**Version:** 1.0.11
+**Total commands:** 1503
 **Command groups:** 48
-**Top-level utility commands:** 23
+**Top-level utility commands:** 24
 
 > **Note:** the streaming `hoody pipe` group (`send`, `receive`, `status`, `metrics`, `health`, `cheatsheet get`, `share`, `url get`, `progress stream`, `connect`, `forward`, `open`) is hand-written and not
 > in the generated tables below; it is listed under "Hand-written commands" — see the [`pipe` namespace](namespaces/pipe.md).
 
 ---
 
-## Top-level utility commands (23)
+## Top-level utility commands (24)
 
 These are top-level `hoody` commands (a few, like `desktop open`, nest
 one level under a top-level group), implemented hand-written in
@@ -33,6 +33,7 @@ entrypoints to chat, account management, shells, and update flow.
 | `hoody signup` | Create a new Hoody account (interactive or via flags). | `hoody signup --email u@example.com` |
 | `hoody update` | Check for a newer Hoody release (minisign-verified); prints install options when one is available. | `hoody update` |
 | `hoody use` | Choose where commands act: the realm and computer they run in. | `hoody use` |
+| `hoody version` | Print the CLI version. | `hoody version` |
 | `hoody welcome` | Sign in or create an account from a menu, or see your next steps. | `hoody welcome` |
 | `hoody shell` | Open an interactive shell in a computer, or run a one-shot command; use `--ssh-host`/`--ssh-user` to bridge to a remote SSH server. | `hoody shell -c <computer-id>` |
 | `hoody mount` | Mount a remote Hoody computer filesystem locally via rclone + WebDAV. | `hoody mount <computerId>:/data ./data` |
@@ -45,7 +46,7 @@ entrypoints to chat, account management, shells, and update flow.
 
 ---
 
-## Hand-written commands (100)
+## Hand-written commands (112)
 
 Commands inside a group that the CLI implements by hand rather than from the OpenAPI spec
 (streams, sessions, local state and helpers over several requests). `hoody <command> --help`
@@ -125,7 +126,19 @@ shows their flags.
 - `hoody local lock recover` — action, account scope
 - `hoody local lock reveal` — read, account scope
 - `hoody local lock status` — read, account scope
+- `hoody notes append` — write, computer scope
+- `hoody notes delete` — destructive, computer scope
+- `hoody notes edit` — write, computer scope
+- `hoody notes links` — read, computer scope
+- `hoody notes move` — write, computer scope
 - `hoody notes open` — read, computer scope
+- `hoody notes read` — read, computer scope
+- `hoody notes trash delete` — destructive, computer scope
+- `hoody notes trash empty` — destructive, computer scope
+- `hoody notes trash restore` — write, computer scope
+- `hoody notes tree` — read, computer scope
+- `hoody notes undo` — write, computer scope
+- `hoody notes write` — write, computer scope
 - `hoody notifications open` — read, computer scope
 - `hoody pipe cheatsheet get` — read, computer scope
 - `hoody pipe connect` — action, computer scope
@@ -343,7 +356,7 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent github status` |  | read | GitHub working-tree status | `agent.github.getStatus` | `hoody agent github status` |
 | `hoody agent github sync` |  | write | Sync (fetch → pull → push) | `agent.github.sync` | `hoody agent github sync --set-upstream` |
 | `hoody agent github worktrees create` |  | write | Add a linked worktree | `agent.github.worktrees.create` | `hoody agent github worktrees create --path /home/user/file.txt` |
-| `hoody agent github worktrees delete` |  | destructive | Remove a linked worktree | `agent.github.worktrees.delete` | `hoody agent github worktrees delete --path /home/user/file.txt --force -y` |
+| `hoody agent github worktrees delete` |  | destructive | Remove a linked worktree | `agent.github.worktrees.delete` | `hoody agent github worktrees delete --path /home/user/file.txt -y` |
 | `hoody agent github worktrees list` |  | read | List linked worktrees | `agent.github.worktrees.list` | `hoody agent github worktrees list` |
 | `hoody agent health` |  | read | Standardized health check | `agent.kit.getHealth` | `hoody agent health` |
 | `hoody agent hooks delete` |  | destructive | Delete a hook | `agent.hooks.delete` | `hoody agent hooks delete --session-id abc-123 --nonce <nonce> --scope user --event Notification --command 'ls -la'` |
@@ -432,7 +445,7 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent realms tokens list` |  | read | List the platform tokens the agent made for itself in its realms (never a token itself) | `agent.realms.tokens.list` | `hoody agent realms tokens list` |
 | `hoody agent realms tokens revoke` |  | destructive | Revoke the agent's own tokens for a realm | `agent.realms.tokens.revoke` | `hoody agent realms tokens revoke --id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody agent realms use` |  | write | Switch the agent's active realm | `agent.realms.use` | `hoody agent realms use --id 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody agent restart` |  | write | Restart the agent of a computer with the same settings | `agent.kit.restart` | `hoody agent restart --start-id abc-123 --force -y` |
+| `hoody agent restart` |  | write | Restart the agent of a computer with the same settings | `agent.kit.restart` | `hoody agent restart --start-id abc-123 -y` |
 | `hoody agent resume` |  | write | Resume work at agent-controlled boundaries | `agent.resume` | `hoody agent resume` |
 | `hoody agent sessions aftercompaction set` |  | write | Set the message a session re-adds after every compaction | `agent.sessions.setAfterCompaction` | `hoody agent sessions aftercompaction set --id abc-123 --text Hello` |
 | `hoody agent sessions agent set` |  | write | Switch the chat agent | `agent.sessions.setAgent` | `hoody agent sessions agent set --id abc-123 --agent my-agent` |
@@ -804,8 +817,8 @@ Computer lifecycle, stats, and proxy permissions. Proxy subcommands (`hoody comp
 | `hoody computers list` |  | read | Get all computers | `api.computers.list` | `hoody computers list --page 1 --limit 50` |
 | `hoody computers pause` |  | action | Pause a computer | `api.computers.pause` | `hoody computers pause 64f1a2b3c4d5e6f7a8b9c0d1 --timeout 120` |
 | `hoody computers proxy default set` |  | write | Update computer default proxy permission policy | `api.computers.proxy.setDefault` | `hoody computers proxy default set --if-match file:v42 --default allow` |
-| `hoody computers proxy disable` |  | write | Disable the proxy permissions of a computer | `api.computers.proxy.disable` | `hoody computers proxy disable --if-match file:v42` |
-| `hoody computers proxy enable` |  | write | Enable the proxy permissions of a computer | `api.computers.proxy.enable` | `hoody computers proxy enable --if-match file:v42` |
+| `hoody computers proxy disable` |  | write | Switch off all web addresses of a computer: nobody can open them. Its access rules stay | `api.computers.proxy.disable` | `hoody computers proxy disable --if-match file:v42` |
+| `hoody computers proxy enable` |  | write | Switch the web addresses of a computer on, also when its project's are off. Its access rules stay as they were | `api.computers.proxy.enable` | `hoody computers proxy enable --if-match file:v42` |
 | `hoody computers proxy groups delete` |  | destructive | Remove computer authentication group | `api.computers.proxy.deleteGroup` | `hoody computers proxy groups delete <group_name> --if-match file:v42 -y` |
 | `hoody computers proxy groups ip set` |  | write | Set IP authentication group (computer) | `api.computers.proxy.setIpGroup` | `hoody computers proxy groups ip set <group_name> --if-match file:v42 --range 192.0.2.0/24` |
 | `hoody computers proxy groups jwt set` |  | write | Set JWT authentication group (computer) | `api.computers.proxy.setJwtGroup` | `hoody computers proxy groups jwt set <group_name> --if-match file:v42 --secret k7Qx2Vb9Lm4Rz8Np3Hc6Wf1Jy5Ts0GaE4 --algorithm HS256 --sources header:Authorization --claims key=hello --header-authoritative` |
@@ -822,7 +835,7 @@ Computer lifecycle, stats, and proxy permissions. Proxy subcommands (`hoody comp
 | `hoody computers proxy hooks list` |  | read | List all proxy hooks for a computer; List hooks for a specific service | `api.computers.proxy.listHooks`, `api.computers.proxy.listHooksByService` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy hooks list` |
 | `hoody computers proxy hooks move` |  | write | Move a hook to a new position | `api.computers.proxy.moveHook` | `hoody computers proxy hooks move <service> <hook_id> --if-match file:v42 --position 10` |
 | `hoody computers proxy hooks set` |  | write | Replace a hook in place | `api.computers.proxy.setHook` | `hoody computers proxy hooks set <service> <hook_id> --if-match file:v42 --match-path /home/user/file.txt --match-headers key=hello --script-path /home/user/file.txt` |
-| `hoody computers proxy permissions delete` |  | destructive | Delete computer proxy permissions | `api.computers.proxy.deletePermissions` | `hoody computers proxy permissions delete --if-match file:v42 -y` |
+| `hoody computers proxy permissions delete` |  | destructive | Remove all access rules, hooks and the on/off setting of a computer: its project's rules apply then, and without any, everyone with its address gets in, also if its addresses were off | `api.computers.proxy.deletePermissions` | `hoody computers proxy permissions delete --if-match file:v42 -y` |
 | `hoody computers proxy permissions effective get` |  | read | Get the proxy permissions that apply to a computer, its project's included | `api.computers.proxy.getEffectivePermissions` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy permissions effective get` |
 | `hoody computers proxy permissions get` |  | read | Get computer proxy permissions | `api.computers.proxy.getPermissions` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy permissions get` |
 | `hoody computers proxy permissions set` |  | write | Replace computer proxy permissions JSON | `api.computers.proxy.setPermissions` | `hoody computers proxy permissions set --if-match file:v42 --project 64f1a2b3c4d5e6f7a8b9c0d1 --groups 'key={"type":"jwt","algorithm":"HS256","secret":"<32+ character key>","sources":["header:Authorization"]}' --permissions 'key={}' --default allow --hooks 'key=[]'` |
@@ -1270,11 +1283,11 @@ Computer firewall rules — ingress (inbound) and egress (outbound)
 | Command | Aliases | Category | Summary | SDK Link | Example |
 |---------|---------|----------|---------|----------|---------|
 | `hoody firewall egress create` |  | write | Add Egress Rule | `api.firewall.egress.create` | `hoody firewall egress create --action allow --protocol tcp --description 'My description' --destination 192.0.2.0/24 --state enabled` |
-| `hoody firewall egress delete` |  | destructive | Remove Egress Rule(s) | `api.firewall.egress.delete` | `hoody firewall egress delete --all --action allow -y` |
+| `hoody firewall egress delete` |  | destructive | Remove Egress Rule(s) | `api.firewall.egress.delete` | `hoody firewall egress delete --action allow -y` |
 | `hoody firewall egress disable` |  | action | Disable an egress firewall rule | `api.firewall.egress.disable` | `hoody firewall egress disable --action allow --protocol tcp` |
 | `hoody firewall egress enable` |  | action | Enable an egress firewall rule | `api.firewall.egress.enable` | `hoody firewall egress enable --action allow --protocol tcp` |
 | `hoody firewall ingress create` |  | write | Add Ingress Rule | `api.firewall.ingress.create` | `hoody firewall ingress create --action allow --protocol tcp --description 'My description' --source 192.0.2.0/24 --state enabled` |
-| `hoody firewall ingress delete` |  | destructive | Remove Ingress Rule(s) | `api.firewall.ingress.delete` | `hoody firewall ingress delete --all --action allow -y` |
+| `hoody firewall ingress delete` |  | destructive | Remove Ingress Rule(s) | `api.firewall.ingress.delete` | `hoody firewall ingress delete --action allow -y` |
 | `hoody firewall ingress disable` |  | action | Disable an ingress firewall rule | `api.firewall.ingress.disable` | `hoody firewall ingress disable --action allow --protocol tcp` |
 | `hoody firewall ingress enable` |  | action | Enable an ingress firewall rule | `api.firewall.ingress.enable` | `hoody firewall ingress enable --action allow --protocol tcp` |
 | `hoody firewall reset` |  | destructive | Reset computer firewall | `api.firewall.reset` | `hoody --computer <computer> firewall reset -y` |
@@ -1340,7 +1353,7 @@ Key-value store
 | `hoody kv rollback` |  | write | Rollback key operations | `sqlite.kv.rollback` | `hoody kv rollback <key> --db <db> --table kv_store --steps 1 --preview-token <preview_token>` |
 | `hoody kv set` |  | write | Set value for key | `sqlite.kv.set` | `hoody kv set user:123 --db /hoody/databases/app.db --table kv_store --path .profile.theme --body '"dark"'` |
 | `hoody kv snapshots get` |  | read | Get key snapshot at operation | `sqlite.kv.getSnapshot` | `hoody kv snapshots get <key> --db <db> --table kv_store --op-number 10 --timeout 30` |
-| `hoody kv table rollback` |  | write | Rollback entire table; Preview a table rollback: the changes it would make, applied to nothing | `sqlite.kv.table.rollback` | `hoody kv table rollback --db <db> --table kv_store --to-timestamp 1750000000 --timeout 30 --preview-token <preview_token> -y` |
+| `hoody kv table rollback` |  | write | Rollback entire table; Preview a table rollback: the changes it would make, applied to nothing | `sqlite.kv.table.rollback` | `hoody kv table rollback --db <db> --table kv_store --to-timestamp 1750000000 --preview-token <preview_token> -y` |
 | `hoody kv table snapshots compare` |  | read | Compare table snapshots | `sqlite.kv.table.compareSnapshots` | `hoody kv table snapshots compare --db <db> --table kv_store --from 1750000000 --to 1750000000 --timeout 30` |
 | `hoody kv table snapshots get` |  | read | Get table snapshot at timestamp | `sqlite.kv.table.getSnapshot` | `hoody kv table snapshots get --db <db> --table kv_store --timestamp 1750000000 --limit 100` |
 | `hoody kv ttl clear` |  | write | Remove a key's time to live so it never expires | `sqlite.kv.clearTtl` | `hoody kv ttl clear session:abc --db /hoody/databases/app.db --table kv_store --history` |
@@ -1469,13 +1482,25 @@ Computer network configuration
 | `hoody network stop` |  | action | Stop computer network proxy/blocking | `api.network.stop` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 network stop -y` |
 | `hoody network update` |  | write | Update computer network configuration | `api.network.update` | `hoody network update --type socks5 --proxy-url socks5://proxy.example.com:1080 --region eu-west-1` |
 
-## `hoody notes` — 55 commands
+## `hoody notes` — 77 commands
 
 Hoody Notes — notebooks, nodes, documents, comments, versions, and databases
 
 | Command | Aliases | Category | Summary | SDK Link | Example |
 |---------|---------|----------|---------|----------|---------|
+| `hoody notes append` |  | write | Add Markdown at the end of a page | `client.notes.pages.append` | `hoody notes append "Work/Roadmap" --file notes.md` |
+| `hoody notes delete` |  | destructive | Move a page, folder, database, database entry or file to the trash, with everything in it | `client.notes.nodes.delete` | `hoody notes delete "Work/Draft"` |
+| `hoody notes edit` |  | write | Change words or block settings on a page. Wait up to 30 seconds while somebody is typing or an answer is lost | `client.notes.pages.edit` | `hoody notes edit "Work/Roadmap" --find Monday --replace Tuesday` |
+| `hoody notes links` |  | read | List the pages that link to a page, or what the page links to | `client.notes.nodes.listLinks` | `hoody notes links "Work/Roadmap" --direction out` |
+| `hoody notes move` |  | write | Move a page, folder, database or file into another place, with everything in it | `client.notes.pages.move` | `hoody notes move "Inbox/Roadmap" --to "Work/Plans"` |
 | `hoody notes open` |  | action | Open the Notes kit in your browser |  | `hoody notes open` |
+| `hoody notes read` |  | read | Print a page as Markdown. With --edit it can be changed and sent back with `notes write` | `client.notes.pages.read` | `hoody notes read "Work/Roadmap" --edit > roadmap.md` |
+| `hoody notes trash delete` |  | destructive | Delete something in the trash for good | `client.notes.trash.delete` | `hoody notes trash delete "Work/Draft"` |
+| `hoody notes trash empty` |  | destructive | Delete everything in the trash of a notebook for good | `client.notes.trash.empty` | `hoody notes trash empty --notebook-id <id>` |
+| `hoody notes trash restore` |  | write | Bring something back from the trash, to where it was or to another place | `client.notes.trash.restore` | `hoody notes trash restore "Work/Draft"` |
+| `hoody notes tree` |  | read | Show what is where in the notebook: sections, pages, folders, databases, files and channels | `client.notes.nodes.getTree` | `hoody notes tree "Work" --depth 2` |
+| `hoody notes undo` |  | write | Take back the latest edit. Give --edit-id to undo an undo | `client.notes.pages.undo` | `hoody notes undo "Work/Roadmap"` |
+| `hoody notes write` |  | write | Set the whole text of a page from Markdown. The page is created when its place exists. A page changed since you read it is left as it is | `client.notes.pages.write` | `hoody notes write "Work/Roadmap" --file roadmap.md` |
 | `hoody notes avatars download` |  | read | Download an avatar image by id | `notes.avatars.download` | `hoody notes avatars download --avatar-id abc-123` |
 | `hoody notes avatars upload` |  | write | Upload an avatar image and get its id (JPEG, PNG or WebP; scaled down to fit within 500x500, keeping its aspect ratio and never enlarged) | `notes.avatars.upload` | `hoody notes avatars upload --input ./local-file` |
 | `hoody notes collaborators add` |  | write | Add a collaborator to a node | `notes.collaborators.add` | `hoody notes collaborators add --notebook-id abc-123 --node-id abc-123 --collaborator-id abc-123 --role admin` |
@@ -1486,14 +1511,17 @@ Hoody Notes — notebooks, nodes, documents, comments, versions, and databases
 | `hoody notes comments anchors set` |  | write | Move a comment thread to a new anchor in the document. Re-anchoring is off by default and then answers 409 | `notes.comments.setAnchor` | `hoody notes comments anchors set --notebook-id abc-123 --node-id abc-123 --comment-id abc-123 --anchor-type document --expected-version 10` |
 | `hoody notes comments create` |  | write | Create a new comment (optionally anchored to a document location) | `notes.comments.create` | `hoody notes comments create --notebook-id abc-123 --node-id abc-123 --content Hello` |
 | `hoody notes comments delete` |  | destructive | Delete a comment | `notes.comments.delete` | `hoody notes comments delete --expected-version 10 --notebook-id abc-123 --node-id abc-123 --comment-id abc-123` |
-| `hoody notes comments list` |  | read | List comments on a node | `notes.comments.list` | `hoody notes comments list --limit 100 --offset 0 --notebook-id abc-123 --node-id abc-123` |
+| `hoody notes comments list` |  | read | List comments on a node | `notes.comments.list` | `hoody notes comments list --count open --limit 100 --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes comments resolve` |  | action | Mark a comment thread resolved | `notes.comments.resolve` | `hoody notes comments resolve --notebook-id abc-123 --node-id abc-123 --comment-id abc-123 --expected-version 10` |
 | `hoody notes comments update` |  | write | Edit a comment's body | `notes.comments.update` | `hoody notes comments update --notebook-id abc-123 --node-id abc-123 --comment-id abc-123 --content Hello --expected-version 10` |
 | `hoody notes document append` |  | write | Append blocks to the end of a node's document (creates the document if absent) | `notes.document.append` | `hoody notes document append --notebook-id abc-123 --node-id abc-123 --text Hello` |
 | `hoody notes document blocks export` |  | read | Render a drawing block from a node's document as SVG | `notes.document.exportBlock` | `hoody notes document blocks export --scale 10 --notebook-id abc-123 --node-id abc-123 --block-id abc-123` |
+| `hoody notes document edit` |  | write | Change words or block settings on a page by ID in one request. `hoody notes edit` also takes a path and waits while somebody is typing | `notes.document.edit` | `hoody notes document edit --notebook-id abc-123 --node-id abc-123 --label my-label --edits @edits.json` |
 | `hoody notes document exporttickets create` |  | action | Mint a ticket for an HTML export of a node's document, valid for three uses within two minutes | `notes.document.createExportTicket` | `hoody notes document exporttickets create --notebook-id abc-123 --node-id abc-123 --include-comments none --include-background` |
 | `hoody notes document get` |  | read | Get document content for a node (rich-text body) | `notes.document.get` | `hoody notes document get --lines 100 --format json --notebook-id abc-123 --node-id abc-123` |
+| `hoody notes document repair` |  | write | Repair a page whose blocks do not fit together. --dry-run only says what is wrong | `notes.document.repair` | `hoody notes document repair --notebook-id abc-123 --node-id abc-123 --dry-run` |
 | `hoody notes document set` |  | write | Create or replace a node's document content (full overwrite) | `notes.document.set` | `hoody notes document set --notebook-id abc-123 --node-id abc-123 --content @doc.json` |
+| `hoody notes document undo` |  | write | Take back a page edit or undo the last undo by ID in one request. `hoody notes undo` also takes a path and waits while somebody is typing | `notes.document.undoEdit` | `hoody notes document undo --notebook-id abc-123 --node-id abc-123 --edit-id abc-123` |
 | `hoody notes document update` |  | write | Merge changes into a node's document content | `notes.document.update` | `hoody notes document update --notebook-id abc-123 --node-id abc-123 --content @doc.json` |
 | `hoody notes files download` |  | read | Download a file attachment by id | `notes.files.download` | `hoody notes files download --notebook-id abc-123 --file-id abc-123` |
 | `hoody notes files list` |  | read | List file attachments in a notebook | `notes.files.list` | `hoody notes files list --limit 50 --offset 0 --notebook-id abc-123` |
@@ -1504,11 +1532,12 @@ Hoody Notes — notebooks, nodes, documents, comments, versions, and databases
 | `hoody notes nodes create` |  | write | Create a node inside a notebook (type: page/folder/database/etc.) | `notes.nodes.create` | `hoody notes nodes create --notebook-id abc-123 --type page --parent-id abc-123 --attributes name=Runbook` |
 | `hoody notes nodes delete` |  | destructive | Delete a node and its descendants | `notes.nodes.delete` | `hoody notes nodes delete --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes nodes get` |  | read | Get a node by id | `notes.nodes.get` | `hoody notes nodes get --notebook-id abc-123 --node-id abc-123` |
+| `hoody notes nodes links list` |  | read | List the links to a node, or from a page, by node id. `hoody notes links` does the same by path | `notes.nodes.listLinks` | `hoody notes nodes links list --direction in --limit 20 --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes nodes list` |  | read | List nodes in a notebook (pages, folders, databases) | `notes.nodes.list` | `hoody notes nodes list --limit 50 --offset 0 --notebook-id abc-123` |
 | `hoody notes nodes markopened` |  | action | Record that the current user has opened a node | `notes.nodes.markOpened` | `hoody notes nodes markopened --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes nodes markseen` |  | action | Record that the current user has seen a node | `notes.nodes.markSeen` | `hoody notes nodes markseen --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes nodes resolve` |  | read | Resolve a page-style node by its URL alias (slug) | `notes.nodes.resolve` | `hoody notes nodes resolve --notebook-id abc-123 --alias my-resource` |
-| `hoody notes nodes update` |  | write | Update a node (rename, move, change attributes) | `notes.nodes.update` | `hoody notes nodes update --notebook-id abc-123 --node-id abc-123 --attributes key=hello` |
+| `hoody notes nodes update` |  | write | Update a node (rename, change attributes) | `notes.nodes.update` | `hoody notes nodes update --notebook-id abc-123 --node-id abc-123 --attributes key=hello` |
 | `hoody notes notebooks create` |  | write | Create a new notebook | `notes.notebooks.create` | `hoody notes notebooks create --name my-resource --description 'My description' --avatar 019d3a7c5e2b4f81a0c3d716` |
 | `hoody notes notebooks delete` |  | destructive | Delete a notebook (irreversible — deletes all nodes/documents/comments inside) | `notes.notebooks.delete` | `hoody notes notebooks delete --notebook-id abc-123` |
 | `hoody notes notebooks export` |  | read | Download a ZIP of a notebook, section, folder, page or database as Markdown or HTML | `notes.notebooks.export` | `hoody notes notebooks export --node-id 64f1a2b3c4d5e6f7a8b9c0d1 --format md --notebook-id abc-123` |
@@ -1518,17 +1547,23 @@ Hoody Notes — notebooks, nodes, documents, comments, versions, and databases
 | `hoody notes reactions add` |  | write | Add an emoji reaction to a message node (other node types refuse reactions) | `notes.reactions.add` | `hoody notes reactions add --notebook-id abc-123 --node-id abc-123 --reaction '👍'` |
 | `hoody notes reactions list` |  | read | List reactions on a node | `notes.reactions.list` | `hoody notes reactions list --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes reactions remove` |  | destructive | Remove an emoji reaction from a node | `notes.reactions.remove` | `hoody notes reactions remove --notebook-id abc-123 --node-id abc-123 --reaction <reaction>` |
+| `hoody notes recent` |  | read | List the pages changed last | `notes.nodes.listRecent` | `hoody notes recent --limit 10 --since 2026-01-01T00:00:00Z --notebook-id abc-123` |
 | `hoody notes records create` |  | write | Create a new record in a database node | `notes.records.create` | `hoody notes records create --notebook-id abc-123 --database-id abc-123 --name Untitled --avatar 019d3a7c5e2b4f81a0c3d716` |
 | `hoody notes records delete` |  | destructive | Delete a database record | `notes.records.delete` | `hoody notes records delete --notebook-id abc-123 --database-id abc-123 --record-id abc-123` |
 | `hoody notes records get` |  | read | Get a database record by id | `notes.records.get` | `hoody notes records get --notebook-id abc-123 --database-id abc-123 --record-id abc-123` |
 | `hoody notes records list` |  | read | List records in a database node | `notes.records.list` | `hoody notes records list --filters @filters.json --sorts @sorts.json --notebook-id abc-123 --database-id abc-123` |
 | `hoody notes records search` |  | read | Search records in a database node | `notes.records.search` | `hoody notes records search --exclude '[]' --notebook-id abc-123 --database-id abc-123` |
 | `hoody notes records update` |  | write | Update a database record's fields | `notes.records.update` | `hoody notes records update --notebook-id abc-123 --database-id abc-123 --record-id abc-123 --name my-resource --avatar 019d3a7c5e2b4f81a0c3d716` |
+| `hoody notes search` |  | read | Find pages, database entries and comments by their text, and everything else by its name | `notes.nodes.search` | `hoody notes search <q> --type page --limit 20 --notebook-id abc-123` |
+| `hoody notes trash list` |  | read | List what is in the trash, the last deleted first | `notes.trash.list` | `hoody notes trash list --limit 50 --notebook-id abc-123` |
 | `hoody notes versions create` |  | write | Create a new document version snapshot (point-in-time backup) | `notes.versions.create` | `hoody notes versions create --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes versions delete` |  | destructive | Delete a document version snapshot | `notes.versions.delete` | `hoody notes versions delete --notebook-id abc-123 --node-id abc-123 --version-id abc-123 -y` |
 | `hoody notes versions get` |  | read | Get a specific document version's content | `notes.versions.get` | `hoody notes versions get --notebook-id abc-123 --node-id abc-123 --version-id abc-123` |
 | `hoody notes versions list` |  | read | List document version snapshots for a node | `notes.versions.list` | `hoody notes versions list --limit 20 --offset 0 --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes versions restore` |  | action | Restore a document to a previous version (replaces current content) | `notes.versions.restore` | `hoody notes versions restore --notebook-id abc-123 --node-id abc-123 --version-id abc-123` |
+| `hoody notes views get` |  | read | Show one open Notes tab: its page and what is selected there. --include text adds the selected text | `notes.views.get` | `hoody notes views get --include text --wait-ms 0 --notebook-id abc-123 --view-id 64f1a2b3c4d5e6f7a8b9c0d1` |
+| `hoody notes views list` |  | read | List the open Notes tabs, the last used first, with the page and the selection of each | `notes.views.list` | `hoody notes views list --label my-label --notebook-id abc-123` |
+| `hoody notes views show` |  | action | Ask an open Notes tab to show a page, and to scroll to a block of it. It waits while somebody types there, and gives up after 10 seconds | `notes.views.show` | `hoody notes views show --notebook-id abc-123 --view-id 64f1a2b3c4d5e6f7a8b9c0d1 --node-id abc-123` |
 | `hoody notes whoami` |  | read | Get current Notes identity (user id, username, role, default notebook id) | `notes.whoami` | `hoody notes whoami` |
 
 ## `hoody notifications` — 13 commands
@@ -1577,7 +1612,7 @@ Manage projects
 |---------|---------|----------|---------|----------|---------|
 | `hoody projects computers list` |  | read | List the computers of a project, also of one that is shared with you | `api.computers.listByProject` | `hoody projects computers list <id> --page 1 --limit 50` |
 | `hoody projects create` |  | write | Create a new project | `api.projects.create` | `hoody projects create --alias Production --color '#ff0000' --max-computers 10` |
-| `hoody projects delete` |  | destructive | Delete project | `api.projects.delete` | `hoody projects delete 64f1a2b3c4d5e6f7a8b9c0d1 --include-deleted-items --delete-computers -y` |
+| `hoody projects delete` |  | destructive | Delete a project. One that still has computers is refused, unless you add --delete-computers, which deletes them too | `api.projects.delete` | `hoody projects delete 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody projects get` |  | read | Get project by ID | `api.projects.get` | `hoody projects get 64f1a2b3c4d5e6f7a8b9c0d1 --include-permissions` |
 | `hoody projects list` |  | read | List all projects | `api.projects.list` | `hoody projects list --page 1 --limit 10` |
 | `hoody projects permissions add` |  | write | Grant project access | `api.projects.permissions.add` | `hoody projects permissions add --project 64f1a2b3c4d5e6f7a8b9c0d1 --user-id 64f1a2b3c4d5e6f7a8b9c0d1 --permission-level read` |
@@ -1585,8 +1620,8 @@ Manage projects
 | `hoody projects permissions remove` |  | destructive | Revoke project access | `api.projects.permissions.remove` | `hoody projects permissions remove 64f1a2b3c4d5e6f7a8b9c0d1 --project 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody projects permissions update` |  | write | Update project permission | `api.projects.permissions.update` | `hoody projects permissions update 64f1a2b3c4d5e6f7a8b9c0d1 --project 64f1a2b3c4d5e6f7a8b9c0d1 --permission-level read` |
 | `hoody projects proxy default set` |  | write | Update project default proxy permission policy | `api.projects.proxy.setDefault` | `hoody projects proxy default set --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --default allow` |
-| `hoody projects proxy disable` |  | write | Disable the proxy permissions of a project | `api.projects.proxy.disable` | `hoody projects proxy disable --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42` |
-| `hoody projects proxy enable` |  | write | Enable the proxy permissions of a project | `api.projects.proxy.enable` | `hoody projects proxy enable --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42` |
+| `hoody projects proxy disable` |  | write | Switch off all web addresses of a project's computers, except where a computer has its own on/off setting. The access rules stay | `api.projects.proxy.disable` | `hoody projects proxy disable --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42` |
+| `hoody projects proxy enable` |  | write | Switch the web addresses of a project's computers on again, except where a computer has its own on/off setting | `api.projects.proxy.enable` | `hoody projects proxy enable --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42` |
 | `hoody projects proxy groups delete` |  | destructive | Remove project authentication group | `api.projects.proxy.deleteGroup` | `hoody projects proxy groups delete <group_name> --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 -y` |
 | `hoody projects proxy groups ip set` |  | write | Set IP authentication group (project) | `api.projects.proxy.setIpGroup` | `hoody projects proxy groups ip set <group_name> --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --range 192.0.2.0/24` |
 | `hoody projects proxy groups jwt set` |  | write | Set JWT authentication group (project) | `api.projects.proxy.setJwtGroup` | `hoody projects proxy groups jwt set <group_name> --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --secret k7Qx2Vb9Lm4Rz8Np3Hc6Wf1Jy5Ts0GaE4 --algorithm HS256 --sources header:Authorization --claims key=hello --header-authoritative` |
@@ -1595,7 +1630,7 @@ Manage projects
 | `hoody projects proxy groups permissions delete` |  | destructive | Remove a single program permission for a project group | `api.projects.proxy.deleteGroupPermission` | `hoody projects proxy groups permissions delete <group_name> http --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 -y` |
 | `hoody projects proxy groups permissions set` |  | write | Set project group program permission | `api.projects.proxy.setGroupPermission` | `hoody projects proxy groups permissions set <group_name> http --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --access 8080` |
 | `hoody projects proxy groups token set` |  | write | Set token authentication group (project) | `api.projects.proxy.setTokenGroup` | `hoody projects proxy groups token set <group_name> --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --header X-Api-Key --value <token>` |
-| `hoody projects proxy permissions delete` |  | destructive | Delete project proxy permissions | `api.projects.proxy.deletePermissions` | `hoody projects proxy permissions delete --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 -y` |
+| `hoody projects proxy permissions delete` |  | destructive | Remove all access rules of a project, its on/off setting too: every computer in it opens to everyone with its address, unless the computer's own default is deny or its own addresses are off | `api.projects.proxy.deletePermissions` | `hoody projects proxy permissions delete --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 -y` |
 | `hoody projects proxy permissions get` |  | read | Get project proxy permissions | `api.projects.proxy.getPermissions` | `hoody projects proxy permissions get --project 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody projects proxy permissions set` |  | write | Replace project proxy permissions JSON | `api.projects.proxy.setPermissions` | `hoody projects proxy permissions set --project 64f1a2b3c4d5e6f7a8b9c0d1 --if-match file:v42 --groups 'key={"type":"jwt","algorithm":"HS256","secret":"<32+ character key>","sources":["header:Authorization"]}' --permissions 'key={}' --default allow --enable-proxy` |
 | `hoody projects proxy usage get` |  | read | Get proxied-usage documents for every computer in a project | `api.projects.proxy.getUsage` | `hoody projects proxy usage get --from <from> --to <to> --project 64f1a2b3c4d5e6f7a8b9c0d1` |
@@ -1915,7 +1950,7 @@ Balances, transactions, payments, and invoices
 | `hoody wallet billingprofile update` |  | write | Save or clear your billing details | `api.wallet.billingProfile.update` | `hoody wallet billingprofile update --expected-version 10 --clear --buyer-type individual` |
 | `hoody wallet credits fees list` |  | read | List AI credit fee history (platform fees charged on AI transfers) | `api.wallet.credits.listFees` | `hoody wallet credits fees list --page 1 --limit 20` |
 | `hoody wallet credits get` |  | read | Get AI balance (limit, usage, remaining) | `api.wallet.credits.get` | `hoody wallet credits get` |
-| `hoody wallet credits transfer` |  | write | Transfer from general balance to AI credits | `api.wallet.credits.transfer` | `hoody wallet credits transfer --amount 10.00 --expected-fee-bps <ai_credit_fee_bps> -y` |
+| `hoody wallet credits transfer` |  | write | Adding Hoody AI credits is not available yet; it is coming soon. | `api.wallet.credits.transfer` | `hoody wallet credits transfer --help` |
 | `hoody wallet invoices create` |  | action | Generate invoice for transaction | `api.wallet.invoices.create` | `hoody wallet invoices create 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet invoices download` |  | read | Download invoice PDF | `api.wallet.invoices.download` | `hoody wallet invoices download 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet invoices get` |  | read | Get invoice by ID | `api.wallet.invoices.get` | `hoody wallet invoices get 64f1a2b3c4d5e6f7a8b9c0d1` |

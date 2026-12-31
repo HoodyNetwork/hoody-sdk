@@ -1,6 +1,6 @@
 # `curl` — 31 methods
 
-**Version:** 1.0.10
+**Version:** 1.0.11
 **Accessor:** `client.curl`
 
 ```typescript
@@ -174,13 +174,14 @@ client.curl.jobs.getResult(id: string): Promise<ApiResponse<unknown>>
 List all async jobs
 
 ```typescript
-client.curl.jobs.list(options?: { page?: number; limit?: number }): Promise<CurlJobsListResponse>
+client.curl.jobs.list(options?: { page?: number; limit?: number; schedule_id?: string }): Promise<CurlJobsListResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query | 1-based page number (optional) |
 | `limit` | `number` | No | query | Items per page (optional; current handler returns all items when omitted) |
+| `schedule_id` | `string` | No | query | Only the jobs made by this schedule (optional) |
 
 **Returns:** `CurlJobsListResponse`
 
@@ -195,13 +196,14 @@ client.curl.jobs.list(options?: { page?: number; limit?: number }): Promise<Curl
 List all async jobs (collect all pages)
 
 ```typescript
-client.curl.jobs.listAll(options?: { page?: number; limit?: number }): Promise<JobSummary[]>
+client.curl.jobs.listAll(options?: { page?: number; limit?: number; schedule_id?: string }): Promise<JobSummary[]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query | 1-based page number (optional) |
 | `limit` | `number` | No | query | Items per page (optional; current handler returns all items when omitted) |
+| `schedule_id` | `string` | No | query | Only the jobs made by this schedule (optional) |
 
 **Returns:** `JobSummary[]`
 
@@ -214,13 +216,14 @@ client.curl.jobs.listAll(options?: { page?: number; limit?: number }): Promise<J
 List all async jobs (async iterator)
 
 ```typescript
-client.curl.jobs.listIterator(options?: { page?: number; limit?: number }): AsyncIterableIterator<JobSummary>
+client.curl.jobs.listIterator(options?: { page?: number; limit?: number; schedule_id?: string }): AsyncIterableIterator<JobSummary>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query | 1-based page number (optional) |
 | `limit` | `number` | No | query | Items per page (optional; current handler returns all items when omitted) |
+| `schedule_id` | `string` | No | query | Only the jobs made by this schedule (optional) |
 
 **Returns:** `AsyncIterableIterator<JobSummary>`
 

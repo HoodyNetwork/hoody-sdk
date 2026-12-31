@@ -1,6 +1,6 @@
 # Hub guide
 
-The Hub is the app for your Hoody account. It shows your computers, Bots, apps, programs, files, schedules, logs, billing and settings. It comes in three forms that draw the same pages: in a browser, as one HTML file, and in a terminal.
+The Hub is the app for your Hoody account. It shows your computers, Bots, apps, programs, files, schedules, logs, billing and settings. It comes in three forms: in a browser, as one HTML file, and in a terminal. The first two draw the same pages. The terminal draws most of them and gives you a link for the rest.
 
 The [README](../../../README.md) has the quick start. This page covers how to get each form, how to sign in, the terminal keys, and what to do when the Hub does not open.
 
@@ -55,7 +55,7 @@ When the page opens, it shows "Connecting to Hoody…" while it reads the Hoody'
 
 ## Terminal Hub
 
-`hoody hub` draws the Hub full screen in your terminal, with the same pages as the web Hub.
+`hoody hub` draws the Hub full screen in your terminal. A few pages and steps [open in the web Hub](#what-opens-in-the-web-hub).
 
 ### Installation
 
@@ -69,7 +69,7 @@ The installer checks the binary's signature and checksum before it installs it.
 
 The npm package (`npm install -g hoody-sdk`) has the terminal Hub too, on the same two Linux platforms, with Node.js 26 or later. There, with an older Node.js or with Bun, `hoody hub` says it needs Node.js 26 or later, or the standalone binary, and shows the installer.
 
-The binaries for macOS, Windows and Linux musl have no terminal Hub, and the npm package has none on other systems or on musl. There, `hoody hub` says so and gives the web Hub's address.
+The binaries for macOS, Windows and Linux musl have no terminal Hub, and the npm package has none on other systems or on musl. There, `hoody hub` says so and gives the web Hub's address. `ssh hoody.com` opens the terminal Hub from any system with an SSH client.
 
 ### Commands
 
@@ -96,7 +96,9 @@ Press `?` in the Hub for the full list, including the keys of the page you are o
 | `/` | Search this page's list |
 | `?` | Show the key list |
 | `[` | Expand or collapse the sidebar (on a narrow terminal: open the page list) |
-| `Alt+J` | Open or close Agent |
+| `Alt+J` | Open Agent, or go back to the page |
+| `Tab` / `Shift+Tab` | Move to the next or previous control |
+| `F6` / `Shift+F6` | Jump to the next or previous area: sidebar, top bar, page |
 | `Alt+R` | Switch realm |
 | `Alt+C` | Switch computer |
 
@@ -104,7 +106,7 @@ Press `?` in the Hub for the full list, including the keys of the page you are o
 
 | Keys | Page |
 |---|---|
-| `g` `h` | Home |
+| `g` `h` | AI & Bots |
 | `g` `c` | Computers |
 | `g` `b` | Bots |
 | `g` `a` | Apps |
@@ -113,6 +115,7 @@ Press `?` in the Hub for the full list, including the keys of the page you are o
 | `g` `l` | Logs |
 | `g` `n` | Notifications |
 | `g` `t` | Scripts |
+| `g` `m` | Email, if your Hub shows that page |
 
 **Lists and tables**
 
@@ -137,38 +140,47 @@ Press `?` in the Hub for the full list, including the keys of the page you are o
 
 ### Terminal size
 
-Every page is laid out for 80 columns by 24 rows and up. From 100 columns it shows the sidebar; below that, `[` opens the page list as a menu. From 120 columns Agent opens as a pane beside the page; below that it covers the page.
+The Hub needs at least 80 columns by 24 rows. In a smaller window it says "Terminal too small" until you enlarge it. From 100 columns it shows the sidebar; below that, `[` opens the page list as a menu. From 120 columns Agent opens as a pane beside the page; below that it covers the page.
 
-This is the Home page at 80 by 24, with sample data:
+This is the first page, AI & Bots, at 80 by 24, with sample data:
 
 ```text
- ≡  ▐━▌ HOODY  Home                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Good morning, Ada                               [i What is Hoody?] [Customize]
- ■ Personal · ✓ atlas (Running) · SG n12
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ AI & Bots                           [New Bot]  [i What is Hoody?]  [Customize]
+ ■ Personal · ✓ atlas (Running) · SG Swift Otter
 
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ │ Ask atlas to…                                                      Ask  │█
- │                                                                           │█
- │ [Install the popular coding agents] [Keep my app running after restarts]  │█
- │ [What is running on atlas?] [Back up my files daily] [Create a bot that…] │█
- └───────────────────────────────────────────────────────────────────────────┘█
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
- │ Start something                    │ │ Your realms                        │█
- │                                    │ │ Each realm is a separate space.    │█
- │ New Bot           Open the Board   │ │ Pick one to see only its           │█
- │ Assistants that   Programs,        │ │ computers.                         │▀
- │ work on your      terminals and    │ │    All realms                      │
- │ computers         displays side by │ │  █ Personal   Showing 3 computers  │
- │                   side             │ │  █ Acme client        3 computers  │
- │                                    │ │  █ Lab                2 computers  │
- │ New script        New schedule     │ │                                    │
- │ Saved commands    Run something    │ │                                    │
- │ you can run       every hour, day  │ │                                    │
- │ again             or week          │ │                                    │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ │ ! Needs you
+ │ Deploy the staging site · Waits for your answer  [Answer]
+
+ ──────────────────────────────────────────────────────────────────────────────
+ │ Ask atlas to…                                                           Ask
+ [▪ What is running on atlas?] [▪ Install or update coding agents]
+ [▪ Create a Bot] [More ▾]
+ ── ▪ Bots ─────────────────────────────────────────────────────── View all › ─
+   support-desk                                                       ✓ Working
+   release-notes                                                         · Idle
+ ── ▪ Your computer ────────────────────────────────────────────── View all › ─
+ atlas ● Running · SG Swift Otter · 4 dedicated cores · 8 GB RAM · Up 5d 0h
+
+ Terminal ⇗  [copy] [QR] [Put Terminal on Board]
+ Desktop ⇗   [copy] [QR] [Put Desktop on Board]
+ Files ⇗     [copy] [QR] [Put Files on Board]
+ Browser ⇗   [copy] [QR] [Put Browser on Board]
+
+ Programs: 12 running ! 2 need a look
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit         Demo account
 ```
 
-The top row holds the page title, the realm and computer switchers, your account and a key hint. The last row lists the main keys.
+The top row holds what waits for you, the realm and computer switchers, your account and a key hint. The page's title stands below it. The last row lists the main keys.
+
+### What opens in the web Hub
+
+A terminal cannot show web pages, live screens or file pickers. In their place, the Hub says why and gives the address of the same page in the web Hub, to open or copy. This applies to:
+
+- the Feed, Browsers, your Boards and the list of all tools
+- the text of a note (the list of notes is in the terminal)
+- payments and plan changes
+- choosing files from your own device
 
 ## Troubleshooting
 

@@ -1,6 +1,6 @@
 # `terminal` — 41 methods
 
-**Version:** 1.0.10
+**Version:** 1.0.11
 **Accessor:** `client.terminal`
 
 ```typescript
@@ -97,7 +97,7 @@ client.terminal.commands.run(data: TerminalCommandsRunRequest, options?: { termi
 | `cwd` | `string` | No | query | Working directory for local bash sessions (ignored for SSH). In raw mode: the command's working directory, when the body has no cwd |
 | `cwd_auto_create` | `boolean` | No | query | Auto-create cwd when the requested working directory does not exist yet. Applies when cwd is explicitly provided for a new or reset local session, and to a command run with mode raw. Enable with 'true', '1', or no value (default: false) |
 | `shell` | `string` | No | query | Shell to use for local sessions: bash (case-insensitive), zsh, fish, sh, etc. (default: server startup command, only applies to new sessions or after reset) |
-| `user` | `string` | No | query | System user to spawn shell as (requires su permissions, only applies to new sessions or after reset). In raw mode: the user the command runs as, when the body has no user |
+| `user` | `string` | No | query | System user to spawn shell as (requires su permissions, only applies to new sessions or after reset). With ssh_host: the user ssh runs as, with the keys, config and known hosts of that user's home. In raw mode: the user the command runs as, when the body has no user |
 | `cmd` | `string` | No | query | Base64-encoded command to execute automatically on spawn (executes once when the shell starts; ignored on an active session unless reset is true) |
 | `env` | `string[]` | No | query | Environment variable in KEY=VALUE format (can be repeated for multiple variables, e.g., ?env=DEBUG=1&env=API_KEY=abc) |
 | `skip_display_wait` | `boolean` | No | query | Skip waiting for Hoody Display readiness before executing command. By default, if a DISPLAY is configured, the request waits until the session's display server is ready, unless no X server holds the display and none can be started, or a wait for it already timed out on the same shell within the last 30 seconds. Commands of one terminal still run in arrival order, so a request with skip_display_wait=true runs after earlier ones still waiting (default: false) |
@@ -419,7 +419,7 @@ client.terminal.sessions.connect(options?: { terminal_id?: string; readonly?: bo
 | `cwd` | `string` | No | query | Working directory for new sessions |
 | `cwd_auto_create` | `boolean` | No | query | Auto-create cwd when the requested working directory does not exist yet. Only applies when cwd is explicitly provided for a new local session. Enable with 'true', '1', or no value (default: false) |
 | `shell` | `string` | No | query | Shell to use (bash, zsh, fish, tmux, ssh, etc.) |
-| `user` | `string` | No | query | System user to spawn shell as (requires permissions) |
+| `user` | `string` | No | query | System user to spawn shell as (requires permissions). With ssh_host: the user ssh runs as, with the keys, config and known hosts of that user's home |
 | `cmd` | `string` | No | query | Base64-encoded command (ignored on a server without -W and by daemon-program terminals). It runs as soon as the terminal has received this connection's first settings; a connection that breaks before has run nothing and leaves nothing behind. With no shell running yet it is the first command of the shell this connection starts (of several connections waiting for the same start, only the one that starts the shell runs its own); on a shell that already runs it is typed into that shell on every connection that carries it, except from a readonly client, whose cmd is then ignored. It never runs in a shell that took the place of the one it was sent to (the terminal was reset, replaced or set up for another host or account before that): the client joins and its cmd is dropped |
 | `env` | `string[]` | No | query | Environment variable KEY=VALUE (repeatable) |
 | `display` | `string` | No | query | DISPLAY variable for X11 apps (auto-formats :N) |

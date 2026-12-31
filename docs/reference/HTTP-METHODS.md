@@ -1,7 +1,7 @@
 # Hoody API — HTTP Endpoint Reference
 
-**Version:** 1.0.10
-**Total endpoints:** 1649
+**Version:** 1.0.11
+**Total endpoints:** 1658
 **Namespaces:** 21
 
 Every HTTP endpoint on the public Hoody API, paired with the typed SDK method
@@ -18,7 +18,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `agent` — 434 endpoints
+## `agent` — 438 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -103,6 +103,7 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/agent/bots/{id}/purge` | `agent.bots.clearArchive` | `hoody agent bots archive clear` | Delete a Bot's archive. |
 | GET | `/api/v1/agent/bots/{id}/realtime` | `agent.bots.connectRealtime` | — | Talk to a Bot with an OpenAI Realtime client (WebSocket). |
 | POST | `/api/v1/agent/bots/{id}/reset` | `agent.bots.reset` | `hoody agent bots reset` | Give a Bot a new session. |
+| POST | `/api/v1/agent/bots/{id}/seen` | `agent.bots.markSeen` | — | Say that the owner has seen a Bot's log. |
 | GET | `/api/v1/agent/bots/{id}/stream` | `agent.bots.streamLogs` | `hoody agent bots logs stream` | Follow a Bot's log (SSE). |
 | GET | `/api/v1/agent/bots/{id}/twilio` | `agent.bots.connectTwilio` | — | Connect a Twilio Media Stream to a Bot (WebSocket). |
 | GET | `/api/v1/agent/bots/{id}/voice` | `agent.bots.connectVoice` | — | Talk to a Bot by voice (WebSocket). |
@@ -417,7 +418,10 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/agent/skills/trust` | `agent.skills.trust`, `agent.skills.untrust` | `hoody agent skills trust`, `hoody agent skills untrust` | Set a skill's trust state. |
 | GET | `/api/v1/agent/statistics` | `agent.usage.getStats` | `hoody agent usage stats` | Cross-session statistics. |
 | POST | `/api/v1/agent/stop` | `agent.stopAllWork` | `hoody agent work stop` | Stop the work running in the realm that the caller may see (at most 256 items per call; next_cursor continues). |
+| DELETE | `/api/v1/agent/timers/{timer_id}` | `agent.timers.delete` | — | End a reminder or watch. |
 | GET | `/api/v1/agent/timers/{timer_id}` | `agent.timers.get` | — | Get a reminder, watch or repeating job. |
+| PATCH | `/api/v1/agent/timers/{timer_id}` | `agent.timers.update` | — | Change when a timer rings. |
+| POST | `/api/v1/agent/timers/{timer_id}/run` | `agent.timers.run` | — | Run a timer once, now. |
 | GET | `/api/v1/agent/todos` | `agent.todos.list` | `hoody agent todos list` | List todos. |
 | POST | `/api/v1/agent/todos` | `agent.todos.create` | `hoody agent todos create` | File a todo. |
 | GET | `/api/v1/agent/todos/{id}` | `agent.todos.get` | `hoody agent todos get` | Read a todo. |
@@ -459,7 +463,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `api` — 507 endpoints
+## `api` — 508 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -854,6 +858,7 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/proxy/aliases/{id}/custom-domains` | `api.proxy.aliases.customDomains.list` | `hoody proxy aliases customdomains list` | List the HTTPS state of an alias's custom domains |
 | POST | `/api/v1/proxy/aliases/{id}/custom-domains/check` | `api.proxy.aliases.customDomains.check` | `hoody proxy aliases customdomains check` | Check HTTPS of a custom domain again |
 | PATCH | `/api/v1/proxy/aliases/{id}/state` | `api.proxy.aliases.enable`, `api.proxy.aliases.disable` | `hoody proxy aliases enable`, `hoody proxy aliases disable` | Enable or disable proxy alias |
+| GET | `/api/v1/public/free-plan-countries` | — | — | Get the countries with a Free plan |
 | GET | `/api/v1/public/offers` | — | — | Browse the public offer listing |
 | GET | `/api/v1/public/servers/available` | — | — | Browse the public server listing |
 | GET | `/api/v1/realms/` | `api.realms.list` | `hoody realms list` | List your realm IDs |
@@ -1325,7 +1330,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `files` — 127 endpoints
+## `files` — 129 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -1424,6 +1429,8 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/downloads/{id}` | `files.downloads.get` | — | Get one download by id |
 | GET | `/api/v1/extractions` | `files.extractions.list` | `hoody files extractions list` | List active extractions |
 | DELETE | `/api/v1/extractions/{id}` | `files.extractions.cancel` | `hoody files extractions cancel` | Cancel a running extraction |
+| GET | `/api/v1/file-link` | — | — | Read the one file a link shows |
+| GET | `/api/v1/file-link/id` | — | — | Get the id a link to one file needs |
 | DELETE | `/api/v1/files/{path}` | `files.delete` | `hoody files delete` | Delete file or directory |
 | GET | `/api/v1/files/{path}` | `files.get` | `hoody files get` | List a directory, or read a file: a line range, its hash, base64 or a journal version. |
 | PATCH | `/api/v1/files/{path}` | `files.update` | `hoody files update` | Modify file properties or move/rename |
@@ -1459,13 +1466,13 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `notes` — 79 endpoints
+## `notes` — 81 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
 | POST | `/api/v1/notes/avatars` | `notes.avatars.upload` | `hoody notes avatars upload` | Upload an avatar image |
 | GET | `/api/v1/notes/avatars/{avatarId}` | `notes.avatars.download` | `hoody notes avatars download` | Download an avatar image |
-| GET | `/api/v1/notes/capabilities` | `notes.kit.getCapabilities` | — | Optional features of this server |
+| GET | `/api/v1/notes/capabilities` | `notes.kit.getCapabilities` | — | Optional features and default notebook status |
 | GET | `/api/v1/notes/health` | `notes.kit.getHealth` | `hoody notes health` | Service health and runtime info |
 | GET | `/api/v1/notes/me` | `notes.whoami` | `hoody notes whoami` | Get current identity |
 | GET | `/api/v1/notes/notebooks` | `notes.notebooks.list` | `hoody notes notebooks list` | List notebooks |
@@ -1510,11 +1517,13 @@ Grouped by SDK namespace, sorted by path.
 | PATCH | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` | `notes.document.update` | `hoody notes document update` | Merge document content |
 | PUT | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` | `notes.document.set` | `hoody notes document set` | Create or replace document |
 | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/append` | `notes.document.append` | `hoody notes document append` | Append blocks to a document |
-| POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/repair` | `notes.document.repair` | — | Repair a stored document |
+| POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/edits` | `notes.document.edit` | `hoody notes document edit` | Make small edits in a document |
+| POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/edits/{editId}/undo` | `notes.document.undoEdit` | `hoody notes document undo` | Undo small edits in a document |
+| POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/repair` | `notes.document.repair` | `hoody notes document repair` | Repair a stored document |
 | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/export-ticket` | `notes.document.createExportTicket` | `hoody notes document exporttickets create` | Create secure HTML export ticket |
 | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/opened` | `notes.nodes.markOpened` | `hoody notes nodes markopened` | Mark node as opened |
 | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/interactions/seen` | `notes.nodes.markSeen` | `hoody notes nodes markseen` | Mark node as seen |
-| GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links` | `notes.nodes.listLinks` | — | List the links of a page |
+| GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/links` | `notes.nodes.listLinks` | `hoody notes nodes links list` | List the links of a page |
 | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/move` | `notes.nodes.move` | — | Move a node |
 | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/reactions` | `notes.reactions.list` | `hoody notes reactions list` | List reactions |
 | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/reactions` | `notes.reactions.add` | `hoody notes reactions add` | Add a reaction |
@@ -1525,20 +1534,20 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions/{versionId}` | `notes.versions.get` | `hoody notes versions get` | Get a specific document version |
 | POST | `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions/{versionId}/restore` | `notes.versions.restore` | `hoody notes versions restore` | Restore a document version |
 | GET | `/api/v1/notes/notebooks/{notebookId}/nodes/alias/{alias}` | `notes.nodes.resolve` | `hoody notes nodes resolve` | Resolve page by alias |
-| GET | `/api/v1/notes/notebooks/{notebookId}/recent` | `notes.nodes.listRecent` | — | List recently changed pages |
-| GET | `/api/v1/notes/notebooks/{notebookId}/search` | `notes.nodes.search` | — | Search a notebook |
-| GET | `/api/v1/notes/notebooks/{notebookId}/trash` | `notes.trash.list` | — | List the trash |
+| GET | `/api/v1/notes/notebooks/{notebookId}/recent` | `notes.nodes.listRecent` | `hoody notes recent` | List recently changed pages |
+| GET | `/api/v1/notes/notebooks/{notebookId}/search` | `notes.nodes.search` | `hoody notes search` | Search a notebook |
+| GET | `/api/v1/notes/notebooks/{notebookId}/trash` | `notes.trash.list` | `hoody notes trash list` | List the trash |
 | DELETE | `/api/v1/notes/notebooks/{notebookId}/trash/{nodeId}` | `notes.trash.delete` | — | Delete a node in the trash for good |
 | POST | `/api/v1/notes/notebooks/{notebookId}/trash/{nodeId}/restore` | `notes.trash.restore` | — | Restore a node from the trash |
 | POST | `/api/v1/notes/notebooks/{notebookId}/trash/empty` | `notes.trash.empty` | — | Empty the trash |
 | GET | `/api/v1/notes/notebooks/{notebookId}/tree` | `notes.nodes.getTree` | — | List the tree of a notebook |
 | POST | `/api/v1/notes/notebooks/{notebookId}/users` | `notes.members.invite` | `hoody notes members invite` | Invite users to notebook |
 | PATCH | `/api/v1/notes/notebooks/{notebookId}/users/{userId}/role` | `notes.members.setRole` | `hoody notes members role set` | Update user role |
-| GET | `/api/v1/notes/notebooks/{notebookId}/views` | `notes.views.list` | — | List what is open in Notes |
+| GET | `/api/v1/notes/notebooks/{notebookId}/views` | `notes.views.list` | `hoody notes views list` | List what is open in Notes |
 | DELETE | `/api/v1/notes/notebooks/{notebookId}/views/{viewId}` | `notes.views.close` | — | Take a view away |
-| GET | `/api/v1/notes/notebooks/{notebookId}/views/{viewId}` | `notes.views.get` | — | Read one open view |
+| GET | `/api/v1/notes/notebooks/{notebookId}/views/{viewId}` | `notes.views.get` | `hoody notes views get` | Read one open view |
 | PUT | `/api/v1/notes/notebooks/{notebookId}/views/{viewId}` | `notes.views.report` | — | Report what a tab shows |
-| POST | `/api/v1/notes/notebooks/{notebookId}/views/{viewId}/show` | `notes.views.show` | — | Open a page in a tab |
+| POST | `/api/v1/notes/notebooks/{notebookId}/views/{viewId}/show` | `notes.views.show` | `hoody notes views show` | Open a page in a tab |
 | GET | `/api/v1/notes/notebooks/{notebookId}/views/events` | `notes.views.stream` | — | Follow the open views live |
 | POST | `/api/v1/notes/sockets` | `notes.sockets.create` | — | Initialize a WebSocket session |
 | GET | `/api/v1/notes/sockets/{socketId}` | `notes.sockets.connect` | — | Open a WebSocket connection |

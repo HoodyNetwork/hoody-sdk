@@ -1,10 +1,10 @@
 # Namespace Index
 
-**Version:** 1.0.10
+**Version:** 1.0.11
 
 | Namespace | Description | Methods | Services | Accessor |
 |-----------|-------------|---------|----------|----------|
-| [`agent`](agent.md) | In-computer AI agent — sessions, prompts, workflows, skills, memory, and tools. | 488 | 77 | `client.agent` |
+| [`agent`](agent.md) | In-computer AI agent — sessions, prompts, workflows, skills, memory, and tools. | 492 | 77 | `client.agent` |
 | [`api`](api.md) | Account control plane — computers, projects, servers, realms, tokens, and billing. | 565 | 82 | `client.api` |
 | [`browser`](browser.md) | Drive a cloud headless browser — navigate, script, and screenshot. | 72 | 22 | `client.browser` |
 | [`code`](code.md) | Code intelligence and file-editing helpers. | 10 | 4 | `client.code` |
@@ -15,7 +15,7 @@
 | [`egress`](egress.md) | The computer egress proxy — set, check, and lease its upstream route. | 5 | 2 | `client.egress` |
 | [`exec`](exec.md) | Run commands and turn scripts into callable HTTP endpoints. | 85 | 20 | `client.exec` |
 | [`files`](files.md) | Read, write, stream, and mount the computer filesystem. | 125 | 16 | `client.files` |
-| [`notes`](notes.md) | Store and retrieve structured notes. | 99 | 19 | `client.notes` |
+| [`notes`](notes.md) | Store and retrieve structured notes. | 101 | 19 | `client.notes` |
 | [`notifications`](notifications.md) | Send and manage notifications and their delivery channels. | 16 | 5 | `client.notifications` |
 | [`pipe`](pipe.md) | Stream data between endpoints and processes. | 6 | 2 | `client.pipe` |
 | [`proxyLogs`](proxyLogs.md) | Reverse-proxy routing and centralized request logs. | 5 | 1 | `client.proxyLogs` |

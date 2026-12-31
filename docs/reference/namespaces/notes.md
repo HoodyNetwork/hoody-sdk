@@ -1,6 +1,6 @@
-# `notes` — 99 methods
+# `notes` — 101 methods
 
-**Version:** 1.0.10
+**Version:** 1.0.11
 **Accessor:** `client.notes`
 
 ```typescript
@@ -176,7 +176,7 @@ client.notes.collaborators.setRole(notebookId: string, nodeId: string, collabora
 Create a comment
 
 ```typescript
-client.notes.comments.create(notebookId: string, nodeId: string, data: NotesCommentsCreateRequest): Promise<NotesCommentsCreateResponse>
+client.notes.comments.create(notebookId: string, nodeId: string, data: NotesCommentsCreateRequest, options?: { idempotencyKey?: string }): Promise<NotesCommentsCreateResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -184,6 +184,7 @@ client.notes.comments.create(notebookId: string, nodeId: string, data: NotesComm
 | `notebookId` | `string` | Yes | path |  |
 | `nodeId` | `string` | Yes | path |  |
 | `data` | `NotesCommentsCreateRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response instead of creating a second comment. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. Omitted: a fresh key is sent, the same on every retry. |
 
 **Returns:** `NotesCommentsCreateResponse`
 
@@ -221,13 +222,14 @@ client.notes.comments.delete(notebookId: string, nodeId: string, commentId: stri
 List comments
 
 ```typescript
-client.notes.comments.list(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string }): Promise<NotesCommentsListResponse>
+client.notes.comments.list(notebookId: string, nodeId: string, options?: { count?: "open"; limit?: number; offset?: number; cursor?: string }): Promise<NotesCommentsListResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `notebookId` | `string` | Yes | path |  |
 | `nodeId` | `string` | Yes | path |  |
+| `count` | `"open"` | No | query | Return only the total number of open top-level threads. The comments array stays empty. |
 | `limit` | `number` | No | query |  |
 | `offset` | `number` | No | query |  |
 | `cursor` | `string` | No | query | The nextCursor of the previous page. While cursor pagination is turned off (the default), a non-empty cursor returns 409 with code bad_request. While it is on, a non-empty cursor cannot be combined with an offset above 0; that combination or an invalid cursor returns 400 with code bad_request. |
@@ -245,13 +247,14 @@ client.notes.comments.list(notebookId: string, nodeId: string, options?: { limit
 List comments (collect all pages)
 
 ```typescript
-client.notes.comments.listAll(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string }): Promise<NotesCommentsListResponse['data']['comments'][number][]>
+client.notes.comments.listAll(notebookId: string, nodeId: string, options?: { count?: "open"; limit?: number; offset?: number; cursor?: string }): Promise<NotesCommentsListResponse['data']['comments'][number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `notebookId` | `string` | Yes | path |  |
 | `nodeId` | `string` | Yes | path |  |
+| `count` | `"open"` | No | query | Return only the total number of open top-level threads. The comments array stays empty. |
 | `limit` | `number` | No | query |  |
 | `offset` | `number` | No | query |  |
 | `cursor` | `string` | No | query | The nextCursor of the previous page. While cursor pagination is turned off (the default), a non-empty cursor returns 409 with code bad_request. While it is on, a non-empty cursor cannot be combined with an offset above 0; that combination or an invalid cursor returns 400 with code bad_request. |
@@ -335,13 +338,14 @@ client.notes.comments.listAnchorsIterator(notebookId: string, nodeId: string, op
 List comments (async iterator)
 
 ```typescript
-client.notes.comments.listIterator(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; cursor?: string }): AsyncIterableIterator<NotesCommentsListResponse['data']['comments'][number]>
+client.notes.comments.listIterator(notebookId: string, nodeId: string, options?: { count?: "open"; limit?: number; offset?: number; cursor?: string }): AsyncIterableIterator<NotesCommentsListResponse['data']['comments'][number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `notebookId` | `string` | Yes | path |  |
 | `nodeId` | `string` | Yes | path |  |
+| `count` | `"open"` | No | query | Return only the total number of open top-level threads. The comments array stays empty. |
 | `limit` | `number` | No | query |  |
 | `offset` | `number` | No | query |  |
 | `cursor` | `string` | No | query | The nextCursor of the previous page. While cursor pagination is turned off (the default), a non-empty cursor returns 409 with code bad_request. While it is on, a non-empty cursor cannot be combined with an offset above 0; that combination or an invalid cursor returns 400 with code bad_request. |
@@ -419,7 +423,7 @@ client.notes.comments.update(notebookId: string, nodeId: string, commentId: stri
 
 ---
 
-## `client.notes.document` (7 methods)
+## `client.notes.document` (9 methods)
 
 ### `append`
 
@@ -467,6 +471,29 @@ client.notes.document.createExportTicket(notebookId: string, nodeId: string, dat
 
 ---
 
+### `edit`
+
+**POST** `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/edits`
+
+Make small edits in a document
+
+```typescript
+client.notes.document.edit(notebookId: string, nodeId: string, data: NotesDocumentEditRequest, options?: { idempotencyKey?: string }): Promise<NotesDocumentEditResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `nodeId` | `string` | Yes | path |  |
+| `data` | `NotesDocumentEditRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without editing again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
+
+**Returns:** `NotesDocumentEditResponse`
+
+**CLI:** `hoody notes document edit`
+
+---
+
 ### `exportBlock`
 
 **GET** `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/blocks/{blockId}/svg`
@@ -498,9 +525,9 @@ client.notes.document.exportBlock(notebookId: string, nodeId: string, blockId: s
 Read a notebook node's document. `output: 'md'` or `'html'` answers the rendered text; otherwise the document object.
 
 ```typescript
-client.notes.document.get(notebookId: string, nodeId: string, options: { blockIds?: string; lines?: string; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string; output: "md" | "html" }): Promise<ApiResponse<string> & { etag?: string }>
-client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string }): Promise<NotesDocumentGetResponse & { etag?: string }>
-client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string }): Promise<ApiResponse<string> & { etag?: string }> | Promise<NotesDocumentGetResponse & { etag?: string }>
+client.notes.document.get(notebookId: string, nodeId: string, options: { blockIds?: string; lines?: string; markers?: "0" | "1" | "true" | "false"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string; output: "md" | "html" }): Promise<ApiResponse<string> & { etag?: string }>
+client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; markers?: "0" | "1" | "true" | "false"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string }): Promise<NotesDocumentGetResponse & { etag?: string }>
+client.notes.document.get(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; markers?: "0" | "1" | "true" | "false"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string }): Promise<ApiResponse<string> & { etag?: string }> | Promise<NotesDocumentGetResponse & { etag?: string }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -508,6 +535,7 @@ client.notes.document.get(notebookId: string, nodeId: string, options?: { blockI
 | `blockIds` | `string` | No | query |  |
 | `lines` | `string` | No | query |  |
 | `output` | `string` | No | query |  |
+| `markers` | `string` | No | query | With `output=md` only: `1` marks the blocks Markdown cannot carry, so the text can be sent back with `PUT`. Always the whole page: not together with `blockIds`, `lines` or `includeComments=appendix`. |
 | `includeComments` | `string` | No | query |  |
 | `ticket` | `string` | No | query |  |
 | `notebookId` | `string` | Yes | path |  |
@@ -539,6 +567,8 @@ client.notes.document.repair(notebookId: string, nodeId: string, data?: NotesDoc
 
 **Returns:** `NotesDocumentRepairResponse`
 
+**CLI:** `hoody notes document repair`
+
 ---
 
 ### `set`
@@ -548,7 +578,7 @@ client.notes.document.repair(notebookId: string, nodeId: string, data?: NotesDoc
 Create or replace document
 
 ```typescript
-client.notes.document.set(notebookId: string, nodeId: string, data: NotesDocumentSetRequest, options?: { ifMatch?: string }): Promise<NotesDocumentSetResponse>
+client.notes.document.set(notebookId: string, nodeId: string, data: NotesDocumentSetRequest, options?: { removeMissing?: "0" | "1" | "true" | "false"; ifMatch?: string; ifNoneMatch?: "*" }): Promise<NotesDocumentSetResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -556,11 +586,36 @@ client.notes.document.set(notebookId: string, nodeId: string, data: NotesDocumen
 | `notebookId` | `string` | Yes | path |  |
 | `nodeId` | `string` | Yes | path |  |
 | `data` | `NotesDocumentSetRequest` | Yes | body |  |
+| `removeMissing` | `"0" \| "1" \| "true" \| "false"` | No | query | With `markdown` only: `1` removes the blocks whose `&lt;!-- notes:block … --&gt;` line is missing, instead of refusing the request. |
 | `ifMatch` | `string` | No | header | Optional precondition (RFC 9110): write only if the document is still at one of these ETags, as returned in the `ETag` header of a document read or write (a quoted tag, or a comma-separated list of them), or `*` for "the document exists". Otherwise the write is refused with 412 `version_conflict` and nothing changes: read the document again and retry. Without it the write is unconditional: it merges into, or replaces, whatever is stored (last writer wins). An append that repeats an `X-Idempotency-Key` it already completed is answered from the stored response without checking `If-Match` again. |
+| `ifNoneMatch` | `"*"` | No | header | Optional precondition (RFC 9110). Only `*` is taken: write only if nobody has written this page yet. Send it when the read had no `ETag`. If a document exists by then, the write is refused with 412 `version_conflict` and nothing changes: read it and retry with its `ETag` in `If-Match`. |
 
 **Returns:** `NotesDocumentSetResponse`
 
 **CLI:** `hoody notes document set`
+
+---
+
+### `undoEdit`
+
+**POST** `/api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/edits/{editId}/undo`
+
+Undo small edits in a document
+
+```typescript
+client.notes.document.undoEdit(notebookId: string, nodeId: string, editId: string, options?: { idempotencyKey?: string }): Promise<NotesDocumentUndoEditResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `notebookId` | `string` | Yes | path |  |
+| `nodeId` | `string` | Yes | path |  |
+| `editId` | `string` | Yes | path |  |
+| `idempotencyKey` | `string` | No | header | Optional idempotency key, at most 256 characters, such as a random UUID per request. Keys are kept per notebook and user. Repeating a request that succeeded with the same key, path and body returns the stored response without undoing again. The same key with a different method, path or body returns 409. A request that failed stores nothing, so repeating it runs it again. A repeat sent while the first request is still running waits for it, up to 60 seconds, and is then handled the same way; if the first is still running then, the answer is 409. A longer key is refused with 409. Stored responses are kept for 7 days. |
+
+**Returns:** `NotesDocumentUndoEditResponse`
+
+**CLI:** `hoody notes document undo`
 
 ---
 
@@ -765,7 +820,7 @@ client.notes.files.uploads.writeChunk(notebookId: string, fileId: string, data: 
 
 **GET** `/api/v1/notes/capabilities`
 
-Optional features of this server
+Optional features and default notebook status
 
 ```typescript
 client.notes.kit.getCapabilities(): Promise<NotesKitGetCapabilitiesResponse>
@@ -1100,6 +1155,8 @@ client.notes.nodes.listLinks(notebookId: string, nodeId: string, options?: { dir
 
 **Returns:** `NotesNodesListLinksResponse`
 
+**CLI:** `hoody notes nodes links list`
+
 ---
 
 ### `listLinksAll`
@@ -1163,6 +1220,8 @@ client.notes.nodes.listRecent(notebookId: string, options?: { limit?: number; si
 | `since` | `string` | No | query | Only pages whose `changedAt` is this time or later, for example `2026-12-27T09:00:00Z`. |
 
 **Returns:** `NotesNodesListRecentResponse`
+
+**CLI:** `hoody notes recent`
 
 ---
 
@@ -1273,6 +1332,8 @@ client.notes.nodes.search(notebookId: string, options: { q: string; type?: "page
 | `cursor` | `string` | No | query | The `nextCursor` of the previous answer, with the same `q` and `type`. It is good until the server restarts; then the answer is `400 cursor_expired`: start the search again without it. The same goes for one longer than 8,000 characters. |
 
 **Returns:** `NotesNodesSearchResponse`
+
+**CLI:** `hoody notes search`
 
 ---
 
@@ -1637,7 +1698,7 @@ client.notes.records.list(notebookId: string, databaseId: string, options?: { fi
 |-----------|------|----------|----------|-------------|
 | `notebookId` | `string` | Yes | path |  |
 | `databaseId` | `string` | Yes | path |  |
-| `filters` | `string` | No | query | JSON-encoded array of filters. Each is a field filter { id, type: "field", fieldId, operator, value } or a group { id, type: "group", operator: "and" \| "or", filters }. The fieldId `name` filters on the record name. A filter on a field the database does not have is ignored. |
+| `filters` | `string` | No | query | JSON-encoded array of filters; left out or empty, every record is found. Each is a field filter { id, type: "field", fieldId, operator, value } or a group { id, type: "group", operator: "and" \| "or", filters }, which holds field filters only, no groups. The fieldId `name` filters on the record name. A filter that cannot be used is refused with 400 `validation_error`, which names it and what would work: a field the database does not have, an operator that the type of the field does not take, a missing or wrong `value`, the name of a choice in place of its id, or a group without filters. A filter that does not have this form, such as a group in a group or a list that holds something else than texts, is refused with 400 `bad_request`, which names only its place in the array. text, phone, url and `name` take is_equal_to, is_not_equal_to, contains, does_not_contain, starts_with, ends_with with a text that is not empty; number takes is_equal_to, is_not_equal_to, is_greater_than, is_less_than, is_greater_than_or_equal_to, is_less_than_or_equal_to with a number; date and created_at take is_equal_to, is_not_equal_to, is_on_or_after, is_on_or_before, is_after, is_before with a date such as "2026-12-28" (created_at is compared by its UTC day); select and multi_select take is_in, is_not_in with a list of choice ids. All of these also take is_empty and is_not_empty. is_not_equal_to, does_not_contain and, on a select field, is_not_in leave out records that have no value in the field; to include them, use a group with `or` and is_empty. A text stored as "" is a value for them, and empty for is_empty. On a multi_select field is_not_in includes records without a value. boolean takes is_true and is_false. Other fields cannot be filtered here. |
 | `sorts` | `string` | No | query | JSON-encoded array of sorts, applied in order. Each is { id, fieldId, direction: "asc" \| "desc" }. The fieldId `name` sorts by the record name. A sort on a field the database does not have is ignored. |
 | `page` | `number` | No | query |  |
 | `count` | `number` | No | query |  |
@@ -1662,7 +1723,7 @@ client.notes.records.listAll(notebookId: string, databaseId: string, options?: {
 |-----------|------|----------|----------|-------------|
 | `notebookId` | `string` | Yes | path |  |
 | `databaseId` | `string` | Yes | path |  |
-| `filters` | `string` | No | query | JSON-encoded array of filters. Each is a field filter { id, type: "field", fieldId, operator, value } or a group { id, type: "group", operator: "and" \| "or", filters }. The fieldId `name` filters on the record name. A filter on a field the database does not have is ignored. |
+| `filters` | `string` | No | query | JSON-encoded array of filters; left out or empty, every record is found. Each is a field filter { id, type: "field", fieldId, operator, value } or a group { id, type: "group", operator: "and" \| "or", filters }, which holds field filters only, no groups. The fieldId `name` filters on the record name. A filter that cannot be used is refused with 400 `validation_error`, which names it and what would work: a field the database does not have, an operator that the type of the field does not take, a missing or wrong `value`, the name of a choice in place of its id, or a group without filters. A filter that does not have this form, such as a group in a group or a list that holds something else than texts, is refused with 400 `bad_request`, which names only its place in the array. text, phone, url and `name` take is_equal_to, is_not_equal_to, contains, does_not_contain, starts_with, ends_with with a text that is not empty; number takes is_equal_to, is_not_equal_to, is_greater_than, is_less_than, is_greater_than_or_equal_to, is_less_than_or_equal_to with a number; date and created_at take is_equal_to, is_not_equal_to, is_on_or_after, is_on_or_before, is_after, is_before with a date such as "2026-12-28" (created_at is compared by its UTC day); select and multi_select take is_in, is_not_in with a list of choice ids. All of these also take is_empty and is_not_empty. is_not_equal_to, does_not_contain and, on a select field, is_not_in leave out records that have no value in the field; to include them, use a group with `or` and is_empty. A text stored as "" is a value for them, and empty for is_empty. On a multi_select field is_not_in includes records without a value. boolean takes is_true and is_false. Other fields cannot be filtered here. |
 | `sorts` | `string` | No | query | JSON-encoded array of sorts, applied in order. Each is { id, fieldId, direction: "asc" \| "desc" }. The fieldId `name` sorts by the record name. A sort on a field the database does not have is ignored. |
 | `page` | `number` | No | query |  |
 | `count` | `number` | No | query |  |
@@ -1685,7 +1746,7 @@ client.notes.records.listIterator(notebookId: string, databaseId: string, option
 |-----------|------|----------|----------|-------------|
 | `notebookId` | `string` | Yes | path |  |
 | `databaseId` | `string` | Yes | path |  |
-| `filters` | `string` | No | query | JSON-encoded array of filters. Each is a field filter { id, type: "field", fieldId, operator, value } or a group { id, type: "group", operator: "and" \| "or", filters }. The fieldId `name` filters on the record name. A filter on a field the database does not have is ignored. |
+| `filters` | `string` | No | query | JSON-encoded array of filters; left out or empty, every record is found. Each is a field filter { id, type: "field", fieldId, operator, value } or a group { id, type: "group", operator: "and" \| "or", filters }, which holds field filters only, no groups. The fieldId `name` filters on the record name. A filter that cannot be used is refused with 400 `validation_error`, which names it and what would work: a field the database does not have, an operator that the type of the field does not take, a missing or wrong `value`, the name of a choice in place of its id, or a group without filters. A filter that does not have this form, such as a group in a group or a list that holds something else than texts, is refused with 400 `bad_request`, which names only its place in the array. text, phone, url and `name` take is_equal_to, is_not_equal_to, contains, does_not_contain, starts_with, ends_with with a text that is not empty; number takes is_equal_to, is_not_equal_to, is_greater_than, is_less_than, is_greater_than_or_equal_to, is_less_than_or_equal_to with a number; date and created_at take is_equal_to, is_not_equal_to, is_on_or_after, is_on_or_before, is_after, is_before with a date such as "2026-12-28" (created_at is compared by its UTC day); select and multi_select take is_in, is_not_in with a list of choice ids. All of these also take is_empty and is_not_empty. is_not_equal_to, does_not_contain and, on a select field, is_not_in leave out records that have no value in the field; to include them, use a group with `or` and is_empty. A text stored as "" is a value for them, and empty for is_empty. On a multi_select field is_not_in includes records without a value. boolean takes is_true and is_false. Other fields cannot be filtered here. |
 | `sorts` | `string` | No | query | JSON-encoded array of sorts, applied in order. Each is { id, fieldId, direction: "asc" \| "desc" }. The fieldId `name` sorts by the record name. A sort on a field the database does not have is ignored. |
 | `page` | `number` | No | query |  |
 | `count` | `number` | No | query |  |
@@ -1833,6 +1894,8 @@ client.notes.trash.list(notebookId: string, options?: { limit?: number; cursor?:
 | `cursor` | `string` | No | query | `nextCursor` of the page before. |
 
 **Returns:** `NotesTrashListResponse`
+
+**CLI:** `hoody notes trash list`
 
 ---
 
@@ -2095,6 +2158,8 @@ client.notes.views.get(notebookId: string, viewId: string, options?: { include?:
 
 **Returns:** `NotesViewsGetResponse`
 
+**CLI:** `hoody notes views get`
+
 ---
 
 ### `list`
@@ -2113,6 +2178,8 @@ client.notes.views.list(notebookId: string, options?: { label?: string }): Promi
 | `label` | `string` | No | query | Only views with this label |
 
 **Returns:** `NotesViewsListResponse`
+
+**CLI:** `hoody notes views list`
 
 ---
 
@@ -2153,6 +2220,8 @@ client.notes.views.show(notebookId: string, viewId: string, data: NotesViewsShow
 | `data` | `NotesViewsShowRequest` | Yes | body |  |
 
 **Returns:** `NotesViewsShowResponse`
+
+**CLI:** `hoody notes views show`
 
 ---
 

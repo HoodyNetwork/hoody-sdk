@@ -1,6 +1,6 @@
-# `agent` — 488 methods
+# `agent` — 492 methods
 
-**Version:** 1.0.10
+**Version:** 1.0.11
 **Accessor:** `client.agent`
 
 ```typescript
@@ -450,7 +450,7 @@ client.agent.audio.listVoices(options?: { model?: string; agentRealm?: "global" 
 
 ---
 
-## `client.agent.bots` (31 methods)
+## `client.agent.bots` (32 methods)
 
 ### `answerGate`
 
@@ -989,6 +989,27 @@ client.agent.bots.listIterator(options?: { agentRealm?: "global" | "all" | (stri
 | `limit` | `number` | No | query | Maximum items per page (0 = no pagination). |
 
 **Returns:** `AsyncIterableIterator<AgentBotsListResponse['data']['items'][number]>`
+
+---
+
+### `markSeen`
+
+**POST** `/api/v1/agent/bots/{id}/seen`
+
+Say that the owner has seen a Bot's log.
+
+```typescript
+client.agent.bots.markSeen(id: string, data: AgentBotsMarkSeenRequest, options?: { expect_uid?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentBotsMarkSeenResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The bot id. |
+| `data` | `AgentBotsMarkSeenRequest` | Yes | body |  |
+| `expect_uid` | `string` | No | query | The uid of the Bot you read. When the id now names another Bot (the one you read was deleted and a new one created under the id), the request is refused 412 bot_changed and nothing changes. A Bot that is gone answers 404 not_found, as without it, and a request carrying it never creates chief. Omitted: no check. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentBotsMarkSeenResponse`
 
 ---
 
@@ -4099,8 +4120,8 @@ Stage all and commit.
 
 ```typescript
 client.agent.github.commits.create(data: AgentGithubCommitsCreateRequest, options: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); push: true }): Promise<AgentGithubCommitsCreateResponse>
-client.agent.github.commits.create(data: { message: string }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); push?: false }): Promise<{ statusCode: number; message: string; data: Record<string, unknown> }>
-client.agent.github.commits.create(data: { message: string }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); push?: boolean }): Promise<AgentGithubCommitsCreateResponse> | Promise<{ statusCode: number; message: string; data: Record<string, unknown> }>
+client.agent.github.commits.create(data: { message: string; author_name?: string; author_email?: string }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); push?: false }): Promise<{ statusCode: number; message: string; data: Record<string, unknown> }>
+client.agent.github.commits.create(data: { message: string; author_name?: string; author_email?: string }, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); push?: boolean }): Promise<AgentGithubCommitsCreateResponse> | Promise<{ statusCode: number; message: string; data: Record<string, unknown> }>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -10189,7 +10210,26 @@ client.agent.skills.hub.search(options: { query: string; cwd?: string; configDir
 
 ---
 
-## `client.agent.timers` (1 method)
+## `client.agent.timers` (4 methods)
+
+### `delete`
+
+**DELETE** `/api/v1/agent/timers/{timer_id}`
+
+End a reminder or watch.
+
+```typescript
+client.agent.timers.delete(timer_id: string, options?: { entry_id?: string }): Promise<AgentTimersDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `timer_id` | `string` | Yes | path | The timer id. |
+| `entry_id` | `string` | No | query | The id of the cron entry the timer is ended for. When the timer has noted another one, nothing is done and the answer is 409 timer_other_entry. |
+
+**Returns:** `AgentTimersDeleteResponse`
+
+---
 
 ### `get`
 
@@ -10206,6 +10246,44 @@ client.agent.timers.get(timer_id: string): Promise<AgentTimersGetResponse>
 | `timer_id` | `string` | Yes | path | The timer id. |
 
 **Returns:** `AgentTimersGetResponse`
+
+---
+
+### `run`
+
+**POST** `/api/v1/agent/timers/{timer_id}/run`
+
+Run a timer once, now.
+
+```typescript
+client.agent.timers.run(timer_id: string, options?: { idempotencyKey?: string }): Promise<AgentTimersRunResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `timer_id` | `string` | Yes | path | The timer id. |
+| `idempotencyKey` | `string` | No | header | Opaque retry key (1–255 printable ASCII, no whitespace). The same key sent again is the same run. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `AgentTimersRunResponse`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/agent/timers/{timer_id}`
+
+Change when a timer rings.
+
+```typescript
+client.agent.timers.update(timer_id: string, data?: AgentTimersUpdateRequest): Promise<AgentTimersUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `timer_id` | `string` | Yes | path | The timer id. |
+| `data` | `AgentTimersUpdateRequest` | No | body |  |
+
+**Returns:** `AgentTimersUpdateResponse`
 
 ---
 

@@ -1,6 +1,6 @@
 # `files` — 125 methods
 
-**Version:** 1.0.10
+**Version:** 1.0.11
 **Accessor:** `client.files`
 
 ```typescript
@@ -1095,7 +1095,7 @@ client.files.backends.delete(id: string, options?: { uploads?: "keep" | "discard
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path |  |
-| `uploads` | `"keep" \| "discard"` | No | query | What becomes of what was written on the backend's mounts and is not uploaded yet: keep uploading it (`keep`) or delete it (`discard`; refused with 409 `UPLOADS_DISCARD_SHARED` while a mount is served by the backend's shared connection: remove those mounts first) |
+| `uploads` | `"keep" \| "discard"` | No | query | What becomes of what is not uploaded yet, both what was written on the backend's mounts and files uploaded or changed through its file API (`?backend=`): keep uploading it (`keep`) or delete it for good (`discard`; what is not uploaded yet can be the only copy; refused with 409 `UPLOADS_DISCARD_SHARED` while a mount is served by the backend's shared connection: remove those mounts first) |
 
 **Returns:** `FilesBackendsDeleteResponse`
 
